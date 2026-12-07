@@ -320,6 +320,15 @@ describe('Character Builder editor: the panel', () => {
     );
   });
 
+  it('shares its parent with the tabs, so sticky has room to move', async () => {
+    await openEditor();
+    const aside = screen.getByRole('complementary', {
+      name: 'Ficha do personagem',
+    });
+    expect(aside).toHaveClass('sticky');
+    expect(aside.parentElement).toContainElement(screen.getByRole('tablist'));
+  });
+
   it('saves every change, so the page shows it again after a reload', async () => {
     const view = await openEditor();
     fireEvent.change(panel().getByLabelText('Nome'), {

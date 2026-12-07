@@ -45,7 +45,9 @@ interface Props {
 
 /**
  * What stays in view while the tabs change: on a desktop a sticky column, on a
- * phone a sticky strip at the top folded to one line of numbers.
+ * phone a sticky strip at the top folded to one line of numbers. It places
+ * itself in column 2 of the editor grid, so render it as a direct child of that
+ * grid: a sticky element only moves inside its parent.
  */
 export function CharacterPanel({
   character,
@@ -101,7 +103,7 @@ export function CharacterPanel({
   return (
     <aside
       aria-label="Ficha do personagem"
-      className="sticky top-0 z-10 -mx-4 bg-bg px-4 sm:-mx-6 sm:px-6 lg:top-4 lg:mx-0 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:px-0"
+      className="sticky top-0 z-10 -mx-4 bg-bg px-4 sm:-mx-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:top-4 lg:mx-0 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:px-0"
     >
       <details
         open={wide || open}

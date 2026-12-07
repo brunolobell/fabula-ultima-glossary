@@ -229,14 +229,14 @@ function CharacterEditor({ id }: { id: string }) {
         <ErrorState onRetry={() => index.refetch()} />
       ) : (
         <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-8">
-          <div className="lg:col-start-2 lg:row-start-1">
-            <CharacterPanel
-              character={character}
-              update={update}
-              saveFailed={saveFailed}
-              classDetails={classDetails}
-            />
-          </div>
+          {/* A direct grid item: sticky moves only inside its parent's box, which
+              here is the grid that also holds the tabs. */}
+          <CharacterPanel
+            character={character}
+            update={update}
+            saveFailed={saveFailed}
+            classDetails={classDetails}
+          />
           <div className="mt-6 min-w-0 lg:col-start-1 lg:row-start-1 lg:mt-0">
             <BuilderTabs current={tab} onSelect={selectTab} />
             <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
