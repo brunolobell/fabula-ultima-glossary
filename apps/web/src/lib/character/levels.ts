@@ -6,6 +6,8 @@ import {
   MIN_LEVEL,
 } from './model';
 
+const LEVEL_UP_COST = 10;
+
 export function classLevel(c: ClassPick): number {
   return c.skills.reduce((sum, s) => sum + s.level, 0);
 }
@@ -146,4 +148,14 @@ export function setLevel(ch: Character, level: number): Character {
     ...ch,
     level: Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, Math.round(level))),
   };
+}
+
+/** Spending 10 EXP raises the level by 1, up to the maximum level. */
+export function canLevelUp(ch: Character): boolean {
+  return ch.exp >= LEVEL_UP_COST && ch.level < MAX_LEVEL;
+}
+
+export function levelUp(ch: Character): Character {
+  if (!canLevelUp(ch)) return ch;
+  return { ...ch, level: ch.level + 1, exp: ch.exp - LEVEL_UP_COST };
 }

@@ -1,7 +1,17 @@
 import { useId } from 'react';
 import type { IconType } from 'react-icons';
-import { GiBackpack, GiCrystalShine, GiHearts } from 'react-icons/gi';
-import { setBenefit, setLevel } from '../../../lib/character/levels';
+import {
+  GiBackpack,
+  GiCrystalShine,
+  GiHearts,
+  GiUpgrade,
+} from 'react-icons/gi';
+import {
+  canLevelUp,
+  levelUp,
+  setBenefit,
+  setLevel,
+} from '../../../lib/character/levels';
 import {
   MAX_COUNT,
   MAX_LEVEL,
@@ -19,6 +29,8 @@ import { TextField } from '../../assembler/Fields';
 import { BenefitChooser } from '../BenefitChooser';
 import { NumberInput } from '../NumberInput';
 import { LABEL, type Edit } from '../shared';
+
+const LEVEL_UP_LABEL = 'Subir de nível: gastar 10 EXP';
 
 type Vital = 'pv' | 'pm' | 'pi';
 
@@ -125,11 +137,26 @@ export function IdentityCard({
               onChange={(n) => update((c) => setLevel(c, n))}
             />
           </label>
-          <NumberField
-            label="EXP"
-            value={character.exp}
-            onChange={count('exp')}
-          />
+          {/* The button floats over the label row, so the field does not
+              move when it appears. */}
+          <div className="relative">
+            <NumberField
+              label="EXP"
+              value={character.exp}
+              onChange={count('exp')}
+            />
+            {canLevelUp(character) && (
+              <button
+                type="button"
+                aria-label={LEVEL_UP_LABEL}
+                title={LEVEL_UP_LABEL}
+                onClick={() => update(levelUp)}
+                className="tap absolute right-0 top-0 -translate-y-1/4 justify-center text-primary"
+              >
+                <GiUpgrade aria-hidden="true" size={20} />
+              </button>
+            )}
+          </div>
           <NumberField
             label="Pontos de Fabula"
             value={character.fabulaPoints}

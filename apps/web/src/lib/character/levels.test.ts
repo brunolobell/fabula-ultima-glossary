@@ -9,6 +9,8 @@ import {
   classLevel,
   freeLevels,
   isMastered,
+  canLevelUp,
+  levelUp,
   lowerSkill,
   openClasses,
   raiseSkill,
@@ -217,5 +219,38 @@ describe('updates', () => {
     const next = removeClass(ch, 'guardiao');
     expect(next.classes.map((c) => c.slug)).toEqual(['atirador']);
     expect(assignedLevels(next)).toBe(1);
+  });
+});
+
+describe('levelUp', () => {
+  const withExp = (exp: number, level = 1): Character => ({
+    ...withClasses(level, pick('a', 2)),
+    exp,
+  });
+
+  it('is available from 10 EXP below level 50 only', () => {
+    expect(canLevelUp(withExp(9))).toBe(false);
+    expect(canLevelUp(withExp(10))).toBe(true);
+    expect(canLevelUp(withExp(10, 49))).toBe(true);
+    expect(canLevelUp(withExp(10, 50))).toBe(false);
+  });
+
+  it('raises the level by 1 and spends 10 EXP', () => {
+    const next = levelUp(withExp(12, 3));
+    expect(next.level).toBe(4);
+    expect(next.exp).toBe(2);
+  });
+
+  it('returns the character unchanged when it cannot level up', () => {
+    const low = withExp(9);
+    const top = withExp(30, 50);
+    expect(levelUp(low)).toBe(low);
+    expect(levelUp(top)).toBe(top);
+  });
+
+  it('keeps classes and skills', () => {
+    const ch = withExp(10);
+    const next = levelUp(ch);
+    expect(next.classes).toEqual(ch.classes);
   });
 });

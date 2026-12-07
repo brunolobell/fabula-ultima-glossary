@@ -797,3 +797,31 @@ describe('AffinitiesCard', () => {
     expect(tip).toHaveTextContent('Fogo');
   });
 });
+
+describe('IdentityCard level up', () => {
+  const button = () =>
+    screen.queryByRole('button', { name: 'Subir de nível: gastar 10 EXP' });
+
+  it('shows the button from 10 EXP and not at 9', () => {
+    identity(base({ exp: 9 }));
+    expect(button()).toBeNull();
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '10' } });
+    expect(button()).toBeInTheDocument();
+    expect(button()).toHaveAttribute('title', 'Subir de nível: gastar 10 EXP');
+  });
+
+  it('raises the level, spends 10 EXP and hides itself', () => {
+    let last = base({ exp: 12 });
+    identity(base({ exp: 12, level: 5 }), { onChange: (c) => (last = c) });
+    fireEvent.click(button()!);
+    expect(last.level).toBe(6);
+    expect(last.exp).toBe(2);
+    expect(screen.getByLabelText('EXP')).toHaveValue(2);
+    expect(button()).toBeNull();
+  });
+
+  it('does not appear at level 50', () => {
+    identity(base({ exp: 10, level: 50 }));
+    expect(button()).toBeNull();
+  });
+});
