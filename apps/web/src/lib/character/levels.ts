@@ -114,6 +114,18 @@ export function lowerSkill(
   }));
 }
 
+/** Drops a Skill pick at any level, as for one the book data no longer has. */
+export function removeSkill(
+  ch: Character,
+  classSlug: string,
+  skillSlug: string,
+): Character {
+  return mapClass(ch, classSlug, (c) => ({
+    ...c,
+    skills: c.skills.filter((s) => s.slug !== skillSlug),
+  }));
+}
+
 /** Nothing is removed when the level drops below the assigned levels. */
 export function setLevel(ch: Character, level: number): Character {
   return {

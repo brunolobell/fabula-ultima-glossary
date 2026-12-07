@@ -13,6 +13,7 @@ import {
   openClasses,
   raiseSkill,
   removeClass,
+  removeSkill,
   setLevel,
 } from './levels';
 
@@ -180,6 +181,12 @@ describe('updates', () => {
     expect(
       lowerSkill(ch, 'guardiao', 'guardiao-0').classes[0].skills[0].level,
     ).toBe(2);
+  });
+
+  it('removeSkill drops the pick whatever its level', () => {
+    const ch = withClasses(5, pick('guardiao', 3, 2));
+    const next = removeSkill(ch, 'guardiao', 'guardiao-0');
+    expect(next.classes[0].skills.map((s) => s.slug)).toEqual(['guardiao-1']);
   });
 
   it('removeClass drops the Class with its Skills', () => {

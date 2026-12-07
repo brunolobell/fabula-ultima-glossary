@@ -54,6 +54,72 @@ const magiaElemental: Entry = {
   details: { classSlug: 'elementalista', maxLevel: 10 },
 };
 
+// Three more Skills, so Elementalista can reach level 10 in the Character Builder.
+const elementalSkill = (
+  id: string,
+  slug: string,
+  name: string,
+  maxLevel: number,
+  page: number,
+): Entry => ({
+  ...magiaElemental,
+  id,
+  slug,
+  name,
+  summary: `${name}, Poder de Elementalista.`,
+  page,
+  details: { classSlug: 'elementalista', maxLevel },
+});
+
+const magiaRitualistica = elementalSkill(
+  '60',
+  'magia-ritualistica-elementalista',
+  'Magia Ritualística',
+  1,
+  187,
+);
+const cataclismo = elementalSkill('61', 'cataclismo', 'Cataclismo', 5, 186);
+const conjuracaoAstuta = elementalSkill(
+  '62',
+  'conjuracao-astuta',
+  'Conjuração Astuta',
+  5,
+  186,
+);
+
+/** A Class whose free benefit is "+5 PV or +5 PM, your choice". */
+const dancarino: Entry = {
+  ...base,
+  id: '63',
+  slug: 'dancarino',
+  name: 'Dançarino',
+  type: 'class',
+  source: 'high-fantasy',
+  summary: 'Acrobata que dirige forças espirituais.',
+  body: '',
+  page: 138,
+  details: {
+    otherNames: ['Acrobata'],
+    quote: null,
+    freeBenefits: [
+      'Aumenta permanentemente seus PV ou PM máximos em 5 (à sua escolha).',
+    ],
+    traits: ['hp', 'mp'],
+    hpOrMp: true,
+  },
+};
+
+const danca: Entry = {
+  ...magiaElemental,
+  id: '64',
+  slug: 'danca',
+  name: 'Dança',
+  summary: 'Aprende uma Dança.',
+  page: 139,
+  source: 'high-fantasy',
+  details: { classSlug: 'dancarino', maxLevel: 10 },
+};
+
 const raio: Entry = {
   ...base,
   id: '4',
@@ -559,20 +625,27 @@ const fold = (s: string) =>
  * `stale`: serve the Quick Assembly Rules as an older seed wrote them (no Negative
  * Skills), as a browser can when it holds a cached response from before a re-seed.
  * `groups`: also serve the Creature Group "Fantasmas" and its two members.
+ * `builder`: also serve three more Elementalista Skills (max NP 1, 5 and 5) and
+ * the "PV or PM" Class Dançarino with one Skill, for the Character Builder.
  */
 export function mockApi({
   stale = false,
   groups = false,
   vol1 = false,
   peculiarities = false,
+  builder = false,
 }: {
   stale?: boolean;
   groups?: boolean;
   vol1?: boolean;
   peculiarities?: boolean;
+  builder?: boolean;
 } = {}) {
   const extra: Entry[] = [
     ...(peculiarities ? [grilhoes, voo] : []),
+    ...(builder
+      ? [magiaRitualistica, cataclismo, conjuracaoAstuta, dancarino, danca]
+      : []),
     ...(vol1 ? [dragaoArboreo] : []),
     ...(groups ? [fantasmas, espectro, aparicao] : []),
   ];

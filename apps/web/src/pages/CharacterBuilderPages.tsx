@@ -1,12 +1,23 @@
-import { useState, type ChangeEvent } from 'react';
+import { useCallback, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import type { ClassDetails } from '../api/types';
+import { BuilderTabs } from '../components/character/BuilderTabs';
+import {
+  panelId,
+  tabId,
+  useBuilderTab,
+} from '../components/character/tabs';
+import { CharacterPanel } from '../components/character/CharacterPanel';
+import { ClassesTab } from '../components/character/ClassesTab';
+import { ErrorState, PageSkeleton } from '../components/States';
+import { useCharacter } from '../hooks/useCharacter';
+import { useEntryIndex } from '../hooks/useEntryIndex';
 import { classLevel } from '../lib/character/levels';
 import { newCharacter, type Character } from '../lib/character/model';
 import {
   deleteCharacter,
   duplicateCharacter,
   listCharacters,
-  loadCharacter,
   parseFile,
   saveCharacter,
 } from '../lib/character/storage';
@@ -172,29 +183,37 @@ export function CharacterListPage() {
   );
 }
 
-/** The editor of one saved character (the sheet itself comes in the next task). */
-export function CharacterEditPage() {
-  const { id = '' } = useParams();
-  const [character] = useState(() => loadCharacter(id));
-  useDocumentTitle(
-    character ? displayName(character) : 'Personagem não encontrado',
+function NotFound() {
+  useDocumentTitle('Personagem não encontrado');
+  return (
+    <div>
+      <h1 className="h-main">Personagem não encontrado</h1>
+      <p className="mt-4">Este personagem não está guardado neste navegador.</p>
+      <p className="mt-4">
+        <Link to={BUILDER_PATH} className="tap underline text-primary">
+          ← Meus personagens
+        </Link>
+      </p>
+    </div>
   );
+}
 
-  if (!character) {
-    return (
-      <div>
-        <h1 className="h-main">Personagem não encontrado</h1>
-        <p className="mt-4">
-          Este personagem não está guardado neste navegador.
-        </p>
-        <p className="mt-4">
-          <Link to={BUILDER_PATH} className="tap underline text-primary">
-            ← Meus personagens
-          </Link>
-        </p>
-      </div>
-    );
-  }
+/** The editor: the always-visible panel beside the tabs. */
+function CharacterEditor({ id }: { id: string }) {
+  const { character, update, saveFailed } = useCharacter(id);
+  const index = useEntryIndex();
+  const [tab, selectTab] = useBuilderTab();
+  const { bySlug } = index;
+  const classDetails = useCallback(
+    (slug: string) => {
+      const entry = bySlug.get(slug);
+      return entry?.type === 'class' ? (entry.details as ClassDetails) : undefined;
+    },
+    [bySlug],
+  );
+  useDocumentTitle(character ? displayName(character) : undefined);
+
+  if (!character) return <NotFound />;
 
   return (
     <div>
@@ -204,6 +223,39 @@ export function CharacterEditPage() {
         </Link>
       </p>
       <h1 className="h-main">{displayName(character)}</h1>
+      {index.isPending ? (
+        <PageSkeleton />
+      ) : index.isError ? (
+        <ErrorState onRetry={() => index.refetch()} />
+      ) : (
+        <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-8">
+          <div className="lg:col-start-2 lg:row-start-1">
+            <CharacterPanel
+              character={character}
+              update={update}
+              saveFailed={saveFailed}
+              classDetails={classDetails}
+            />
+          </div>
+          <div className="mt-6 min-w-0 lg:col-start-1 lg:row-start-1 lg:mt-0">
+            <BuilderTabs current={tab} onSelect={selectTab} />
+            <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+              <ClassesTab
+                character={character}
+                update={update}
+                entries={index.entries}
+                bySlug={bySlug}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+/** Keyed on `:id`, so another character never shows the previous one's state. */
+export function CharacterEditPage() {
+  const { id = '' } = useParams();
+  return <CharacterEditor key={id} id={id} />;
 }
