@@ -34,6 +34,7 @@ export interface ClassInput {
   quote: string | null;
   freeBenefits: string[];
   traits: ClassTrait[];
+  hpOrMp?: true;
 }
 
 export const classEntry = ({
@@ -41,11 +42,18 @@ export const classEntry = ({
   quote,
   freeBenefits,
   traits,
+  hpOrMp,
   ...rest
 }: ClassInput): Of<'class'> => ({
   type: 'class',
   tags: ['classe'],
-  details: { otherNames, quote, freeBenefits, traits },
+  details: {
+    otherNames,
+    quote,
+    freeBenefits,
+    traits,
+    ...(hpOrMp ? { hpOrMp } : {}),
+  },
   ...rest,
 });
 

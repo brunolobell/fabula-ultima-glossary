@@ -59,6 +59,8 @@ export interface ClassDetails {
   freeBenefits: string[];
   /** Machine-readable view of `freeBenefits`; drives the Classes list line and the Benefício filter. */
   traits: ClassTrait[];
+  /** The PV and PM free benefits are one +5 the player picks, not two; `traits` then holds both `hp` and `mp`. */
+  hpOrMp?: true;
   /** The Class's epigraph. */
   quote: string | null;
 }

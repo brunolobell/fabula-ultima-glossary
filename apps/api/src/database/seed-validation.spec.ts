@@ -60,6 +60,42 @@ describe('validateSeed', () => {
       );
     });
 
+    it('rejects hpOrMp on a class that lacks hp or mp', () => {
+      const entry = classEntry({
+        name: 'Guardião',
+        page: 202,
+        summary: 'Protetor.',
+        body: '',
+        otherNames: [],
+        quote: null,
+        freeBenefits: ['PM +5'],
+        traits: ['mp'],
+        hpOrMp: true,
+      });
+      expect(validateSeed([entry]).join('\n')).toContain(
+        'hpOrMp needs both hp and mp',
+      );
+    });
+
+    it('marks exactly the five classes whose PV or PM benefit is a choice', () => {
+      expect(validateSeed(seedEntries)).toEqual([]);
+      const flagged = seedEntries
+        .filter(
+          (e) =>
+            e.type === 'class' &&
+            (e.details as { hpOrMp?: true }).hpOrMp === true,
+        )
+        .map((e) => e.slug ?? slugify(e.name))
+        .sort();
+      expect(flagged).toEqual([
+        'carteador',
+        'dancarino',
+        'floralista',
+        'invocador',
+        'necromante',
+      ]);
+    });
+
     it('gives every seeded class traits that are consistent with its freeBenefits', () => {
       const wording: [string, RegExp][] = [
         ['hp', /\bPV\b/],

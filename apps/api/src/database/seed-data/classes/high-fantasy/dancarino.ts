@@ -48,6 +48,7 @@ As danças elementais (Anjo, Fênix, Golem, Grifo, Ieti, Mirmidão e Morcego) fu
     otherNames: ['Acrobata', 'Bufão', 'Bucaneiro'],
     quote: 'Minha história? Dance comigo para descobrir.',
     traits: ['hp', 'mp'],
+    hpOrMp: true,
     freeBenefits: [
       'Aumenta permanentemente seus PV ou PM máximos em 5 (à sua escolha).',
     ],

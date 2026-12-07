@@ -54,6 +54,7 @@ A "Explosão" de cada manancial causa 20 pontos de dano do tipo do manancial.`,
     otherNames: ['Assecla', 'Canalizador', 'Mestre das Cinco Almas'],
     quote: 'Anseie pela compreensão, não pelo controle.',
     traits: ['hp', 'mp'],
+    hpOrMp: true,
     freeBenefits: [
       'Aumenta permanentemente seus PV ou PM máximos em 5 (à sua escolha).',
     ],

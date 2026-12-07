@@ -150,6 +150,7 @@ Lista padrão de 20 magissementes (páginas 141 a 147 do Atlas). Seu grupo pode 
     otherNames: ['Lâmina do Florescer', 'Jardineiro', 'Herbalista'],
     quote: 'Não há rosas sem espinhos.',
     traits: ['hp', 'mp'],
+    hpOrMp: true,
     freeBenefits: [
       'Aumenta permanentemente seus PV ou PM máximos em 5 (à sua escolha).',
     ],

@@ -567,6 +567,16 @@ export function validateSeed(entries: SeedEntry[]): string[] {
           if (new Set(traits).size !== traits.length)
             fail('details.traits has duplicates');
         }
+        if (
+          entry.details.hpOrMp !== undefined &&
+          !(
+            entry.details.hpOrMp === true &&
+            Array.isArray(traits) &&
+            traits.includes('hp') &&
+            traits.includes('mp')
+          )
+        )
+          fail('hpOrMp needs both hp and mp in traits');
         break;
       }
       case 'skill': {

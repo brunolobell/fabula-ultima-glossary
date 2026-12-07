@@ -98,6 +98,7 @@ Você faz um **ataque livre** com uma arma que tenha equipada. Se o ataque causa
       otherNames: ['Baralhomante', 'Duelista do Destino', 'Apostador'],
       quote: 'Não desvie o olhar!',
       traits: ['hp', 'mp'],
+      hpOrMp: true,
       freeBenefits: [
         'Aumenta permanentemente seus PV máximos ou seus PM máximos em 5 (à sua escolha).',
       ],
