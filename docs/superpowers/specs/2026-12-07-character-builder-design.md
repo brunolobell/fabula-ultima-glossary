@@ -74,6 +74,17 @@ Rules:
 - *Known* Spells count for a Heroic Skill's `alsoRequires` (Drenar Espírito and Drenar Vigor are Spells).
 - Old saved characters and files have no `spells`: they load with none (the file `version` stays 1).
 
+## Slice 2.5 (play state on the cards): decisions (2026-12-07, supersede slice 1.5 where they differ)
+
+- **Each card is one full-width row**, stacked (character, Attributes, Affinities), its groups side by side and wrapping when they do not fit.
+- **Attribute dice are dropdowns** (d6 to d12), no "Editar" button and no separate level 20/40 raise pickers: the dropdown sets the base die. A warning shows when the dice do not fit the level (below 20, not one of the three starting sets; from 20, the four sizes do not add to 34; from 40, to 36). Characters saved with raises keep the raised dice.
+- **Conditions** (Livro Básico p. 94) are toggles on the Attributes card: Abalado (VON), Atordoado (AST), Enfurecido (DES, AST), Envenenado (VIG, VON), Fraco (VIG), Lento (DES), each one die step down, cumulative, never below d6.
+- **Increase / decrease:** one up and one down toggle per Attribute, one step each, on or off. The current die is capped at d12 and floored at d6, and shown beside the dropdown when it differs ("d8 → d6"). Defesa and Def.M follow the current die; maximum PV and PM follow the base die (p. 227).
+- **Crise** lights by itself on the same row (not clickable; the broken heart beside PV stays). **Guarda** is a toggle there and changes the Affinities shown, by the book's rule (p. 92): none → RS, VU → none, RS, IM and AB unchanged. The stored Affinity does not change.
+- **Icons with tooltips** (name and one short sentence) on hover and keyboard focus; after a tap or click, the same text shows under the row.
+- **Affinities show only the damage icon**, with the code as a small badge; clicking it opens a menu (–, RS, IM, AB, VU) whose entries explain each one.
+- PV, PM and PI get an icon beside the label. Conditions, Guarda and increases/decreases are saved with the character and appear in the Markdown copy.
+
 ## Non-goals
 
 No server storage, accounts or write endpoints. No automation of Skill effects. No Forge weapons in the Equipment tab yet.

@@ -186,6 +186,10 @@ _Avoid_: Item slots, carry weight
 An item a character creates by spending 4 Inventory Points; it is big enough for the whole Party and lets it Rest in the wilderness. Shown to Readers as "barraca mágica".
 _Avoid_: Camp, shelter (a safe place is another way to Rest)
 
+**Base Die / Current Die**:
+The Base Die is the size written on the sheet for an Attribute; the Current Die is the one in use now, after Conditions and other temporary increases or decreases, never below d6 or above d12. Maximum Hit Points and Mana Points follow the Base Die; Defense and Magic Defense follow the Current Die. Shown to Readers as "dado básico" and "dado atual".
+_Avoid_: Effective stat, buffed die
+
 **Condition**:
 A temporary status, such as Abalado or Lento, that lowers one or more Attribute dice. Shown to Readers as "Condição".
 _Avoid_: Status effect, debuff
