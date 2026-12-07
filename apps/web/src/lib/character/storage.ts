@@ -1,0 +1,281 @@
+import {
+  MAX_LEVEL,
+  MIN_LEVEL,
+  newCharacter,
+  type AdjustableStat,
+  type AttributeKey,
+  type Character,
+  type ClassPick,
+  type Die,
+  type Emotion,
+  type EntryRef,
+  type SkillPick,
+} from './model';
+
+export const STORAGE_KEY = 'codice:personagens:v1';
+export const FILE_FORMAT = 'codice-do-cristal/personagem';
+export const FILE_VERSION = 1;
+
+const ATTRIBUTES: AttributeKey[] = ['des', 'vig', 'ast', 'von'];
+const DICE: Die[] = [6, 8, 10, 12];
+const EMOTIONS: Emotion[] = [
+  'admiracao',
+  'inferioridade',
+  'lealdade',
+  'desconfianca',
+  'afeto',
+  'odio',
+];
+const STATS: AdjustableStat[] = [
+  'pv',
+  'pm',
+  'pi',
+  'defesa',
+  'defesaMagica',
+  'iniciativa',
+];
+
+// ---- validation -----------------------------------------------------------
+
+type Obj = Record<string, unknown>;
+
+class Invalid extends Error {}
+
+function isObj(v: unknown): v is Obj {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function fail(): never {
+  throw new Invalid();
+}
+
+function str(v: unknown, fallback: string): string {
+  if (v === undefined) return fallback;
+  return typeof v === 'string' ? v : fail();
+}
+
+function int(v: unknown, min: number, max: number): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+    ? v
+    : fail();
+}
+
+function oneOf<T>(v: unknown, allowed: readonly T[]): T {
+  return allowed.includes(v as T) ? (v as T) : fail();
+}
+
+function list<T>(v: unknown, item: (x: unknown) => T): T[] {
+  if (v === undefined) return [];
+  return Array.isArray(v) ? v.map(item) : fail();
+}
+
+function required(v: unknown): string {
+  return typeof v === 'string' ? v : fail();
+}
+
+function ref(v: unknown): EntryRef {
+  if (!isObj(v)) return fail();
+  return { slug: required(v.slug), name: required(v.name) };
+}
+
+function skill(v: unknown): SkillPick {
+  if (!isObj(v)) return fail();
+  return { ...ref(v), level: int(v.level, 1, Number.MAX_SAFE_INTEGER) };
+}
+
+function classPick(v: unknown): ClassPick {
+  if (!isObj(v)) return fail();
+  const benefit = v.benefit === undefined ? null : v.benefit;
+  return {
+    ...ref(v),
+    skills: list(v.skills, skill),
+    benefit: oneOf(benefit, ['hp', 'mp', null] as const),
+  };
+}
+
+/**
+ * Checks `raw` field by field and fills what is missing from `newCharacter`.
+ * Throws `Invalid` when a present field has the wrong shape.
+ */
+function toCharacter(raw: unknown, id: string, now: string): Character {
+  if (!isObj(raw)) return fail();
+  const base = newCharacter(id, now);
+
+  let attributes = base.attributes;
+  if (raw.attributes !== undefined) {
+    if (!isObj(raw.attributes)) return fail();
+    const a = raw.attributes;
+    attributes = { ...base.attributes };
+    for (const key of ATTRIBUTES) {
+      if (a[key] !== undefined) attributes[key] = oneOf(a[key], DICE);
+    }
+  }
+
+  // JSON object keys are strings: "20" and "40" are the same keys as 20 and 40.
+  let raises = base.raises;
+  if (raw.raises !== undefined) {
+    if (!isObj(raw.raises)) return fail();
+    const r = raw.raises;
+    raises = { ...base.raises };
+    for (const lvl of [20, 40] as const) {
+      if (r[lvl] !== undefined)
+        raises[lvl] = oneOf(r[lvl], [...ATTRIBUTES, null]);
+    }
+  }
+
+  return {
+    id,
+    name: str(raw.name, base.name),
+    pronouns: str(raw.pronouns, base.pronouns),
+    level:
+      raw.level === undefined
+        ? base.level
+        : int(raw.level, MIN_LEVEL, MAX_LEVEL),
+    identity: str(raw.identity, base.identity),
+    theme: str(raw.theme, base.theme),
+    origin: str(raw.origin, base.origin),
+    attributes,
+    raises,
+    classes: list(raw.classes, classPick),
+    heroicSkills: list(raw.heroicSkills, ref),
+    bonds: list(raw.bonds, (b) => {
+      if (!isObj(b)) return fail();
+      return {
+        name: str(b.name, ''),
+        emotions: list(b.emotions, (e) => oneOf(e, EMOTIONS)),
+      };
+    }),
+    adjustments: list(raw.adjustments, (a) => {
+      if (!isObj(a)) return fail();
+      if (typeof a.value !== 'number' || !Number.isFinite(a.value))
+        return fail();
+      return {
+        stat: oneOf(a.stat, STATS),
+        value: a.value,
+        note: str(a.note, ''),
+      };
+    }),
+    updatedAt: str(raw.updatedAt, now),
+  };
+}
+
+// ---- browser storage ------------------------------------------------------
+
+function readAll(): Record<string, Character> {
+  try {
+    const text = localStorage.getItem(STORAGE_KEY);
+    if (!text) return {};
+    const parsed: unknown = JSON.parse(text);
+    if (!isObj(parsed)) return {};
+    const out: Record<string, Character> = {};
+    for (const [id, value] of Object.entries(parsed)) {
+      try {
+        out[id] = toCharacter(value, id, new Date(0).toISOString());
+      } catch {
+        // skip a record that is not a character
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function listCharacters(): Character[] {
+  return Object.values(readAll()).sort((a, b) =>
+    a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0,
+  );
+}
+
+export function loadCharacter(id: string): Character | null {
+  return readAll()[id] ?? null;
+}
+
+export function saveCharacter(ch: Character): boolean {
+  try {
+    const all = readAll();
+    all[ch.id] = ch;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deleteCharacter(id: string): void {
+  try {
+    const all = readAll();
+    if (!(id in all)) return;
+    delete all[id];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  } catch {
+    // nothing to delete if storage is unavailable
+  }
+}
+
+export function duplicateCharacter(
+  id: string,
+  newId: string,
+  now: string,
+): Character | null {
+  const original = loadCharacter(id);
+  if (!original) return null;
+  const copy: Character = {
+    ...structuredClone(original),
+    id: newId,
+    name: `${original.name} (cópia)`,
+    updatedAt: now,
+  };
+  return saveCharacter(copy) ? copy : null;
+}
+
+// ---- JSON file ------------------------------------------------------------
+
+export function exportFile(ch: Character): string {
+  return JSON.stringify(
+    { format: FILE_FORMAT, version: FILE_VERSION, character: ch },
+    null,
+    2,
+  );
+}
+
+export type ImportResult =
+  { ok: true; character: Character } | { ok: false; error: string };
+
+const NOT_OURS = 'Este arquivo não é um personagem do Códice do Cristal.';
+
+export function parseFile(
+  text: string,
+  newId: string,
+  now: string,
+): ImportResult {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'O arquivo não é um JSON válido.' };
+  }
+  if (
+    !isObj(data) ||
+    data.format !== FILE_FORMAT ||
+    typeof data.version !== 'number'
+  ) {
+    return { ok: false, error: NOT_OURS };
+  }
+  if (data.version > FILE_VERSION) {
+    return {
+      ok: false,
+      error:
+        'Este arquivo foi feito por uma versão mais nova do Criador de Personagem.',
+    };
+  }
+  try {
+    return {
+      ok: true,
+      character: { ...toCharacter(data.character, newId, now), updatedAt: now },
+    };
+  } catch (e) {
+    if (e instanceof Invalid) return { ok: false, error: NOT_OURS };
+    throw e;
+  }
+}

@@ -1,0 +1,213 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newCharacter, type Character } from './model';
+import {
+  FILE_FORMAT,
+  FILE_VERSION,
+  STORAGE_KEY,
+  deleteCharacter,
+  duplicateCharacter,
+  exportFile,
+  listCharacters,
+  loadCharacter,
+  parseFile,
+  saveCharacter,
+} from './storage';
+
+const T0 = '2026-01-01T00:00:00.000Z';
+const T1 = '2026-02-01T00:00:00.000Z';
+const T2 = '2026-03-01T00:00:00.000Z';
+
+function full(id: string, now = T0): Character {
+  return {
+    ...newCharacter(id, now),
+    name: 'Aria',
+    pronouns: 'ela',
+    level: 22,
+    identity: 'Exploradora',
+    theme: 'Busca',
+    origin: 'Vila',
+    attributes: { des: 10, vig: 8, ast: 12, von: 6 },
+    raises: { 20: 'ast', 40: null },
+    classes: [
+      {
+        slug: 'arcanista',
+        name: 'Arcanista',
+        benefit: 'mp',
+        skills: [{ slug: 'bolt', name: 'Bolt', level: 3 }],
+      },
+      { slug: 'atirador', name: 'Atirador', benefit: null, skills: [] },
+    ],
+    heroicSkills: [{ slug: 'x', name: 'X' }],
+    bonds: [{ name: 'Rei', emotions: ['admiracao', 'odio'] }],
+    adjustments: [{ stat: 'pv', value: 5, note: 'item' }],
+  };
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+describe('browser storage', () => {
+  it('saves and loads a character', () => {
+    const ch = full('a');
+    expect(saveCharacter(ch)).toBe(true);
+    expect(loadCharacter('a')).toEqual(ch);
+    expect(loadCharacter('missing')).toBeNull();
+  });
+
+  it('lists the newest updatedAt first', () => {
+    saveCharacter(full('old', T0));
+    saveCharacter(full('new', T2));
+    saveCharacter(full('mid', T1));
+    expect(listCharacters().map((c) => c.id)).toEqual(['new', 'mid', 'old']);
+  });
+
+  it('deletes a character', () => {
+    saveCharacter(full('a'));
+    saveCharacter(full('b'));
+    deleteCharacter('a');
+    expect(listCharacters().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('duplicates with a new id and "(cópia)"', () => {
+    saveCharacter(full('a'));
+    const copy = duplicateCharacter('a', 'b', T2);
+    expect(copy).toMatchObject({
+      id: 'b',
+      name: 'Aria (cópia)',
+      updatedAt: T2,
+    });
+    expect(loadCharacter('b')).toEqual(copy);
+    expect(loadCharacter('a')?.name).toBe('Aria');
+    expect(duplicateCharacter('nope', 'c', T2)).toBeNull();
+  });
+
+  it('returns false when setItem throws', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    expect(saveCharacter(full('a'))).toBe(false);
+  });
+
+  it('lists nothing when getItem throws', () => {
+    saveCharacter(full('a'));
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(listCharacters()).toEqual([]);
+    expect(loadCharacter('a')).toBeNull();
+  });
+
+  it('lists nothing when storage holds junk', () => {
+    localStorage.setItem(STORAGE_KEY, 'not json');
+    expect(listCharacters()).toEqual([]);
+    localStorage.setItem(STORAGE_KEY, '[1,2]');
+    expect(listCharacters()).toEqual([]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ a: 5, b: null }));
+    expect(listCharacters()).toEqual([]);
+  });
+
+  it('can save over junk', () => {
+    localStorage.setItem(STORAGE_KEY, 'not json');
+    expect(saveCharacter(full('a'))).toBe(true);
+    expect(loadCharacter('a')?.id).toBe('a');
+  });
+});
+
+describe('JSON file', () => {
+  it('exports format and version', () => {
+    const parsed = JSON.parse(exportFile(full('a')));
+    expect(parsed.format).toBe(FILE_FORMAT);
+    expect(parsed.version).toBe(FILE_VERSION);
+    expect(parsed.character.id).toBe('a');
+  });
+
+  it('round-trips with a new id', () => {
+    const ch = full('a');
+    const r = parseFile(exportFile(ch), 'novo', T2);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.character).toEqual({ ...ch, id: 'novo', updatedAt: T2 });
+  });
+
+  it('fills missing fields from a new character', () => {
+    const text = JSON.stringify({
+      format: FILE_FORMAT,
+      version: 1,
+      character: { name: 'Só nome', level: 7 },
+    });
+    const r = parseFile(text, 'n', T1);
+    expect(r).toEqual({
+      ok: true,
+      character: { ...newCharacter('n', T1), name: 'Só nome', level: 7 },
+    });
+  });
+
+  it('rejects invalid JSON', () => {
+    expect(parseFile('{', 'n', T1)).toEqual({
+      ok: false,
+      error: 'O arquivo não é um JSON válido.',
+    });
+  });
+
+  it('rejects other formats', () => {
+    const wrong = {
+      ok: false,
+      error: 'Este arquivo não é um personagem do Códice do Cristal.',
+    };
+    expect(parseFile(JSON.stringify({ dataType: 'npc' }), 'n', T1)).toEqual(
+      wrong,
+    );
+    expect(parseFile('[]', 'n', T1)).toEqual(wrong);
+    expect(parseFile('null', 'n', T1)).toEqual(wrong);
+    expect(
+      parseFile(JSON.stringify({ format: FILE_FORMAT, version: 1 }), 'n', T1),
+    ).toEqual(wrong);
+  });
+
+  it('rejects a newer version', () => {
+    const text = JSON.stringify({
+      format: FILE_FORMAT,
+      version: 2,
+      character: full('a'),
+    });
+    expect(parseFile(text, 'n', T1)).toEqual({
+      ok: false,
+      error:
+        'Este arquivo foi feito por uma versão mais nova do Criador de Personagem.',
+    });
+  });
+
+  it('rejects a wrong-typed field', () => {
+    const bad = (patch: object) =>
+      parseFile(
+        JSON.stringify({
+          format: FILE_FORMAT,
+          version: 1,
+          character: { ...full('a'), ...patch },
+        }),
+        'n',
+        T1,
+      ).ok;
+    expect(bad({ name: 5 })).toBe(false);
+    expect(bad({ level: 'x' })).toBe(false);
+    expect(bad({ attributes: { des: 7, vig: 8, ast: 8, von: 8 } })).toBe(false);
+    expect(bad({ raises: { 20: 'foo', 40: null } })).toBe(false);
+    expect(
+      bad({ classes: [{ slug: 'a', name: 'A', skills: [], benefit: 'x' }] }),
+    ).toBe(false);
+    expect(
+      bad({
+        classes: [
+          { slug: 'a', name: 'A', skills: [{ slug: 's' }], benefit: null },
+        ],
+      }),
+    ).toBe(false);
+    expect(bad({ heroicSkills: ['x'] })).toBe(false);
+    expect(bad({ bonds: [{ name: 'a', emotions: ['nope'] }] })).toBe(false);
+    expect(bad({ adjustments: [{ stat: 'zzz', value: 1, note: '' }] })).toBe(
+      false,
+    );
+  });
+});
