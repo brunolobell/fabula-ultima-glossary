@@ -177,9 +177,7 @@ describe('IdentityCard', () => {
       onChange: (c) => (last = c),
     });
     expect(screen.getByText('Escolha pendente.')).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByLabelText('PM', { selector: 'input[type=radio]' }),
-    );
+    fireEvent.click(screen.getByRole('radio', { name: '+5 PM' }));
     expect(last.classes[0].benefit).toBe('mp');
     expect(screen.queryByText('Escolha pendente.')).toBeNull();
   });

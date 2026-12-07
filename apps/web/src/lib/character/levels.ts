@@ -75,6 +75,15 @@ export function addClass(
   };
 }
 
+/** Changes the PV or PM choice of a Class the character already has. */
+export function setBenefit(
+  ch: Character,
+  classSlug: string,
+  benefit: ClassPick['benefit'],
+): Character {
+  return mapClass(ch, classSlug, (c) => ({ ...c, benefit }));
+}
+
 export function removeClass(ch: Character, slug: string): Character {
   return { ...ch, classes: ch.classes.filter((c) => c.slug !== slug) };
 }

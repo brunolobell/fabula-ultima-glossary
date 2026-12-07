@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { EntrySource, EntrySummary, SkillDetails } from '../../api/types';
+import type {
+  ClassDetails,
+  EntrySource,
+  EntrySummary,
+  SkillDetails,
+} from '../../api/types';
 import {
   addClass,
   assignedLevels,
@@ -7,8 +12,13 @@ import {
   freeLevels,
   openClasses,
 } from '../../lib/character/levels';
-import { MAX_OPEN_CLASSES, type Character } from '../../lib/character/model';
+import {
+  MAX_OPEN_CLASSES,
+  type Character,
+  type ClassPick,
+} from '../../lib/character/model';
 import { SOURCE_LABEL } from '../../lib/sources';
+import { BenefitChooser } from './BenefitChooser';
 import { ClassCard } from './ClassCard';
 import { HeroicSkillsSection } from './HeroicSkillsSection';
 import { LABEL, type Edit } from './shared';
@@ -65,14 +75,24 @@ export function ClassesTab({
 }) {
   const { groups, skills, heroics } = useCatalog(entries);
   const [picked, setPicked] = useState('');
+  const [benefit, setBenefitPick] = useState<ClassPick['benefit']>(null);
   const free = freeLevels(character);
   const reason = blockedReason(character);
   const taken = new Set(character.classes.map((c) => c.slug));
+  const chosen = bySlug.get(picked);
+  const asksBenefit =
+    chosen?.type === 'class' && !!(chosen.details as ClassDetails).hpOrMp;
+  /** A new pick starts with no PV or PM choice. */
+  const pickClass = (slug: string) => {
+    setPicked(slug);
+    setBenefitPick(null);
+  };
   const add = () => {
-    const entry = bySlug.get(picked);
-    if (!entry) return;
-    update((c) => addClass(c, { slug: entry.slug, name: entry.name }));
-    setPicked('');
+    if (!chosen) return;
+    update((c) =>
+      addClass(c, { slug: chosen.slug, name: chosen.name }, benefit),
+    );
+    pickClass('');
   };
 
   return (
@@ -96,7 +116,7 @@ export function ClassesTab({
             <select
               className="field"
               value={picked}
-              onChange={(event) => setPicked(event.target.value)}
+              onChange={(event) => pickClass(event.target.value)}
             >
               <option value="">Escolha uma classe</option>
               {groups.map((g) => (
@@ -114,10 +134,22 @@ export function ClassesTab({
               ))}
             </select>
           </label>
+          {asksBenefit && (
+            <BenefitChooser
+              className="basis-full"
+              legend="Benefício inicial"
+              value={benefit}
+              onChange={setBenefitPick}
+            />
+          )}
           <button
             type="button"
             className="chip"
-            disabled={!picked || !canAddClass(character, picked)}
+            disabled={
+              !picked ||
+              !canAddClass(character, picked) ||
+              (asksBenefit && !benefit)
+            }
             onClick={add}
           >
             Adicionar classe

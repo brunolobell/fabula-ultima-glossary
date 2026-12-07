@@ -14,6 +14,7 @@ import {
   raiseSkill,
   removeClass,
   removeSkill,
+  setBenefit,
   setLevel,
 } from './levels';
 
@@ -145,6 +146,16 @@ describe('updates', () => {
     expect(next.classes).toEqual([
       { slug: 'guardiao', name: 'Guardião', skills: [], benefit: null },
     ]);
+  });
+
+  it('setBenefit changes the PV or PM choice of one Class only', () => {
+    const ch = {
+      ...newCharacter('x', T),
+      classes: [pick('dancarino'), pick('floralista')],
+    };
+    const next = setBenefit(ch, 'dancarino', 'mp');
+    expect(next.classes.map((c) => c.benefit)).toEqual(['mp', null]);
+    expect(ch.classes[0].benefit).toBeNull();
   });
 
   it('addClass stores the PV or PM choice', () => {

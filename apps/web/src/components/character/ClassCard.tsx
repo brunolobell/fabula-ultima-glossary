@@ -9,9 +9,11 @@ import {
   raiseSkill,
   removeClass,
   removeSkill,
+  setBenefit,
 } from '../../lib/character/levels';
 import type { Character, ClassPick } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
+import { BenefitChooser } from './BenefitChooser';
 import type { Edit } from './shared';
 
 /** "Entrada não encontrada: X" with a button that drops the saved pick. */
@@ -39,7 +41,10 @@ export function MissingEntry({
 
 const STEP = 'chip w-11 justify-center px-0';
 
-/** One Class: its level or "Dominada", free benefits, and every Skill with − and +. */
+/**
+ * One Class: its level or "Dominada", free benefits (with the PV or PM choice),
+ * and every Skill with − and +.
+ */
 export function ClassCard({
   pick,
   entry,
@@ -89,6 +94,15 @@ export function ClassCard({
               <li key={b}>{b}</li>
             ))}
           </ul>
+        )}
+        {details.hpOrMp && (
+          <BenefitChooser
+            className="mt-2"
+            legend="Benefício inicial"
+            value={pick.benefit}
+            warnPending
+            onChange={(b) => update((c) => setBenefit(c, pick.slug, b))}
+          />
         )}
         <ul className="mt-3 divide-y divide-line">
           {skills.map((skill) => {

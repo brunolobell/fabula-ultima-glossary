@@ -81,12 +81,114 @@ const stat = (label: string) => {
   return screen.getByRole('definition', { name: label }).textContent;
 };
 
-const addClass = (slug: string) => {
+const pickClass = (slug: string) =>
   fireEvent.change(screen.getByLabelText('Classe'), {
     target: { value: slug },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Adicionar classe' }));
+
+const addButton = () =>
+  screen.getByRole('button', { name: 'Adicionar classe' });
+
+const addClass = (slug: string) => {
+  pickClass(slug);
+  fireEvent.click(addButton());
 };
+
+describe('Character Builder editor: the PV or PM choice of a Class', () => {
+  /** The chooser of the add form, outside every Class card. */
+  const initial = () =>
+    within(screen.getByRole('group', { name: 'Benefício inicial' }));
+
+  const radio = (scope: ReturnType<typeof within>, name: '+5 PV' | '+5 PM') =>
+    scope.getByRole('radio', { name });
+
+  it('asks when the Class is picked and gives it on adding, with no Skill', async () => {
+    await openEditor();
+    expect(
+      screen.queryByRole('group', { name: 'Benefício inicial' }),
+    ).toBeNull();
+    pickClass('dancarino');
+    expect(radio(initial(), '+5 PV')).not.toBeChecked();
+    expect(radio(initial(), '+5 PM')).not.toBeChecked();
+    expect(addButton()).toBeDisabled();
+    fireEvent.click(radio(initial(), '+5 PM'));
+    expect(addButton()).toBeEnabled();
+    expect(stat('PM')).toBe('45');
+    fireEvent.click(addButton());
+    expect(stat('PM')).toBe('50');
+    expect(stat('PV')).toBe('45');
+    expect(screen.getByText('Níveis: 0 de 5')).toBeInTheDocument();
+    expect(loadCharacter('a')?.classes).toEqual([
+      { slug: 'dancarino', name: 'Dançarino', skills: [], benefit: 'mp' },
+    ]);
+  });
+
+  it('takes the benefit away with the Class and asks again', async () => {
+    await openEditor();
+    pickClass('dancarino');
+    fireEvent.click(radio(initial(), '+5 PM'));
+    fireEvent.click(addButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Remover Dançarino' }));
+    expect(stat('PM')).toBe('45');
+    pickClass('dancarino');
+    expect(radio(initial(), '+5 PM')).not.toBeChecked();
+    expect(addButton()).toBeDisabled();
+  });
+
+  it('forgets the choice when another Class is picked', async () => {
+    await openEditor();
+    pickClass('dancarino');
+    fireEvent.click(radio(initial(), '+5 PV'));
+    pickClass('elementalista');
+    expect(
+      screen.queryByRole('group', { name: 'Benefício inicial' }),
+    ).toBeNull();
+    expect(addButton()).toBeEnabled();
+    pickClass('dancarino');
+    expect(radio(initial(), '+5 PV')).not.toBeChecked();
+    expect(addButton()).toBeDisabled();
+  });
+
+  it('shows the choice on the Class and changes it there and on Card 1', async () => {
+    await openEditor({
+      classes: [
+        { slug: 'dancarino', name: 'Dançarino', benefit: 'mp', skills: [] },
+      ],
+    });
+    const onClass = card('Dançarino');
+    const onCard = within(
+      identity().getByRole('group', { name: 'Dançarino: +5 PV ou PM' }),
+    );
+    expect(radio(onClass, '+5 PM')).toBeChecked();
+    expect(radio(onCard, '+5 PM')).toBeChecked();
+
+    fireEvent.click(radio(onClass, '+5 PV'));
+    expect(stat('PV')).toBe('50');
+    expect(stat('PM')).toBe('45');
+    expect(radio(onClass, '+5 PV')).toBeChecked();
+    expect(radio(onCard, '+5 PV')).toBeChecked();
+
+    fireEvent.click(radio(onCard, '+5 PM'));
+    expect(radio(onClass, '+5 PM')).toBeChecked();
+    expect(radio(onCard, '+5 PM')).toBeChecked();
+    expect(loadCharacter('a')?.classes[0].benefit).toBe('mp');
+  });
+
+  it('keeps an open choice visible for a saved Class with no Skill', async () => {
+    await openEditor({
+      classes: [
+        { slug: 'dancarino', name: 'Dançarino', benefit: null, skills: [] },
+      ],
+    });
+    expect(
+      card('Dançarino').getByText('Escolha pendente.'),
+    ).toBeInTheDocument();
+    expect(identity().getByText('Escolha pendente.')).toBeInTheDocument();
+    fireEvent.click(radio(identity(), '+5 PV'));
+    expect(screen.queryByText('Escolha pendente.')).toBeNull();
+    expect(stat('PV')).toBe('50');
+  });
+});
 
 describe('Character Builder editor: Classes and Skills', () => {
   it('adds a Class, raises a Skill and counts the levels and the benefit', async () => {
@@ -503,7 +605,7 @@ describe('Character Builder editor: cards and header', () => {
     const choice = within(
       identity().getByRole('group', { name: 'Dançarino: +5 PV ou PM' }),
     );
-    fireEvent.click(choice.getByRole('radio', { name: 'PM' }));
+    fireEvent.click(choice.getByRole('radio', { name: '+5 PM' }));
     expect(stat('PM')).toBe('50');
     expect(loadCharacter('a')?.classes[0].benefit).toBe('mp');
   });

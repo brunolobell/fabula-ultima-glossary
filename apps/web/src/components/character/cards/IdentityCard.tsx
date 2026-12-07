@@ -1,12 +1,11 @@
 import { useId } from 'react';
-import { classLevel, setLevel } from '../../../lib/character/levels';
+import { setBenefit, setLevel } from '../../../lib/character/levels';
 import {
   MAX_LEVEL,
   MIN_LEVEL,
   type Character,
 } from '../../../lib/character/model';
 import {
-  classBenefits,
   currentValue,
   inCrisis,
   type ClassLookup,
@@ -14,6 +13,7 @@ import {
 } from '../../../lib/character/stats';
 import { CRISIS_ICON } from '../../../lib/damageIcons';
 import { TextField } from '../../assembler/Fields';
+import { BenefitChooser } from '../BenefitChooser';
 import { NumberInput } from '../NumberInput';
 import { LABEL, type Edit } from '../shared';
 
@@ -62,9 +62,8 @@ export function IdentityCard({
   stats: Stats;
   classDetails: ClassLookup;
 }) {
-  const pending = new Set(classBenefits(character, classDetails).pending);
   const choosers = character.classes.filter(
-    (c) => classLevel(c) >= 1 && classDetails(c.slug)?.hpOrMp,
+    (c) => classDetails(c.slug)?.hpOrMp,
   );
   const text = (field: 'name' | 'pronouns') => (value: string) =>
     update((c) => ({ ...c, [field]: value }));
@@ -204,35 +203,14 @@ export function IdentityCard({
       </dl>
 
       {choosers.map((c) => (
-        <fieldset key={c.slug} className="mt-3">
-          <legend className="font-bold">{c.name}: +5 PV ou PM</legend>
-          <div className="flex gap-4">
-            {(['hp', 'mp'] as const).map((b) => (
-              <label
-                key={b}
-                className="inline-flex min-h-[44px] items-center gap-1"
-              >
-                <input
-                  type="radio"
-                  name={`beneficio-${c.slug}`}
-                  checked={c.benefit === b}
-                  onChange={() =>
-                    update((ch) => ({
-                      ...ch,
-                      classes: ch.classes.map((p) =>
-                        p.slug === c.slug ? { ...p, benefit: b } : p,
-                      ),
-                    }))
-                  }
-                />
-                {b === 'hp' ? 'PV' : 'PM'}
-              </label>
-            ))}
-          </div>
-          {pending.has(c.name) && (
-            <p className="text-meta text-primary">Escolha pendente.</p>
-          )}
-        </fieldset>
+        <BenefitChooser
+          key={c.slug}
+          className="mt-3"
+          legend={`${c.name}: +5 PV ou PM`}
+          value={c.benefit}
+          warnPending
+          onChange={(b) => update((ch) => setBenefit(ch, c.slug, b))}
+        />
       ))}
     </section>
   );
