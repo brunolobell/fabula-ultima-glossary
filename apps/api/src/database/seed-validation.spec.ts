@@ -1,6 +1,7 @@
 import {
   ClassTrait,
   CreatureDetails,
+  Grants,
   isCreatureGroup,
 } from '../entries/entry-types';
 import { slugify } from '../entries/slug';
@@ -13,6 +14,7 @@ import {
   rule,
   skill,
   spell,
+  withGrants,
 } from './seed-data/helpers';
 import { SeedEntry } from './seed-data/types';
 import { resolveSlug, validateSeed } from './seed-validation';
@@ -446,6 +448,187 @@ describe('validateSeed', () => {
       ]) {
         expect(body).toContain(`[[${slug}]]`);
       }
+    });
+  });
+
+  describe('grants', () => {
+    const classNamed = (name: string) =>
+      classEntry({
+        name,
+        page: 202,
+        summary: 'x',
+        body: '',
+        otherNames: [],
+        quote: null,
+        freeBenefits: ['PM +5'],
+        traits: ['mp'],
+      });
+    const spellOf = (className: string) =>
+      spell(className, {
+        name: `Feitiço de ${className}`,
+        page: 188,
+        mpCost: '10',
+        target: 'Uma criatura',
+        duration: 'Cena',
+        summary: 'x',
+      });
+    const poder = (name: string) => skill('Elementalista', name, 187, 10, 'x');
+    const heroic = heroicSkill({
+      name: 'Heroico',
+      page: 237,
+      summary: 'x',
+      body: '',
+    });
+    const base = [
+      classNamed('Elementalista'),
+      classNamed('Entropista'),
+      classNamed('Guardião'),
+      spellOf('Elementalista'),
+      spellOf('Entropista'),
+    ];
+    const valid = {
+      lists: ['elementalista'],
+      perLevel: 1,
+      known: true,
+    };
+    const messagesFor = (grants: unknown, ...extra: SeedEntry[]) =>
+      [
+        withGrants(poder('Magia'), grants as Grants),
+        withGrants(heroic, grants as Grants),
+      ].map((entry) => validateSeed([...base, ...extra, entry]).join('\n'));
+    const expectRejected = (grants: unknown, message: string) => {
+      for (const messages of messagesFor(grants))
+        expect(messages).toContain(message);
+    };
+
+    it('marks exactly the Skills and Heroic Skills that grant Spells', () => {
+      expect(validateSeed(seedEntries)).toEqual([]);
+      const granting = Object.fromEntries(
+        seedEntries.flatMap((e) =>
+          (e.type === 'skill' || e.type === 'heroic-skill') && e.details.grants
+            ? [[resolveSlug(e), e.details.grants]]
+            : [],
+        ),
+      );
+      const listOf = (classSlug: string) => ({
+        spells: { lists: [classSlug], perLevel: 1, known: true },
+      });
+      expect(granting).toStrictEqual({
+        'magia-elemental': listOf('elementalista'),
+        'magia-entropica': listOf('entropista'),
+        'magia-espiritual': listOf('espiritualista'),
+        'imitacao-magica': {
+          spells: { lists: [], perLevel: 1, base: 2, known: true },
+        },
+        'forjar-feitico': {
+          spells: {
+            lists: ['elementalista'],
+            perLevel: 1,
+            offensiveOnly: true,
+            known: false,
+          },
+        },
+        'feiticos-extras': {
+          spells: {
+            lists: ['elementalista', 'entropista', 'espiritualista'],
+            perLevel: 2,
+            sameList: true,
+            known: true,
+          },
+        },
+        'dominio-quimerico': {
+          spellLimit: { skill: 'imitacao-magica', perTake: 2 },
+        },
+        cometa: { supremeSpell: { classSlug: 'entropista' } },
+        esperanca: { supremeSpell: { classSlug: 'espiritualista' } },
+        vulcao: { supremeSpell: { classSlug: 'elementalista' } },
+      });
+    });
+
+    it('accepts well-formed grants', () => {
+      const copy = withGrants(poder('Imitação'), {
+        spells: { lists: [], perLevel: 1, base: 2, known: true },
+      });
+      const messages = messagesFor(
+        {
+          spells: {
+            lists: ['elementalista', 'entropista'],
+            perLevel: 2,
+            sameList: true,
+            known: false,
+          },
+          spellLimit: { skill: 'imitacao', perTake: 2 },
+          supremeSpell: { classSlug: 'guardiao' },
+        },
+        copy,
+      );
+      expect(messages).toEqual(['', '']);
+    });
+
+    it.each(['guardiao', 'ninguem', 'feitico-de-elementalista'])(
+      'rejects the list "%s", which is not a Class with Spells',
+      (list) => {
+        expectRejected(
+          { spells: { ...valid, lists: [list] } },
+          `grants.spells.lists "${list}" is not a class with spells`,
+        );
+      },
+    );
+
+    it.each([0, -1, 1.5, undefined])('rejects perLevel %s', (perLevel) => {
+      expectRejected(
+        { spells: { ...valid, perLevel } },
+        'grants.spells.perLevel must be a positive integer',
+      );
+    });
+
+    it('rejects a base that is not a positive integer', () => {
+      expectRejected(
+        { spells: { ...valid, base: 0 } },
+        'grants.spells.base must be a positive integer',
+      );
+    });
+
+    it('rejects sameList with fewer than two lists', () => {
+      expectRejected(
+        { spells: { ...valid, sameList: true } },
+        'grants.spells.sameList needs at least two lists',
+      );
+    });
+
+    it('rejects a known flag that is not a boolean', () => {
+      expectRejected(
+        { spells: { ...valid, known: 'sim' } },
+        'grants.spells.known must be a boolean',
+      );
+    });
+
+    it.each(['ninguem', 'magia-de-lista', 'elementalista'])(
+      'rejects a spellLimit on "%s", which takes no typed-in Spells',
+      (target) => {
+        const listed = withGrants(poder('Magia de Lista'), { spells: valid });
+        for (const messages of messagesFor(
+          { spellLimit: { skill: target, perTake: 2 } },
+          listed,
+        ))
+          expect(messages).toContain(
+            `grants.spellLimit.skill "${target}" is not a skill with typed-in spells`,
+          );
+      },
+    );
+
+    it('rejects a spellLimit that adds nothing', () => {
+      expectRejected(
+        { spellLimit: { skill: 'ninguem', perTake: 0 } },
+        'grants.spellLimit.perTake must be a positive integer',
+      );
+    });
+
+    it('rejects a supremeSpell of something that is not a Class', () => {
+      expectRejected(
+        { supremeSpell: { classSlug: 'ninguem' } },
+        '"ninguem" is not a class entry',
+      );
     });
   });
 

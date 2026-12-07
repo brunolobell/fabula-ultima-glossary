@@ -1,4 +1,4 @@
-import { heroicSkill } from '../helpers';
+import { heroicSkill, withGrants } from '../helpers';
 import { SeedEntry } from '../types';
 
 // Poderes Heroicos do Livro Básico (páginas 232–241). Tabela na 232–233.
@@ -17,13 +17,23 @@ Enquanto tiver duas armas equipadas que **não compartilhem nenhuma categoria**:
 - o **segundo ataque** que fizer em cada um dos seus turnos causa **5 pontos de dano adicional**.`,
   }),
 
-  heroicSkill({
-    name: 'Feitiços Extras',
-    page: 237,
-    summary:
-      'Você aprende dois feitiços de uma só lista de classe: Elementalista, Entropista ou Espiritualista.',
-    body: `Ao adquirir este poder, aprenda **dois feitiços** de uma das listas de [[elementalista]], [[entropista]] ou [[espiritualista]]. Os dois devem ser da **mesma lista** e seguem as regras padrão da classe respectiva para serem lançados.`,
-  }),
+  withGrants(
+    heroicSkill({
+      name: 'Feitiços Extras',
+      page: 237,
+      summary:
+        'Você aprende dois feitiços de uma só lista de classe: Elementalista, Entropista ou Espiritualista.',
+      body: `Ao adquirir este poder, aprenda **dois feitiços** de uma das listas de [[elementalista]], [[entropista]] ou [[espiritualista]]. Os dois devem ser da **mesma lista** e seguem as regras padrão da classe respectiva para serem lançados.`,
+    }),
+    {
+      spells: {
+        lists: ['elementalista', 'entropista', 'espiritualista'],
+        perLevel: 2,
+        sameList: true,
+        known: true,
+      },
+    },
+  ),
 
   heroicSkill({
     name: 'PI Extras',
@@ -75,13 +85,14 @@ Enquanto tiver duas armas equipadas que **não compartilhem nenhuma categoria**:
     body: `Você reduz os custos de **Pontos de Inventário** em **1** (mínimo 1).`,
   }),
 
-  heroicSkill({
-    name: 'Cometa',
-    page: 234,
-    classes: ['Entropista'],
-    summary:
-      'Você aprende o feitiço supremo de Entropista, Cometa (50 PM): 60 de dano a uma criatura ou 40 a todos os inimigos que você veja, sem tipo de dano.',
-    body: `Você aprende o feitiço supremo de entropista: **Cometa**.
+  withGrants(
+    heroicSkill({
+      name: 'Cometa',
+      page: 234,
+      classes: ['Entropista'],
+      summary:
+        'Você aprende o feitiço supremo de Entropista, Cometa (50 PM): 60 de dano a uma criatura ou 40 a todos os inimigos que você veja, sem tipo de dano.',
+      body: `Você aprende o feitiço supremo de entropista: **Cometa**.
 
 > **Cometa** · PM: 50 · Alvo: especial · Duração: instantânea
 
@@ -91,7 +102,9 @@ Você abre um grande portal do Cosmos e convoca uma rocha astral do vazio. Escol
 - causa **40 pontos de dano** a todos os inimigos que você veja.
 
 Esse dano aumenta em **+5** se você estiver no 20º nível ou acima, e em **+10** se estiver no 40º nível ou acima. O dano **não tem tipo** (portanto não é afetado por Afinidades).`,
-  }),
+    }),
+    { supremeSpell: { classSlug: 'entropista' } },
+  ),
 
   heroicSkill({
     name: 'Companheiro Heroico',
@@ -119,19 +132,22 @@ Esse dano aumenta em **+5** se você estiver no 20º nível ou acima, e em **+10
 Só pode ser usado **uma vez por turno seu** em um conflito.`,
   }),
 
-  heroicSkill({
-    name: 'Domínio Quimérico',
-    page: 235,
-    classes: ['Quimerista'],
-    repeatable: true,
-    summary:
-      'Escolha duas espécies (construto, demônio, elemental, morto-vivo) para aprender feitiços com Imitação Mágica e aumente em 2 seu limite de feitiços memorizados. Até duas vezes.',
-    body: `Escolha **duas espécies** entre construto, demônio, elemental e morto-vivo. Você pode usar [[imitacao-magica]] para aprender feitiços de criaturas dessas espécies.
+  withGrants(
+    heroicSkill({
+      name: 'Domínio Quimérico',
+      page: 235,
+      classes: ['Quimerista'],
+      repeatable: true,
+      summary:
+        'Escolha duas espécies (construto, demônio, elemental, morto-vivo) para aprender feitiços com Imitação Mágica e aumente em 2 seu limite de feitiços memorizados. Até duas vezes.',
+      body: `Escolha **duas espécies** entre construto, demônio, elemental e morto-vivo. Você pode usar [[imitacao-magica]] para aprender feitiços de criaturas dessas espécies.
 
 Pode ser adquirido **até duas vezes**, o que permite escolher duas espécies por vez.
 
 Sempre que adquirir este poder, o seu limite de feitiços memorizados de Quimerista aumenta em **+2**.`,
-  }),
+    }),
+    { spellLimit: { skill: 'imitacao-magica', perTake: 2 } },
+  ),
 
   heroicSkill({
     name: 'Ecos Arcanos',
@@ -144,13 +160,14 @@ Sempre que adquirir este poder, o seu limite de feitiços memorizados de Quimeri
 O mestre tem a palavra final sobre um domínio ser ou não aplicável.`,
   }),
 
-  heroicSkill({
-    name: 'Esperança',
-    page: 236,
-    classes: ['Espiritualista'],
-    summary:
-      'Você aprende o feitiço supremo de Espiritualista, Esperança (40 PM): um PJ que se rendeu volta à consciência com metade dos PV máximos.',
-    body: `Você aprende o feitiço supremo de espiritualista: **Esperança**.
+  withGrants(
+    heroicSkill({
+      name: 'Esperança',
+      page: 236,
+      classes: ['Espiritualista'],
+      summary:
+        'Você aprende o feitiço supremo de Espiritualista, Esperança (40 PM): um PJ que se rendeu volta à consciência com metade dos PV máximos.',
+      body: `Você aprende o feitiço supremo de espiritualista: **Esperança**.
 
 > **Esperança** · PM: 40 · Alvo: especial · Duração: instantânea
 
@@ -158,7 +175,9 @@ Escolha um **PJ que tenha se rendido** e ainda esteja narrativamente presente na
 
 - O feitiço **não cancela** as consequências da rendição e não serve se o personagem saiu de cena como parte dela (capturado e levado embora, por exemplo).
 - Um PJ só pode ser afetado **uma vez por cena**. Se voltar ao conflito assim e for reduzido a 0 PV de novo, deve se sacrificar ou se render pelas regras normais (com nova consequência e mais 2 Pontos de Fabula, no caso de rendição).`,
-  }),
+    }),
+    { supremeSpell: { classSlug: 'espiritualista' } },
+  ),
 
   heroicSkill({
     name: 'Feitiço Poderoso',
@@ -327,13 +346,14 @@ Se ela estiver **abalada ou em crise**, você pode gastar **(20 + metade do nív
     body: `Seus ataques à distância causam **5 pontos de dano adicional**. Se você estiver no **40º nível ou acima**, esse dano aumenta para **+10**.`,
   }),
 
-  heroicSkill({
-    name: 'Vulcão',
-    page: 241,
-    classes: ['Elementalista'],
-    summary:
-      'Você aprende o feitiço supremo de Elementalista, Vulcão (40 PM): 50 de dano de fogo a uma criatura ou 30 a todos os inimigos que você veja, ignorando Resistências e Imunidades.',
-    body: `Você aprende o feitiço supremo de elementalista: **Vulcão**. Se combinar melhor com seu personagem, pode mudar o nome do feitiço e trocar o tipo de dano por ar, gelo, raio ou terra.
+  withGrants(
+    heroicSkill({
+      name: 'Vulcão',
+      page: 241,
+      classes: ['Elementalista'],
+      summary:
+        'Você aprende o feitiço supremo de Elementalista, Vulcão (40 PM): 50 de dano de fogo a uma criatura ou 30 a todos os inimigos que você veja, ignorando Resistências e Imunidades.',
+      body: `Você aprende o feitiço supremo de elementalista: **Vulcão**. Se combinar melhor com seu personagem, pode mudar o nome do feitiço e trocar o tipo de dano por ar, gelo, raio ou terra.
 
 > **Vulcão** · PM: 40 · Alvo: especial · Duração: instantânea
 
@@ -343,5 +363,7 @@ Você canaliza a fúria do planeta numa onda de fogo e magma. Escolha uma opçã
 - causa **30 pontos de dano de fogo** a todos os inimigos que você veja.
 
 Se estiver no 20º nível ou acima, o dano aumenta em **5**; no 40º ou acima, em **10**. O dano **ignora Resistências e Imunidades**.`,
-  }),
+    }),
+    { supremeSpell: { classSlug: 'elementalista' } },
+  ),
 ];

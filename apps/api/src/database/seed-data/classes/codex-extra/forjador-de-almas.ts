@@ -1,4 +1,4 @@
-import { classEntry, skill } from '../../helpers';
+import { classEntry, skill, withGrants } from '../../helpers';
 import { SeedEntry } from '../../types';
 
 const CLASS = 'Forjador de Almas';
@@ -102,17 +102,27 @@ A característica escolhida pode custar até **(500z + seu nível × 40z)**.
 Ela dura **até o fim da cena**, e um mesmo item só pode ter **uma** característica moldada por vez.`,
   ),
 
-  skill(
-    CLASS,
-    'Forjar Feitiço',
-    53,
-    5,
-    'A cada nível, escolha um feitiço ofensivo de elementalista. Com a ação Inventário e 10 PM ou 1 Ponto de Alma, infunda-o numa arma ao alcance; até o fim da cena, quem a empunhar pode lançá-lo uma vez com a Precisão da arma.',
-    `A cada vez que você adquirir este Poder, escolha um **feitiço ofensivo** de elementalista (Livro Básico, páginas 188 e 189).
+  withGrants(
+    skill(
+      CLASS,
+      'Forjar Feitiço',
+      53,
+      5,
+      'A cada nível, escolha um feitiço ofensivo de elementalista. Com a ação Inventário e 10 PM ou 1 Ponto de Alma, infunda-o numa arma ao alcance; até o fim da cena, quem a empunhar pode lançá-lo uma vez com a Precisão da arma.',
+      `A cada vez que você adquirir este Poder, escolha um **feitiço ofensivo** de elementalista (Livro Básico, páginas 188 e 189).
 
 Usando a ação [[inventario]] e pagando **10 PM** ou **1 Ponto de Alma**, você **imbui** um desses feitiços numa arma que esteja ao seu alcance.
 
 **Até o fim da cena**, quem a estiver empunhando (qualquer PJ) pode usar a ação **Feitiço** para conjurar o feitiço imbuído, mas **só uma vez**. No teste de Magia, em vez da fórmula usual, aplica-se a **fórmula do teste de Precisão da arma**.`,
+    ),
+    {
+      spells: {
+        lists: ['elementalista'],
+        perLevel: 1,
+        offensiveOnly: true,
+        known: false,
+      },
+    },
   ),
 
   skill(

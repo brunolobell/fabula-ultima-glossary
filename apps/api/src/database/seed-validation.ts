@@ -20,6 +20,7 @@ import {
   ENTRY_TYPES,
   EQUIPMENT_KINDS,
   EntryType,
+  Grants,
   MEDIUMS,
   SERVICE_GROUPS,
   TRANSPORT_CLASSES,
@@ -451,6 +452,41 @@ function validateQuickAssemblyRole(
   }
 }
 
+const isPositive = (n: unknown) => Number.isInteger(n) && (n as number) >= 1;
+
+function validateGrants(
+  { spells, spellLimit, supremeSpell }: Grants,
+  fail: Fail,
+  expectClass: (slug: string) => void,
+  classesWithSpells: Set<string>,
+  typedInSkills: Set<string>,
+) {
+  if (spells) {
+    const { lists, perLevel, base, sameList, known } = spells;
+    for (const list of lists) {
+      if (!classesWithSpells.has(list))
+        fail(`grants.spells.lists "${list}" is not a class with spells`);
+    }
+    if (!isPositive(perLevel))
+      fail('grants.spells.perLevel must be a positive integer');
+    if (base !== undefined && !isPositive(base))
+      fail('grants.spells.base must be a positive integer');
+    if (sameList && lists.length < 2)
+      fail('grants.spells.sameList needs at least two lists');
+    if (typeof known !== 'boolean')
+      fail('grants.spells.known must be a boolean');
+  }
+  if (spellLimit) {
+    if (!typedInSkills.has(spellLimit.skill))
+      fail(
+        `grants.spellLimit.skill "${spellLimit.skill}" is not a skill with typed-in spells`,
+      );
+    if (!isPositive(spellLimit.perTake))
+      fail('grants.spellLimit.perTake must be a positive integer');
+  }
+  if (supremeSpell) expectClass(supremeSpell.classSlug);
+}
+
 /** Returns every problem found in the seed data; empty means it is valid. */
 export function validateSeed(entries: SeedEntry[]): string[] {
   const errors: string[] = [];
@@ -482,6 +518,22 @@ export function validateSeed(entries: SeedEntry[]): string[] {
     else if (entry.details.groupSlug)
       groupsWithMembers.add(entry.details.groupSlug);
   }
+
+  // What `details.grants` may point at.
+  const classesWithSpells = new Set(
+    entries.flatMap((e) =>
+      e.type === 'spell' && typeBySlug.get(e.details.classSlug) === 'class'
+        ? [e.details.classSlug]
+        : [],
+    ),
+  );
+  const typedInSkills = new Set(
+    entries.flatMap((e) =>
+      e.type === 'skill' && e.details.grants?.spells?.lists.length === 0
+        ? [resolveSlug(e)]
+        : [],
+    ),
+  );
 
   const expectType = (from: string, slug: string, type: EntryType) => {
     if (typeBySlug.get(slug) !== type) {
@@ -517,6 +569,17 @@ export function validateSeed(entries: SeedEntry[]): string[] {
         if (!typeBySlug.has(target)) fail(`link to unknown entry "${target}"`);
       }
     }
+
+    const checkGrants = (grants: Grants | undefined) => {
+      if (grants)
+        validateGrants(
+          grants,
+          fail,
+          (target) => expectType(slug, target, 'class'),
+          classesWithSpells,
+          typedInSkills,
+        );
+    };
 
     switch (entry.type) {
       case 'rule': {
@@ -585,6 +648,7 @@ export function validateSeed(entries: SeedEntry[]): string[] {
         if (!Number.isInteger(maxLevel) || maxLevel < 1) {
           fail('details.maxLevel must be a positive integer');
         }
+        checkGrants(entry.details.grants);
         break;
       }
       case 'heroic-skill': {
@@ -611,6 +675,7 @@ export function validateSeed(entries: SeedEntry[]): string[] {
         }
         if (typeof repeatable !== 'boolean')
           fail('details.repeatable must be a boolean');
+        checkGrants(entry.details.grants);
         break;
       }
       case 'peculiarity': {

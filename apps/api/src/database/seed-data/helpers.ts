@@ -2,6 +2,7 @@ import {
   ClassTrait,
   CreatureDetails,
   EntrySource,
+  Grants,
   Medium,
 } from '../../entries/entry-types';
 import { slugify } from '../../entries/slug';
@@ -114,6 +115,12 @@ export const heroicSkill = ({
   },
   ...rest,
 });
+
+/** The Skill or Heroic Skill with what it grants (`details.grants`). */
+export const withGrants = <T extends Of<'skill'> | Of<'heroic-skill'>>(
+  entry: T,
+  grants: Grants,
+): T => ({ ...entry, details: { ...entry.details, grants } });
 
 export interface PeculiarityInput {
   name: string;

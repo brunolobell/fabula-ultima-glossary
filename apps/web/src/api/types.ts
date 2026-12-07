@@ -53,9 +53,35 @@ export interface ClassDetails {
   quote: string | null;
 }
 
+/** Spells a Skill or Heroic Skill gives a character (not the Creature Assembler's `SpellGrant`). */
+export interface SkillSpellGrant {
+  /** Class slugs whose Spell Entries can be picked; empty = the player types the Spell in (Imitação Mágica). */
+  lists: string[];
+  /** Spells per Skill Level (per take for a Heroic Skill). */
+  perLevel: number;
+  /** Spells on top of perLevel × level (Imitação Mágica: 2). */
+  base?: number;
+  /** Only offensive Spells (Forjar Feitiço). */
+  offensiveOnly?: true;
+  /** Each take's Spells come from one list (Feitiços Extras). */
+  sameList?: true;
+  /** Whether these count as Spells the character knows (Heroic requirements). */
+  known: boolean;
+}
+
+/** What taking a Skill or Heroic Skill gives a character, as data. */
+export interface Grants {
+  spells?: SkillSpellGrant;
+  /** A Heroic Skill that raises another Skill's Spell limit (Domínio Quimérico). */
+  spellLimit?: { skill: string; perTake: number };
+  /** A Heroic Skill that is itself a supreme Spell of a Class (Cometa, Esperança, Vulcão). */
+  supremeSpell?: { classSlug: string };
+}
+
 export interface SkillDetails {
   classSlug: string;
   maxLevel: number;
+  grants?: Grants;
 }
 
 export interface HeroicSkillRequirements {
@@ -71,6 +97,7 @@ export interface HeroicSkillRequirements {
 export interface HeroicSkillDetails {
   requirements: HeroicSkillRequirements;
   repeatable: boolean;
+  grants?: Grants;
 }
 
 export interface PeculiarityDetails {

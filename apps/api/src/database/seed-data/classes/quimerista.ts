@@ -1,4 +1,4 @@
-import { classEntry, skill } from '../helpers';
+import { classEntry, skill, withGrants } from '../helpers';
 import { SeedEntry } from '../types';
 
 const CLASS = 'Quimerista';
@@ -38,17 +38,20 @@ Apoiam-se na resistência e na força física, unidas à magia, e costumam ser v
     'Ao causar dano a criaturas com um feitiço, se você tem uma adaga, arma arcana ou malho equipado, você recupera (NP × 2) PM.',
   ),
 
-  skill(
-    CLASS,
-    'Imitação Mágica',
-    219,
-    10,
-    'Ao ver uma fera, monstro ou planta lançar um feitiço, você pode aprendê-lo como feitiço de Quimerista; pode memorizar até (NP + 2) deles, e seus feitiços ofensivos usam (AST + VON) ou (VIG + VON), à sua escolha.',
-    `Quando você vê um feitiço sendo lançado por uma criatura das espécies **fera**, **monstro** ou **planta**, pode **aprendê-lo** como um dos seus feitiços de Quimerista. Se fizer isso, anote a **espécie** da criatura com a qual o aprendeu.
+  withGrants(
+    skill(
+      CLASS,
+      'Imitação Mágica',
+      219,
+      10,
+      'Ao ver uma fera, monstro ou planta lançar um feitiço, você pode aprendê-lo como feitiço de Quimerista; pode memorizar até (NP + 2) deles, e seus feitiços ofensivos usam (AST + VON) ou (VIG + VON), à sua escolha.',
+      `Quando você vê um feitiço sendo lançado por uma criatura das espécies **fera**, **monstro** ou **planta**, pode **aprendê-lo** como um dos seus feitiços de Quimerista. Se fizer isso, anote a **espécie** da criatura com a qual o aprendeu.
 
 Na **primeira vez** que receber este Poder, escolha **(AST + VON)** ou **(VIG + VON)**. Daí em diante, seus feitiços ofensivos de Quimerista usam os Atributos escolhidos no teste de Magia, independentemente dos Atributos que a criatura usou.
 
 Você pode memorizar até **(NP + 2)** feitiços de Quimerista diferentes dessa forma. Se quiser memorizar um novo, mas já atingiu o limite, precisa **esquecer** um dos antigos e substituí-lo.`,
+    ),
+    { spells: { lists: [], perLevel: 1, base: 2, known: true } },
   ),
 
   skill(
