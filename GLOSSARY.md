@@ -289,7 +289,7 @@ How much of a fight a Creature is worth: soldier (about one Player's character o
 _Avoid_: Tier (reserved for Villain Tier), class, grade
 
 **Affinity**:
-How a Creature fares against one of the nine damage types: Vulnerable, Resistant, Immune, Absorbs, or none. Shown to Readers as "Afinidade".
+How a Creature or a Player's character fares against one of the nine damage types: Vulnerable, Resistant, Immune, Absorbs, or none. Shown to Readers as "Afinidade", each one abbreviated VU, RS, IM, AB.
 _Avoid_: Weakness, resistance (alone; Resistant is one Affinity)
 
 **Study**:

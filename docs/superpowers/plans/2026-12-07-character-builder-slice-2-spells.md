@@ -8,12 +8,13 @@
 
 **Tech Stack:** React 18, TypeScript, react-router-dom 6, TanStack Query, Tailwind, Vitest + Testing Library; NestJS seed + Jest.
 
-**Spec:** `docs/superpowers/specs/2026-12-07-character-builder-design.md` (section "Slice 2 (Spells): decisions"). Slice 1 is on branch `feat/character-builder`; build on it.
+**Spec:** `docs/superpowers/specs/2026-12-07-character-builder-design.md` (section "Slice 2 (Spells): decisions"). Slices 1 and 1.5 are on branch `feat/character-builder`; build on them.
 
 ## Global Constraints
 
 - PT-BR copy, book terms: "Feitiço(s)", "Poder", "Poder Heroico", "PM", "Alvo", "Duração", "ofensivo", "NP".
-- Tab order: **Classes e Poderes · Feitiços** (`?aba=feiticos`).
+- Tab order (after slice 1.5): **Visão geral · Classes e Poderes · Feitiços · Laços** (`?aba=feiticos`). The Visão geral summary gains a line "Feitiços: N" (known + imbued, plus supreme) linking to the tab.
+- Slice 1.5 (`docs/superpowers/plans/2026-12-07-character-builder-slice-1-5-cards.md`) runs first; build on it.
 - Granting data (exact):
   | Entry (slug) | grants.spells |
   | --- | --- |
@@ -174,7 +175,7 @@
 Tab content, top to bottom: one `SpellGroupCard` per group; "Feitiços supremos" (taken supreme Heroic Skills, links, no controls); "Feitiços sem Poder" (orphans, each "Remover"); when there is no group, no supreme and no orphan: "Nenhum Poder deste personagem concede feitiços. Magia Elemental, Magia Entrópica, Magia Espiritual, Imitação Mágica e Forjar Feitiço concedem." with each name linking to its Skill page.
 
 - [ ] **Step 1: Write the failing tests** (`renderAt` + `mockApi({ builder: true })`):
-  - The tab bar shows "Classes e Poderes" and "Feitiços"; `?aba=feiticos` opens it.
+  - The tab bar lists "Feitiços" after "Classes e Poderes"; `?aba=feiticos` opens it; the Visão geral summary shows the Spell count with a link to the tab.
   - Elementalista with Magia Elemental NP 1: the group reads "0 de 1 feitiços"; add a Spell → it shows with its PM and the heading reads "1 de 1 feitiços"; the add button is then disabled.
   - Review Focus 2: removing Elementalista on the Classes tab moves the Spell to "Feitiços sem Poder"; Remover drops it.
   - Review Focus 5: the typed form's Adicionar is disabled until Nome, PM, Alvo and Duração are filled; then the typed Spell lists with its Species.

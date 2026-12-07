@@ -43,6 +43,19 @@ Guide "Criar um personagem" (banner + the steps Classes, Atributos, Valores inic
 5. Foundry export (check the projectfu PC JSON first).
 6. Feature data, one kind per slice: the `feature` Entry Type (ADR 0006).
 
+## Slice 1.5 (cards and tabs): decisions (2026-12-07, supersede "Layout" above where they differ)
+
+- **Free benefits arrive when a Class is added**, before any Skill is taken (no level needed), and go away when the Class is removed. A "PV or PM" Class asks for the choice in the add step.
+- **Three cards above the tabs**, full width, replacing the side panel and the phone strip; not pinned. On a phone they stack 1, 2, 3, and once Card 1 scrolls away a thin pinned strip shows Nv, PV, PM, PI.
+  1. Name, pronouns, Nv, EXP, PV, PM, PI (each **current / maximum**: current editable, starts full; a broken-heart icon with the tooltip "Em Crise" beside PV when current PV ≤ Crise), zênites, Pontos de Fabula, Defesa, Def.M, Iniciativa. EXP starts 0, Pontos de Fabula 3, zênites 0.
+  2. DES, AST, VIG, VON (current dice); an "Editar" toggle opens the base set and the level 20/40 raises.
+  3. Affinities: the nine damage types, each with an icon, a tooltip and an accessible name ("fogo: Resistente"), set by hand to –, RS, IM, AB or VU (later slices may fill them from equipment and Features).
+- **Tabs:** Visão geral (default) · Classes e Poderes · Feitiços · Características · Equipamento · Laços. Each tab appears with its slice; Visão geral and Laços come in slice 1.5.
+  - Visão geral: the Traits (editable), the manual adjustments, and a summary of the other tabs, each line linking to its tab.
+  - Laços: the existing form (up to 6, three emotion pairs).
+- **Page header:** Copiar Markdown, Exportar arquivo and the save notice sit next to the character's name.
+- The Markdown copy adds EXP, Pontos de Fabula, zênites and the Affinities. Saved characters without the new fields load with the defaults (file `version` stays 1).
+
 ## Slice 2 (Spells): decisions
 
 Where Spells come from in our data (every Spell Entry belongs to Elementalista, Entropista or Espiritualista):
