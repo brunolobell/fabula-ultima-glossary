@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ClassDetails } from '../../../api/types';
 import { newCharacter, type Character } from '../../../lib/character/model';
 import { computeStats, type ClassLookup } from '../../../lib/character/stats';
@@ -184,6 +190,12 @@ describe('IdentityCard', () => {
 });
 
 describe('IdentityCard: large counts and the maximums', () => {
+  it.each(['PV', 'PM', 'PI'])('draws an icon beside the %s label', (label) => {
+    identity(base());
+    const group = screen.getByRole('group', { name: label });
+    expect(group.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+  });
+
   it('cuts a huge EXP, Pontos de Fabula or Zênites to 9999999', () => {
     let last = base();
     identity(last, { onChange: (c) => (last = c) });
@@ -228,6 +240,8 @@ describe('IdentityCard: large counts and the maximums', () => {
 });
 
 describe('AttributesCard', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   const attrs = (initial: Character, onChange?: (c: Character) => void) =>
     render(
       <Harness initial={initial} onChange={onChange}>
@@ -374,7 +388,7 @@ describe('AttributesCard', () => {
     )!;
     expect(tip).toHaveAttribute('role', 'tooltip');
     expect(tip).not.toBeVisible();
-    fireEvent.focus(lento);
+    act(() => lento.focus());
     expect(tip).toBeVisible();
     expect(tip).toHaveTextContent('Lento');
     expect(lento).toHaveAccessibleDescription(
@@ -382,10 +396,10 @@ describe('AttributesCard', () => {
     );
     fireEvent.keyDown(lento, { key: 'Escape' });
     expect(tip).not.toBeVisible();
-    fireEvent.blur(lento);
-    fireEvent.focus(lento);
+    act(() => lento.blur());
+    act(() => lento.focus());
     expect(tip).toBeVisible();
-    fireEvent.blur(lento);
+    act(() => lento.blur());
     expect(tip).not.toBeVisible();
   });
 
@@ -413,9 +427,86 @@ describe('AttributesCard', () => {
       lento.getAttribute('aria-describedby')!,
     )!;
     fireEvent.pointerDown(lento);
-    fireEvent.focus(lento);
+    act(() => lento.focus());
     fireEvent.click(lento);
     expect(tip).not.toBeVisible();
+  });
+
+  const tipOf = (control: HTMLElement) =>
+    document.getElementById(control.getAttribute('aria-describedby')!)!;
+
+  /** Answers `:focus-visible` with `answer`; other selectors as usual. */
+  const focusVisible = (answer: () => boolean) => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ':focus-visible'
+        ? answer()
+        : matches.call(this, selector);
+    });
+  };
+
+  it('stays closed when a clicked button gets its focus back', () => {
+    attrs(base());
+    const lento = button('Lento');
+    // As when the window is focused again: no pointer, and not :focus-visible.
+    focusVisible(() => false);
+    act(() => lento.focus());
+    expect(tipOf(lento)).not.toBeVisible();
+  });
+
+  it('opens on focus where :focus-visible is not a known selector', () => {
+    attrs(base());
+    const lento = button('Lento');
+    focusVisible(() => {
+      throw new SyntaxError('unknown pseudo-class');
+    });
+    act(() => lento.focus());
+    expect(tipOf(lento)).toBeVisible();
+  });
+
+  // A 200 px tooltip on a 1024 px screen, by where its 44 px icon is.
+  it.each([
+    ['in the middle', 378, 100, 300, false],
+    ['by the left edge', 16, 100, 8, false],
+    ['by the right edge', 960, 100, 816, false],
+    ['at the top of the screen', 378, -10, 300, true],
+  ])(
+    'keeps the tooltip of an icon %s on screen, next to it',
+    (_, icon, top, expected, below) => {
+      // On the prototype that owns it: a spy on the inherited accessor of
+      // `documentElement` is not undone cleanly.
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1024);
+      // Until it is moved, the right edge of the tooltip is the icon's.
+      const unmoved = icon + 44 - 200;
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: Element) {
+          return (
+            this.getAttribute('role') === 'tooltip'
+              ? { left: unmoved, width: 200, top }
+              : { left: icon, right: icon + 44 }
+          ) as unknown as DOMRect;
+        },
+      );
+      attrs(base());
+      const lento = button('Lento');
+      fireEvent.pointerEnter(lento);
+      const tip = tipOf(lento);
+      const shift = parseFloat(tip.style.getPropertyValue('--hint-shift'));
+      expect(unmoved + shift).toBe(expected);
+      expect(tip.hasAttribute('data-below')).toBe(below);
+      // The wrapper of the control, not the row, is what it is placed by.
+      expect(tip.parentElement).toHaveClass('relative');
+      expect(tip.parentElement).toContainElement(lento);
+    },
+  );
+
+  it('draws every state icon without a background square', () => {
+    attrs(base());
+    const state = card().getByRole('group', { name: 'Estado' });
+    expect(state.querySelector('path[d="M0 0h512v512H0z"]')).toBeNull();
   });
 
   it.each([
@@ -454,38 +545,126 @@ describe('AffinitiesCard', () => {
         {(p) => <AffinitiesCard {...p} />}
       </Harness>,
     );
+  const select = (name: string) => screen.getByRole('combobox', { name });
+  const badge = (control: HTMLElement) =>
+    control.parentElement!.querySelector('[data-badge]');
 
-  it('has nine cells with an icon title and a select named after the damage', () => {
+  it('is nine icons, each under a menu that explains the codes', () => {
     aff(base());
-    expect(screen.getAllByRole('combobox')).toHaveLength(9);
-    expect(screen.getByTitle('fogo')).toBeInTheDocument();
-    const select = screen.getByRole('combobox', { name: 'fogo' });
+    const selects = screen.getAllByRole('combobox');
+    expect(selects.map((s) => s.getAttribute('aria-label'))).toEqual(
+      [
+        'físico',
+        'ar',
+        'raio',
+        'trevas',
+        'terra',
+        'fogo',
+        'gelo',
+        'luz',
+        'veneno',
+      ].map((name) => `${name}: sem afinidade`),
+    );
+    const fire = select('fogo: sem afinidade');
+    expect(within(fire).getByRole('group', { name: 'fogo' })).toContainElement(
+      within(fire).getAllByRole('option')[0],
+    );
     expect(
-      within(select)
+      within(fire)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['–', 'RS', 'IM', 'AB', 'VU']);
-    expect(
-      screen.getByText('RS Resistente · IM Imune · AB Absorve · VU Vulnerável'),
-    ).toHaveClass('text-meta');
+    ).toEqual([
+      '– · Dano normal.',
+      'RS · Perde metade dos PV desse tipo.',
+      'IM · Não perde PV desse tipo.',
+      'AB · Recupera PV em vez de perder.',
+      'VU · Perde o dobro de PV desse tipo.',
+    ]);
+    for (const control of selects) {
+      expect(
+        control.parentElement!.querySelector('svg[aria-hidden="true"]'),
+      ).not.toBeNull();
+      expect(badge(control)).toBeNull();
+    }
   });
 
-  it('stores a chosen Affinity, names the cell, and removes the key on –', () => {
+  it('shows no damage names and no legend', () => {
+    aff(base());
+    const name = screen.queryByText(/^físico$/i);
+    // Only inside the closed tooltip.
+    expect(name).not.toBeVisible();
+    expect(screen.queryByText(/RS Resistente ·/)).toBeNull();
+  });
+
+  it('stores a chosen Affinity, badges it, and removes the key on –', () => {
     let last = base();
     aff(last, (c) => (last = c));
-    fireEvent.change(screen.getByRole('combobox', { name: 'fogo' }), {
+    fireEvent.change(select('fogo: sem afinidade'), {
       target: { value: 'RS' },
     });
     expect(last.affinities).toEqual({ fire: 'RS' });
-    expect(
-      screen.getByRole('group', { name: 'fogo: Resistente' }),
-    ).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('combobox', { name: 'fogo' }), {
-      target: { value: '' },
-    });
+    const fire = select('fogo: Resistente');
+    expect(badge(fire)).toHaveTextContent('RS');
+    expect(fire).toHaveValue('RS');
+    fireEvent.change(fire, { target: { value: '' } });
     expect(last.affinities).toEqual({});
-    expect(
-      screen.queryByRole('group', { name: 'fogo: Resistente' }),
-    ).toBeNull();
+    expect(badge(select('fogo: sem afinidade'))).toBeNull();
+  });
+
+  it('shows what Guarda changes, without changing what is stored', () => {
+    let last = base({
+      guard: true,
+      affinities: { fire: 'VU', ice: 'IM', air: 'RS' },
+    });
+    aff(last, (c) => (last = c));
+    const bolt = select('raio: Resistente (Guarda)');
+    expect(badge(bolt)).toHaveTextContent('RS');
+    expect(bolt).toHaveValue('');
+    const fire = select('fogo: sem afinidade (Guarda)');
+    expect(badge(fire)).toBeNull();
+    expect(fire).toHaveValue('VU');
+    // Not changed by Guarda.
+    expect(badge(select('gelo: Imune'))).toHaveTextContent('IM');
+    expect(badge(select('ar: Resistente'))).toHaveTextContent('RS');
+    fireEvent.change(bolt, { target: { value: 'AB' } });
+    expect(last.affinities).toEqual({
+      fire: 'VU',
+      ice: 'IM',
+      air: 'RS',
+      bolt: 'AB',
+    });
+  });
+
+  it('keeps a clicked menu quiet when its window gets focus again', () => {
+    aff(base());
+    const fire = select('fogo: sem afinidade');
+    const tip = document.getElementById(
+      fire.getAttribute('aria-describedby')!,
+    )!;
+    fireEvent.pointerDown(fire);
+    act(() => fire.focus());
+    fireEvent.click(fire);
+    // A window switch: blur and focus, while it stays the active element. A
+    // clicked select still matches :focus-visible.
+    fireEvent.blur(fire);
+    fireEvent.focus(fire);
+    expect(tip).not.toBeVisible();
+    // Once the focus has really left, the keyboard opens it again.
+    act(() => fire.blur());
+    act(() => fire.focus());
+    expect(tip).toBeVisible();
+  });
+
+  it('names the damage and the effect in a tooltip', () => {
+    aff(base({ guard: true }));
+    const fire = select('fogo: Resistente (Guarda)');
+    expect(fire).toHaveAccessibleDescription('Perde metade dos PV desse tipo.');
+    const tip = document.getElementById(
+      fire.getAttribute('aria-describedby')!,
+    )!;
+    expect(tip).not.toBeVisible();
+    fireEvent.pointerEnter(fire);
+    expect(tip).toBeVisible();
+    expect(tip).toHaveTextContent('Fogo');
   });
 });

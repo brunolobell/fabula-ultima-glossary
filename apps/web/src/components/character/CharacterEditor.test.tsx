@@ -392,6 +392,18 @@ describe('Character Builder editor: layout', () => {
     ).toBeTruthy();
   });
 
+  it('stacks the three cards in one column', async () => {
+    await openEditor();
+    const regions = ['Personagem', 'Atributos', 'Afinidades'].map((name) =>
+      screen.getByRole('region', { name }),
+    );
+    // The first one sits in the wrapper the phone strip watches.
+    const column = regions[1].parentElement!;
+    expect(regions[0].parentElement!.parentElement).toBe(column);
+    expect(regions[2].parentElement).toBe(column);
+    expect(column.className).not.toMatch(/grid-cols-[23]/);
+  });
+
   it('shows the three cards and no side panel', async () => {
     await openEditor();
     for (const name of ['Personagem', 'Atributos', 'Afinidades']) {

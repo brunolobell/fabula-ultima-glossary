@@ -7,7 +7,7 @@ import {
   GiShield,
   GiSnail,
   GiTerror,
-  GiWeightLiftingDown,
+  GiWeight,
 } from 'react-icons/gi';
 import type { AffinityCode, AttributeKey } from './character/model';
 
@@ -55,7 +55,7 @@ export const CONDITIONS: readonly {
     label: 'Fraco',
     phrase: 'Reduz o dado de Vigor em um.',
     lowers: ['vig'],
-    icon: GiWeightLiftingDown,
+    icon: GiWeight,
   },
   {
     id: 'lento',

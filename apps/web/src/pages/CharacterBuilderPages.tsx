@@ -225,8 +225,8 @@ function EditorTitle({ character }: { character: Character }) {
 
 /**
  * The editor: a header with the name and the export buttons, the three cards
- * (side by side from lg, stacked below), then the tabs. On a phone a pinned
- * strip keeps the numbers of Card 1 in sight once it scrolls away.
+ * (one per row), then the tabs. On a phone a pinned strip keeps the numbers of
+ * Card 1 in sight once it scrolls away.
  */
 function CharacterEditor({ id }: { id: string }) {
   const { character, update, saveFailed, deleted } = useCharacter(id);
@@ -274,7 +274,7 @@ function CharacterEditor({ id }: { id: string }) {
         <ErrorState onRetry={() => index.refetch()} />
       ) : (
         <>
-          <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4">
             <div ref={firstCard} className="grid min-w-0">
               <IdentityCard
                 character={character}

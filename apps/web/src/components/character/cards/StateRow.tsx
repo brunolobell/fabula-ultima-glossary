@@ -42,13 +42,11 @@ export function StateRow({
   ];
 
   return (
-    <div className="mt-4">
-      {/* `relative`: the tooltips stay within the width of the row, which
-          is only as wide as its icons so a tooltip stays near its own. */}
+    <div>
       <div
         role="group"
         aria-label="Estado"
-        className="relative flex w-fit max-w-full flex-wrap gap-2"
+        className="grid w-fit grid-cols-4 gap-2"
       >
         <Hint label={CRISIS.label} phrase={CRISIS.phrase}>
           {(describedBy) => (

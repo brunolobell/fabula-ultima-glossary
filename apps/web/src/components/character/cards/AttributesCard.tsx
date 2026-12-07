@@ -105,17 +105,25 @@ export function AttributesCard({
       <h2 id="card-atributos" className="h-minor mt-0">
         Atributos
       </h2>
-      <ul className="flex flex-wrap gap-x-8 gap-y-2">
-        {KEYS.map((k) => (
-          <AttributeRow
-            key={k}
-            attr={k}
-            current={dice[k]}
-            character={character}
-            update={update}
-          />
-        ))}
-      </ul>
+      {/* The dice and the state icons, side by side while they fit. The
+          basis of the second is fixed, so a long explanation under the
+          icons cannot push them to another line. */}
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+        <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+          {KEYS.map((k) => (
+            <AttributeRow
+              key={k}
+              attr={k}
+              current={dice[k]}
+              character={character}
+              update={update}
+            />
+          ))}
+        </ul>
+        <div className="min-w-0 flex-[1_1_12.5rem]">
+          <StateRow character={character} update={update} stats={stats} />
+        </div>
+      </div>
       {!diceFitLevel(character) && (
         <p className="mt-2 text-meta text-primary">
           Os dados não combinam com o nível.{' '}
@@ -124,7 +132,6 @@ export function AttributesCard({
             : 'No nível 20 um dado básico sobe um passo; no 40, mais um.'}
         </p>
       )}
-      <StateRow character={character} update={update} stats={stats} />
     </section>
   );
 }
