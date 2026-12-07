@@ -10,6 +10,7 @@ import type {
 import { classLevel } from './levels';
 import { displayName } from './model';
 import { ATTRIBUTE_LABEL, currentValue } from './stats';
+import { CONDITIONS, GUARD } from '../conditions';
 import { DAMAGE_LABEL, DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
 import { costOnly, type SpellGroup } from './spells';
 import type { Stats } from './stats';
@@ -56,7 +57,26 @@ function spellText({ name, typed }: SpellPick): string {
   return facts ? `${name} (${facts})` : name;
 }
 
-/** The character as a Markdown sheet; empty sections and Traits are left out. */
+/** What is on right now: Guarda, the Conditions, the increases and decreases. */
+function stateText(ch: Character): string {
+  const arrows = (keys: AttributeKey[], arrow: string) =>
+    ATTRIBUTE_ORDER.filter((k) => keys.includes(k)).map(
+      (k) => `${ATTRIBUTE_LABEL[k]} ${arrow}`,
+    );
+  return [
+    ...(ch.guard ? [GUARD.label] : []),
+    ...CONDITIONS.filter((c) => ch.conditions.includes(c.id)).map(
+      (c) => c.label,
+    ),
+    ...arrows(ch.increased, '▲'),
+    ...arrows(ch.decreased, '▼'),
+  ].join(' · ');
+}
+
+/**
+ * The character as a Markdown sheet; empty sections and Traits are left out.
+ * `dice` are the current ones, shown after the base die when they differ.
+ */
 export function characterMarkdown(
   ch: Character,
   stats: Stats,
@@ -82,7 +102,11 @@ export function characterMarkdown(
   const table = [
     `| ${ATTRIBUTE_ORDER.map((k) => ATTRIBUTE_LABEL[k]).join(' | ')} |`,
     `| ${ATTRIBUTE_ORDER.map(() => '---').join(' | ')} |`,
-    `| ${ATTRIBUTE_ORDER.map((k) => `d${dice[k]}`).join(' | ')} |`,
+    `| ${ATTRIBUTE_ORDER.map((k) =>
+      dice[k] === ch.attributes[k]
+        ? `d${dice[k]}`
+        : `d${ch.attributes[k]} → d${dice[k]}`,
+    ).join(' | ')} |`,
   ];
 
   const numbers = [
@@ -135,6 +159,8 @@ export function characterMarkdown(
   if (traits) blocks.push([traits]);
   blocks.push(table, [numbers], [resources]);
   if (affinities) blocks.push([`**Afinidades:** ${affinities}`]);
+  const state = stateText(ch);
+  if (state) blocks.push([`**Estado:** ${state}`]);
 
   const sections = [
     ...section('Classes', classes),

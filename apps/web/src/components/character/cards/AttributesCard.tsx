@@ -6,7 +6,7 @@ import { LABEL, type Edit } from '../shared';
 
 const KEYS = ['des', 'ast', 'vig', 'von'] as const;
 
-/** Card 2: the four current dice; "Editar" opens the base set and the raises. */
+/** Card 2: the four current dice; "Editar" opens the base dice. */
 export function AttributesCard({
   character,
   update,

@@ -46,7 +46,10 @@ describe('newCharacter', () => {
     expect(c.heroicSkills).toEqual([]);
     expect(c.bonds).toEqual([]);
     expect(c.adjustments).toEqual([]);
-    expect(c.raises).toEqual({ 20: null, 40: null });
+    expect(c.conditions).toEqual([]);
+    expect(c.guard).toBe(false);
+    expect(c.increased).toEqual([]);
+    expect(c.decreased).toEqual([]);
     expect(c.updatedAt).toBe(T);
   });
 });

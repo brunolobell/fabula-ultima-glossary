@@ -1,0 +1,88 @@
+import type { IconType } from 'react-icons';
+import {
+  GiBrokenHeart,
+  GiDeathSkull,
+  GiEnrage,
+  GiKnockedOutStars,
+  GiShield,
+  GiSnail,
+  GiTerror,
+  GiWeightLiftingDown,
+} from 'react-icons/gi';
+import type { AffinityCode, AttributeKey } from './character/model';
+
+export type ConditionId =
+  'abalado' | 'atordoado' | 'enfurecido' | 'envenenado' | 'fraco' | 'lento';
+
+/** Each one lowers the die of the Attributes in `lowers` by one step. */
+export const CONDITIONS: readonly {
+  id: ConditionId;
+  label: string;
+  phrase: string;
+  lowers: AttributeKey[];
+  icon: IconType;
+}[] = [
+  {
+    id: 'abalado',
+    label: 'Abalado',
+    phrase: 'Reduz o dado de Vontade em um.',
+    lowers: ['von'],
+    icon: GiTerror,
+  },
+  {
+    id: 'atordoado',
+    label: 'Atordoado',
+    phrase: 'Reduz o dado de Astúcia em um.',
+    lowers: ['ast'],
+    icon: GiKnockedOutStars,
+  },
+  {
+    id: 'enfurecido',
+    label: 'Enfurecido',
+    phrase: 'Reduz os dados de Destreza e Astúcia em um.',
+    lowers: ['des', 'ast'],
+    icon: GiEnrage,
+  },
+  {
+    id: 'envenenado',
+    label: 'Envenenado',
+    phrase: 'Reduz os dados de Vigor e Vontade em um.',
+    lowers: ['vig', 'von'],
+    icon: GiDeathSkull,
+  },
+  {
+    id: 'fraco',
+    label: 'Fraco',
+    phrase: 'Reduz o dado de Vigor em um.',
+    lowers: ['vig'],
+    icon: GiWeightLiftingDown,
+  },
+  {
+    id: 'lento',
+    label: 'Lento',
+    phrase: 'Reduz o dado de Destreza em um.',
+    lowers: ['des'],
+    icon: GiSnail,
+  },
+];
+
+export const CRISIS = {
+  label: 'Crise',
+  phrase: 'PV atuais na metade do máximo ou menos.',
+  icon: GiBrokenHeart,
+};
+
+export const GUARD = {
+  label: 'Guarda',
+  phrase:
+    'Resistente a todo dano e +2 em testes opostos, até o seu próximo turno.',
+  icon: GiShield,
+};
+
+export const AFFINITY_PHRASE: Record<AffinityCode | 'none', string> = {
+  none: 'Dano normal.',
+  RS: 'Perde metade dos PV desse tipo.',
+  IM: 'Não perde PV desse tipo.',
+  AB: 'Recupera PV em vez de perder.',
+  VU: 'Perde o dobro de PV desse tipo.',
+};

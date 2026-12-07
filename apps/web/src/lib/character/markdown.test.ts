@@ -19,6 +19,7 @@ const DICE = { des: 8, vig: 10, ast: 8, von: 6 } as const;
 const FULL: Character = {
   ...newCharacter('c1', '2026-01-01T00:00:00Z'),
   name: 'Aurora',
+  attributes: { ...DICE },
   pronouns: 'ela/dela',
   level: 5,
   identity: 'Guarda real',
@@ -113,7 +114,10 @@ describe('characterMarkdown', () => {
   });
 
   it('leaves out empty sections and Traits', () => {
-    const ch = newCharacter('c2', '2026-01-01T00:00:00Z');
+    const ch = {
+      ...newCharacter('c2', '2026-01-01T00:00:00Z'),
+      attributes: { ...DICE },
+    };
     expect(characterMarkdown(ch, STATS, DICE)).toBe(
       [
         '# Personagem sem nome',
@@ -126,6 +130,50 @@ describe('characterMarkdown', () => {
         'PV 50/50 · PM 45/45 · PI 6/6 · Crise 25 · Defesa 8 · Def.M 8 · Iniciativa 0',
         '',
         'EXP 0 · Pontos de Fabula 3 · 0 z',
+      ].join('\n'),
+    );
+  });
+
+  it('writes the current die beside the base die when they differ', () => {
+    const md = characterMarkdown(FULL, STATS, {
+      des: 6,
+      vig: 10,
+      ast: 10,
+      von: 6,
+    });
+    expect(md).toContain('| d8 → d6 | d10 | d8 → d10 | d6 |');
+  });
+
+  it('writes what is on after the Affinities, which keep their codes', () => {
+    const ch: Character = {
+      ...FULL,
+      guard: true,
+      conditions: ['lento', 'envenenado'],
+      increased: ['des'],
+      decreased: ['vig'],
+    };
+    expect(characterMarkdown(ch, STATS, DICE)).toContain(
+      [
+        '**Afinidades:** RS fogo · VU gelo',
+        '',
+        '**Estado:** Guarda · Envenenado · Lento · DES ▲ · VIG ▼',
+        '',
+        '## Classes',
+      ].join('\n'),
+    );
+  });
+
+  it('writes the state after the resources without Affinities', () => {
+    const ch: Character = {
+      ...newCharacter('c9', 'x'),
+      decreased: ['von', 'des'],
+      increased: ['ast', 'vig'],
+    };
+    expect(characterMarkdown(ch, STATS, ch.attributes)).toContain(
+      [
+        'EXP 0 · Pontos de Fabula 3 · 0 z',
+        '',
+        '**Estado:** VIG ▲ · AST ▲ · DES ▼ · VON ▼',
       ].join('\n'),
     );
   });

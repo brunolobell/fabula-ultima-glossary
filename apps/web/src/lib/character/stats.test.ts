@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassDetails } from '../../api/types';
-import type { Character, ClassPick } from './model';
+import type { Character, ClassPick, Die } from './model';
 import { newCharacter } from './model';
 import {
   ATTRIBUTE_LABEL,
   BASE_SETS,
-  canRaise,
   classBenefits,
   computeStats,
   currentDice,
   currentValue,
+  diceFitLevel,
+  effectiveAffinity,
   inCrisis,
   isAllowedBaseSet,
 } from './stats';
@@ -72,55 +73,120 @@ describe('attribute constants', () => {
   });
 });
 
-describe('currentDice and canRaise', () => {
-  it('ignores a raise below its level', () => {
-    const ch = char({ level: 19, raises: { 20: 'vig', 40: null } });
-    expect(currentDice(ch).vig).toBe(8);
+describe('currentDice', () => {
+  it('is the base dice with nothing on', () => {
+    const ch = char({ attributes: { des: 10, vig: 8, ast: 8, von: 6 } });
+    expect(currentDice(ch)).toEqual({ des: 10, vig: 8, ast: 8, von: 6 });
   });
 
-  it('applies the level 20 raise, then the level 40 one, capped at d12', () => {
-    const at20 = char({ level: 20, raises: { 20: 'vig', 40: 'vig' } });
-    expect(currentDice(at20).vig).toBe(10);
-    const at40 = char({ level: 40, raises: { 20: 'vig', 40: 'vig' } });
-    expect(currentDice(at40).vig).toBe(12);
-    const capped = char({
-      level: 40,
-      attributes: { des: 8, vig: 12, ast: 8, von: 8 },
-      raises: { 20: 'vig', 40: 'vig' },
+  it.each([
+    ['abalado', { des: 10, vig: 10, ast: 10, von: 8 }],
+    ['atordoado', { des: 10, vig: 10, ast: 8, von: 10 }],
+    ['enfurecido', { des: 8, vig: 10, ast: 8, von: 10 }],
+    ['envenenado', { des: 10, vig: 8, ast: 10, von: 8 }],
+    ['fraco', { des: 10, vig: 8, ast: 10, von: 10 }],
+    ['lento', { des: 8, vig: 10, ast: 10, von: 10 }],
+  ] as const)('lowers the dice of %s by one step', (id, expected) => {
+    const ch = char({
+      attributes: { des: 10, vig: 10, ast: 10, von: 10 },
+      conditions: [id],
     });
-    expect(currentDice(capped).vig).toBe(12);
+    expect(currentDice(ch)).toEqual(expected);
+  });
+
+  it('stacks Conditions and stops at d6', () => {
+    const low = char({
+      attributes: { des: 6, vig: 8, ast: 8, von: 8 },
+      conditions: ['lento', 'enfurecido'],
+    });
+    expect(currentDice(low).des).toBe(6);
+    const stacked = char({
+      attributes: { des: 10, vig: 8, ast: 8, von: 8 },
+      conditions: ['lento', 'enfurecido'],
+    });
+    expect(currentDice(stacked).des).toBe(6);
+  });
+
+  it('lets an increase cancel a Condition, and stops at d12', () => {
+    const even = char({ increased: ['des'], conditions: ['lento'] });
+    expect(currentDice(even).des).toBe(8);
+    const top = char({
+      attributes: { des: 8, vig: 8, ast: 12, von: 8 },
+      increased: ['ast'],
+    });
+    expect(currentDice(top).ast).toBe(12);
+  });
+
+  it('applies the increase and the decrease of an Attribute', () => {
+    const ch = char({ increased: ['des', 'vig'], decreased: ['vig', 'von'] });
+    expect(currentDice(ch)).toEqual({ des: 10, vig: 8, ast: 8, von: 6 });
+  });
+
+  it('clamps after adding every step, not between them', () => {
+    const ch = char({
+      attributes: { des: 12, vig: 8, ast: 8, von: 8 },
+      increased: ['des'],
+      conditions: ['lento'],
+    });
+    expect(currentDice(ch).des).toBe(12);
   });
 
   it('does not mutate the base attributes', () => {
-    const ch = char({ level: 20, raises: { 20: 'vig', 40: null } });
+    const ch = char({ conditions: ['fraco'] });
     currentDice(ch);
     expect(ch.attributes.vig).toBe(8);
   });
+});
 
-  it('allows a raise only once its level is reached', () => {
-    expect(canRaise(char({ level: 19 }), 20, 'vig')).toBe(false);
-    expect(canRaise(char({ level: 20 }), 20, 'vig')).toBe(true);
-    expect(canRaise(char({ level: 39 }), 40, 'vig')).toBe(false);
-    expect(canRaise(char({ level: 40 }), 40, 'vig')).toBe(true);
+describe('diceFitLevel', () => {
+  const fits = (
+    level: number,
+    des: Die,
+    vig: Die,
+    ast: Die,
+    von: Die,
+  ): boolean =>
+    diceFitLevel(char({ level, attributes: { des, vig, ast, von } }));
+
+  it('wants a starting set below level 20', () => {
+    expect(fits(5, 8, 8, 8, 8)).toBe(true);
+    expect(fits(19, 6, 10, 8, 8)).toBe(true);
+    expect(fits(5, 12, 8, 6, 6)).toBe(false);
+    expect(fits(19, 10, 8, 8, 8)).toBe(false);
   });
 
-  it('refuses an Attribute that is already d12', () => {
-    const ch = char({
-      level: 40,
-      attributes: { des: 8, vig: 12, ast: 8, von: 8 },
-    });
-    expect(canRaise(ch, 20, 'vig')).toBe(false);
-    expect(canRaise(ch, 20, 'des')).toBe(true);
+  it('wants sizes adding to 34 from level 20', () => {
+    expect(fits(20, 10, 8, 8, 8)).toBe(true);
+    expect(fits(39, 12, 10, 6, 6)).toBe(true);
+    expect(fits(20, 8, 8, 8, 8)).toBe(false);
+    expect(fits(39, 10, 10, 8, 8)).toBe(false);
   });
 
-  it('counts the other raise when checking the cap', () => {
-    const ch = char({
-      level: 40,
-      attributes: { des: 8, vig: 10, ast: 8, von: 8 },
-      raises: { 20: 'vig', 40: null },
-    });
-    expect(canRaise(ch, 40, 'vig')).toBe(false);
-    expect(canRaise(ch, 20, 'vig')).toBe(true);
+  it('wants sizes adding to 36 from level 40', () => {
+    expect(fits(40, 10, 10, 8, 8)).toBe(true);
+    expect(fits(50, 12, 10, 8, 6)).toBe(true);
+    expect(fits(40, 10, 8, 8, 8)).toBe(false);
+  });
+
+  it('reads the base dice, not the current ones', () => {
+    expect(diceFitLevel(char({ conditions: ['lento'] }))).toBe(true);
+  });
+});
+
+describe('effectiveAffinity', () => {
+  it.each([
+    [undefined, true, 'RS'],
+    ['VU', true, undefined],
+    ['RS', true, 'RS'],
+    ['IM', true, 'IM'],
+    ['AB', true, 'AB'],
+    [undefined, false, undefined],
+    ['VU', false, 'VU'],
+    ['RS', false, 'RS'],
+    ['IM', false, 'IM'],
+    ['AB', false, 'AB'],
+  ] as const)('shows %s with Guarda %s as %s', (code, guard, shown) => {
+    expect(effectiveAffinity(code, guard)).toBe(shown);
   });
 });
 
@@ -262,25 +328,32 @@ describe('computeStats', () => {
     });
   });
 
-  it('uses the raised die for PV, PM and the defenses', () => {
+  it('keeps maximum PV and PM when Conditions lower VIG and VON', () => {
     const ch = char({
-      level: 20,
-      attributes: { des: 10, vig: 8, ast: 8, von: 8 },
-      raises: { 20: 'vig', 40: null },
+      conditions: ['fraco', 'envenenado'],
+      decreased: ['vig', 'von'],
     });
     const s = computeStats(ch, lookup);
-    expect(s.pv).toBe(20 + 50);
-    expect(s.defesa).toBe(10);
-    const at40 = char({
-      level: 40,
-      raises: { 20: 'vig', 40: 'vig' },
-    });
-    expect(computeStats(at40, lookup).pv).toBe(40 + 60);
+    expect(s.pv).toBe(45);
+    expect(s.pm).toBe(45);
+    expect(s.crise).toBe(22);
+    expect(currentValue(ch, 'pv', s)).toBe(45);
+    expect(currentValue(ch, 'pm', s)).toBe(45);
   });
 
-  it('ignores a raise stored for a level not yet reached', () => {
-    const ch = char({ level: 19, raises: { 20: 'vig', 40: null } });
-    expect(computeStats(ch, lookup).pv).toBe(19 + 40);
+  it('keeps maximum PV and PM when VIG and VON are increased', () => {
+    const s = computeStats(char({ increased: ['vig', 'von'] }), lookup);
+    expect(s.pv).toBe(45);
+    expect(s.pm).toBe(45);
+  });
+
+  it('lowers Defesa with DES and Def.M with AST', () => {
+    const slow = computeStats(char({ conditions: ['lento'] }), lookup);
+    expect(slow.defesa).toBe(6);
+    expect(slow.defesaMagica).toBe(8);
+    const dazed = computeStats(char({ conditions: ['atordoado'] }), lookup);
+    expect(dazed.defesa).toBe(8);
+    expect(dazed.defesaMagica).toBe(6);
   });
 });
 

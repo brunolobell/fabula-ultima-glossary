@@ -233,12 +233,11 @@ describe('AttributesCard', () => {
       <Harness initial={initial}>{(p) => <AttributesCard {...p} />}</Harness>,
     );
 
-  it('shows the four current dice and the raises', () => {
+  it('shows the four current dice', () => {
     attrs(
       base({
-        level: 20,
         attributes: { des: 8, vig: 8, ast: 8, von: 8 },
-        raises: { 20: 'vig', 40: null },
+        increased: ['vig'],
       }),
     );
     const items = screen.getAllByRole('listitem');
@@ -267,13 +266,21 @@ describe('AttributesCard', () => {
     );
   });
 
-  it('applies a level 20 raise chosen in the editor', () => {
-    attrs(base({ level: 20 }));
+  it('sets the base die in the editor, with no raise pickers', () => {
+    attrs(
+      base({
+        level: 20,
+        attributes: { des: 8, vig: 10, ast: 8, von: 8 },
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
-    fireEvent.change(screen.getByLabelText('Aumento do nível 20'), {
-      target: { value: 'vig' },
+    expect(screen.getAllByRole('combobox')).toHaveLength(4);
+    // Raised dice are not a starting set, and that is not worth a warning.
+    expect(screen.queryByText(/três conjuntos iniciais/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('VIG'), {
+      target: { value: '12' },
     });
-    expect(screen.getByRole('list')).toHaveTextContent('VIG d10');
+    expect(screen.getByRole('list')).toHaveTextContent('VIG d12');
   });
 });
 

@@ -28,7 +28,10 @@ function full(id: string, now = T0): Character {
     theme: 'Busca',
     origin: 'Vila',
     attributes: { des: 10, vig: 8, ast: 12, von: 6 },
-    raises: { 20: 'ast', 40: null },
+    conditions: ['lento', 'abalado'],
+    guard: true,
+    increased: ['des'],
+    decreased: ['vig'],
     classes: [
       {
         slug: 'arcanista',
@@ -465,6 +468,11 @@ describe('JSON file', () => {
     expect(bad({ level: 'x' })).toBe(false);
     expect(bad({ attributes: { des: 7, vig: 8, ast: 8, von: 8 } })).toBe(false);
     expect(bad({ raises: { 20: 'foo', 40: null } })).toBe(false);
+    expect(bad({ raises: 'vig' })).toBe(false);
+    expect(bad({ conditions: 'lento' })).toBe(false);
+    expect(bad({ guard: 'sim' })).toBe(false);
+    expect(bad({ increased: ['foo'] })).toBe(false);
+    expect(bad({ decreased: {} })).toBe(false);
     expect(
       bad({ classes: [{ slug: 'a', name: 'A', skills: [], benefit: 'x' }] }),
     ).toBe(false);
@@ -480,5 +488,83 @@ describe('JSON file', () => {
     expect(bad({ adjustments: [{ stat: 'zzz', value: 1, note: '' }] })).toBe(
       false,
     );
+  });
+});
+
+describe('level 20 and 40 raises saved by an earlier version', () => {
+  const old = (level: number) => ({
+    level,
+    attributes: { des: 8, vig: 8, ast: 8, von: 8 },
+    raises: { 20: 'vig', 40: 'vig' },
+  });
+  const file = (character: object) =>
+    JSON.stringify({ format: FILE_FORMAT, version: 1, character });
+  const imported = (character: object): Character => {
+    const result = parseFile(file(character), 'n', T1);
+    if (!result.ok) throw new Error(result.error);
+    return result.character;
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  it('folds them into the dice once, however often it is saved', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ a: old(40) }));
+    const loaded = loadCharacter('a')!;
+    expect(loaded.attributes).toEqual({ des: 8, vig: 12, ast: 8, von: 8 });
+    expect(loaded).not.toHaveProperty('raises');
+
+    expect(saveCharacter(loaded)).toBe(true);
+    expect(loadCharacter('a')!.attributes.vig).toBe(12);
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as {
+      a: object;
+    };
+    expect(stored.a).not.toHaveProperty('raises');
+  });
+
+  it('folds only the raises of the levels reached', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ a: old(30), b: old(19) }),
+    );
+    expect(loadCharacter('a')!.attributes.vig).toBe(10);
+    expect(loadCharacter('b')!.attributes.vig).toBe(8);
+  });
+
+  it('folds them from an imported file too', () => {
+    expect(imported(old(40)).attributes.vig).toBe(12);
+    expect(imported(old(40))).not.toHaveProperty('raises');
+    expect(imported(old(30)).attributes.vig).toBe(10);
+    const again = parseFile(exportFile(imported(old(30))), 'm', T1);
+    expect(again.ok && again.character.attributes.vig).toBe(10);
+  });
+
+  it('stops at d12', () => {
+    const ch = imported({
+      ...old(40),
+      attributes: { des: 8, vig: 12, ast: 8, von: 8 },
+    });
+    expect(ch.attributes.vig).toBe(12);
+  });
+});
+
+describe('Conditions, Guarda, increases and decreases', () => {
+  const file = (character: object) =>
+    JSON.stringify({ format: FILE_FORMAT, version: 1, character });
+
+  it('start off in a file that does not have them', () => {
+    const result = parseFile(file({ name: 'Antiga' }), 'n', T1);
+    expect(result.ok && result.character).toMatchObject({
+      conditions: [],
+      guard: false,
+      increased: [],
+      decreased: [],
+    });
+  });
+
+  it('rejects an unknown Condition', () => {
+    expect(parseFile(file({ conditions: ['cego'] }), 'n', T1)).toEqual({
+      ok: false,
+      error: 'Este arquivo não é um personagem do Códice do Cristal.',
+    });
   });
 });

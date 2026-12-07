@@ -1,4 +1,5 @@
 import type { DamageType, Species } from '../../api/types';
+import { CONDITIONS } from '../conditions';
 import { DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
 import {
   MAX_COUNT,
@@ -25,6 +26,7 @@ export const FILE_VERSION = 1;
 
 const ATTRIBUTES: AttributeKey[] = ['des', 'vig', 'ast', 'von'];
 const DICE: Die[] = [6, 8, 10, 12];
+const CONDITION_IDS = CONDITIONS.map((c) => c.id);
 const EMOTIONS: Emotion[] = [
   'admiracao',
   'inferioridade',
@@ -121,6 +123,26 @@ function classPick(v: unknown): ClassPick {
   };
 }
 
+/**
+ * Earlier versions stored the level 20 and 40 raises apart from the dice. Adds
+ * the ones of the levels reached to the dice; the saved character has none.
+ */
+function foldRaises(
+  raw: unknown,
+  level: number,
+  attributes: Character['attributes'],
+): Character['attributes'] {
+  if (raw === undefined) return attributes;
+  if (!isObj(raw)) return fail();
+  const dice = { ...attributes };
+  // JSON object keys are strings: "20" and "40" are the same keys as 20 and 40.
+  for (const at of [20, 40] as const) {
+    const key = oneOf(raw[at] ?? null, [...ATTRIBUTES, null]);
+    if (key && level >= at) dice[key] = Math.min(12, dice[key] + 2) as Die;
+  }
+  return dice;
+}
+
 function typedSpell(v: unknown): TypedSpell {
   if (!isObj(v)) return fail();
   return {
@@ -164,18 +186,6 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
     }
   }
 
-  // JSON object keys are strings: "20" and "40" are the same keys as 20 and 40.
-  let raises = base.raises;
-  if (raw.raises !== undefined) {
-    if (!isObj(raw.raises)) return fail();
-    const r = raw.raises;
-    raises = { ...base.raises };
-    for (const lvl of [20, 40] as const) {
-      if (r[lvl] !== undefined)
-        raises[lvl] = oneOf(r[lvl], [...ATTRIBUTES, null]);
-    }
-  }
-
   let current = base.current;
   if (raw.current !== undefined) {
     if (!isObj(raw.current)) return fail();
@@ -198,19 +208,23 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
     }
   }
 
+  const level =
+    raw.level === undefined ? base.level : int(raw.level, MIN_LEVEL, MAX_LEVEL);
+
   return {
     id,
     name: str(raw.name, base.name),
     pronouns: str(raw.pronouns, base.pronouns),
-    level:
-      raw.level === undefined
-        ? base.level
-        : int(raw.level, MIN_LEVEL, MAX_LEVEL),
+    level,
     identity: str(raw.identity, base.identity),
     theme: str(raw.theme, base.theme),
     origin: str(raw.origin, base.origin),
-    attributes,
-    raises,
+    attributes: foldRaises(raw.raises, level, attributes),
+    conditions: list(raw.conditions, (c) => oneOf(c, CONDITION_IDS)),
+    guard:
+      raw.guard === undefined ? base.guard : oneOf(raw.guard, [true, false]),
+    increased: list(raw.increased, (k) => oneOf(k, ATTRIBUTES)),
+    decreased: list(raw.decreased, (k) => oneOf(k, ATTRIBUTES)),
     classes: list(raw.classes, classPick),
     heroicSkills: list(raw.heroicSkills, ref),
     spells: list(raw.spells, spellPick),

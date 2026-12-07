@@ -1,4 +1,5 @@
 import type { DamageType, Species } from '../../api/types';
+import type { ConditionId } from '../conditions';
 
 export type AttributeKey = 'des' | 'vig' | 'ast' | 'von';
 export type Die = 6 | 8 | 10 | 12;
@@ -72,9 +73,14 @@ export interface Character {
   identity: string;
   theme: string;
   origin: string;
-  /** The base set, before the level 20 and 40 raises. */
+  /** The base dice, with the level 20 and 40 raises already in them. */
   attributes: Record<AttributeKey, Die>;
-  raises: { 20: AttributeKey | null; 40: AttributeKey | null };
+  conditions: ConditionId[];
+  guard: boolean;
+  /** Attributes whose die is one step up for now. */
+  increased: AttributeKey[];
+  /** Attributes whose die is one step down for now, besides Conditions. */
+  decreased: AttributeKey[];
   classes: ClassPick[];
   heroicSkills: EntryRef[];
   spells: SpellPick[];
@@ -109,7 +115,10 @@ export function newCharacter(id: string, now: string): Character {
     theme: '',
     origin: '',
     attributes: { des: 8, vig: 8, ast: 8, von: 8 },
-    raises: { 20: null, 40: null },
+    conditions: [],
+    guard: false,
+    increased: [],
+    decreased: [],
     classes: [],
     heroicSkills: [],
     spells: [],

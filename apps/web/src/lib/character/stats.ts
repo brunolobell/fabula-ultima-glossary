@@ -1,5 +1,12 @@
 import type { ClassDetails } from '../../api/types';
-import type { AdjustableStat, AttributeKey, Character, Die } from './model';
+import { CONDITIONS } from '../conditions';
+import type {
+  AdjustableStat,
+  AffinityCode,
+  AttributeKey,
+  Character,
+  Die,
+} from './model';
 
 export const ATTRIBUTE_LABEL: Record<AttributeKey, string> = {
   des: 'DES',
@@ -15,7 +22,9 @@ export const BASE_SETS: readonly Die[][] = [
 ];
 
 const ATTRIBUTE_KEYS: AttributeKey[] = ['des', 'vig', 'ast', 'von'];
+const MIN_DIE: Die = 6;
 const MAX_DIE: Die = 12;
+const DIE_STEP = 2;
 const BASE_PI = 6;
 const CLASS_BENEFIT = 5;
 const CLASS_PI = 2;
@@ -35,35 +44,39 @@ export function isAllowedBaseSet(a: Record<AttributeKey, Die>): boolean {
   });
 }
 
-function step(die: Die): Die {
-  return Math.min(MAX_DIE, die + 2) as Die;
-}
-
-/** The dice with the raises applied, leaving out the raise at `skip`. */
-function diceWithRaises(
-  ch: Character,
-  skip?: 20 | 40,
-): Record<AttributeKey, Die> {
+/** The base dice with increases, decreases and Conditions, from d6 to d12. */
+export function currentDice(ch: Character): Record<AttributeKey, Die> {
+  const active = CONDITIONS.filter((c) => ch.conditions.includes(c.id));
   const dice = { ...ch.attributes };
-  for (const at of [20, 40] as const) {
-    const key = ch.raises[at];
-    if (at !== skip && key && ch.level >= at) dice[key] = step(dice[key]);
+  for (const key of ATTRIBUTE_KEYS) {
+    const steps =
+      Number(ch.increased.includes(key)) -
+      Number(ch.decreased.includes(key)) -
+      active.filter((c) => c.lowers.includes(key)).length;
+    const die = dice[key] + DIE_STEP * steps;
+    dice[key] = Math.min(MAX_DIE, Math.max(MIN_DIE, die)) as Die;
   }
   return dice;
 }
 
-/** The base set plus the raises at level 20 and 40 the character has reached. */
-export function currentDice(ch: Character): Record<AttributeKey, Die> {
-  return diceWithRaises(ch);
+/**
+ * Whether the base dice suit the level: a starting set below 20, sizes adding
+ * to 34 from 20 and to 36 from 40.
+ */
+export function diceFitLevel(ch: Character): boolean {
+  if (ch.level < 20) return isAllowedBaseSet(ch.attributes);
+  const sum = ATTRIBUTE_KEYS.reduce((n, k) => n + ch.attributes[k], 0);
+  return sum === (ch.level < 40 ? 34 : 36);
 }
 
-/** The level is reached and the Attribute, after the other raise, is below d12. */
-export function canRaise(
-  ch: Character,
-  at: 20 | 40,
-  key: AttributeKey,
-): boolean {
-  return ch.level >= at && diceWithRaises(ch, at)[key] < MAX_DIE;
+/** The Affinity in effect: Guarda adds Resistance to every damage type. */
+export function effectiveAffinity(
+  code: AffinityCode | undefined,
+  guard: boolean,
+): AffinityCode | undefined {
+  if (!guard) return code;
+  if (code === undefined) return 'RS';
+  return code === 'VU' ? undefined : code;
 }
 
 export interface Benefit {
@@ -113,12 +126,14 @@ function adjusted(ch: Character, stat: AdjustableStat): number {
 }
 
 export function computeStats(ch: Character, classDetails: ClassLookup): Stats {
+  // Maximum PV and PM follow the base dice; the defenses, the current ones.
+  const base = ch.attributes;
   const dice = currentDice(ch);
   const benefit = classBenefits(ch, classDetails);
-  const pv = ch.level + 5 * dice.vig + benefit.pv + adjusted(ch, 'pv');
+  const pv = ch.level + 5 * base.vig + benefit.pv + adjusted(ch, 'pv');
   return {
     pv,
-    pm: ch.level + 5 * dice.von + benefit.pm + adjusted(ch, 'pm'),
+    pm: ch.level + 5 * base.von + benefit.pm + adjusted(ch, 'pm'),
     pi: BASE_PI + benefit.pi + adjusted(ch, 'pi'),
     crise: Math.floor(pv / 2),
     defesa: dice.des + adjusted(ch, 'defesa'),
