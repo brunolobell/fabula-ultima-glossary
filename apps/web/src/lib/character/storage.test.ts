@@ -38,6 +38,33 @@ function full(id: string, now = T0): Character {
       { slug: 'atirador', name: 'Atirador', benefit: null, skills: [] },
     ],
     heroicSkills: [{ slug: 'x', name: 'X' }],
+    spells: [
+      { source: 'magia-elemental', slug: 'raio', name: 'Raio', typed: null },
+      {
+        source: 'imitacao-magica',
+        slug: null,
+        name: 'Sopro Ácido',
+        typed: {
+          mpCost: '10',
+          target: 'Uma criatura',
+          duration: 'Instantânea',
+          offensive: true,
+          species: 'beast',
+        },
+      },
+      {
+        source: 'imitacao-magica',
+        slug: null,
+        name: 'Uivo',
+        typed: {
+          mpCost: '5',
+          target: 'Você',
+          duration: 'Cena',
+          offensive: false,
+          species: null,
+        },
+      },
+    ],
     bonds: [{ name: 'Rei', emotions: ['admiracao', 'odio'] }],
     adjustments: [{ stat: 'pv', value: 5, note: 'item' }],
     exp: 12,
@@ -67,7 +94,18 @@ describe('browser storage', () => {
       zenit: 0,
       current: { pv: null, pm: null, pi: null },
       affinities: {},
+      spells: [],
     });
+  });
+
+  it('saves a stored slice 1 record with no Spells normally', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ old: { name: 'Antigo', level: 3, updatedAt: T0 } }),
+    );
+    const ch = loadCharacter('old')!;
+    expect(saveCharacter(ch)).toBe(true);
+    expect(loadCharacter('old')).toEqual(ch);
   });
 
   it('saves and loads a character', () => {
@@ -257,6 +295,7 @@ describe('JSON file', () => {
       'zenit',
       'current',
       'affinities',
+      'spells',
     ] as const) {
       delete slice1[key];
     }
@@ -274,7 +313,53 @@ describe('JSON file', () => {
         zenit: 0,
         current: { pv: null, pm: null, pi: null },
         affinities: {},
+        spells: [],
       });
+    }
+  });
+
+  it('rejects a Spell with a wrong shape', () => {
+    const typed = {
+      mpCost: '10',
+      target: 'Uma criatura',
+      duration: 'Instantânea',
+      offensive: true,
+      species: 'beast',
+    };
+    const pick = { source: 's', slug: null, name: 'N', typed };
+    const bad = (spells: unknown) =>
+      parseFile(
+        JSON.stringify({
+          format: FILE_FORMAT,
+          version: 1,
+          character: { ...full('a'), spells },
+        }),
+        'n',
+        T1,
+      );
+    const NOT_OURS = {
+      ok: false,
+      error: 'Este arquivo não é um personagem do Códice do Cristal.',
+    };
+    expect(bad([pick]).ok).toBe(true);
+    for (const spells of [
+      {},
+      ['raio'],
+      [{ ...pick, typed: { ...typed, species: 'dragon' } }],
+      [{ ...pick, typed: { ...typed, species: 5 } }],
+      [{ ...pick, typed: { ...typed, mpCost: 10 } }],
+      [{ ...pick, typed: { ...typed, target: undefined } }],
+      [{ ...pick, typed: { ...typed, duration: null } }],
+      [{ ...pick, typed: { ...typed, offensive: 'sim' } }],
+      [{ ...pick, typed: 'x' }],
+      [{ ...pick, source: undefined }],
+      [{ ...pick, name: 1 }],
+      [{ ...pick, slug: 1 }],
+      // `slug` is null exactly when the Spell is typed.
+      [{ ...pick, slug: 'raio' }],
+      [{ ...pick, typed: null }],
+    ]) {
+      expect(bad(spells), JSON.stringify(spells)).toEqual(NOT_OURS);
     }
   });
 

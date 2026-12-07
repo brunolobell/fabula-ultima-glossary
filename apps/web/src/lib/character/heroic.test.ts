@@ -122,17 +122,39 @@ describe('heroic budget and status', () => {
     expect(heroicStatus(ch, 'x', d)).toBe('available');
   });
 
-  it('does not count a Spell slug as held in slice 1', () => {
+  it('counts a known Spell for alsoRequires', () => {
     const d: HeroicSkillDetails = {
       requirements: {
         classes: [],
         required: 0,
-        alsoRequires: ['raio'],
+        alsoRequires: ['drenar-espirito'],
         note: null,
       },
       repeatable: false,
     };
-    expect(requirementsMet(master(base(), ELEMENTALIST), d)).toBe(false);
+    const ch = master(base(), ELEMENTALIST);
+    const known = new Set(['drenar-espirito']);
+
+    expect(requirementsMet(ch, d)).toBe(false);
+    expect(heroicStatus(ch, 'x', d)).toBe('unmet');
+    expect(heroicStatus(ch, 'x', d, new Set(['raio']))).toBe('unmet');
+    expect(requirementsMet(ch, d, known)).toBe(true);
+    expect(heroicStatus(ch, 'x', d, known)).toBe('available');
+  });
+
+  it('takes alsoRequires from held Skills and known Spells together', () => {
+    const d: HeroicSkillDetails = {
+      requirements: {
+        classes: [],
+        required: 0,
+        alsoRequires: ['skill-a', 'drenar-vigor'],
+        note: null,
+      },
+      repeatable: false,
+    };
+    const ch = master(base(), ELEMENTALIST, 'skill-a');
+    expect(requirementsMet(ch, d)).toBe(false);
+    expect(requirementsMet(ch, d, new Set(['drenar-vigor']))).toBe(true);
   });
 
   it('lets a repeatable Skill be taken again while there is budget', () => {

@@ -14,10 +14,14 @@ function heldSkillSlugs(ch: Character): Set<string> {
 }
 
 /**
- * Class Mastery and also-required Skills. Spell slugs are never held in
- * slice 1, so a requirement on a Spell is unmet.
+ * Class Mastery and `alsoRequires`, whose slugs are held Skills or Spells in
+ * `known` (`knownSpellSlugs`). Without `known`, a required Spell is unmet.
  */
-export function requirementsMet(ch: Character, d: HeroicSkillDetails): boolean {
+export function requirementsMet(
+  ch: Character,
+  d: HeroicSkillDetails,
+  known?: ReadonlySet<string>,
+): boolean {
   const { classes, required, alsoRequires } = d.requirements;
   if (classes.length > 0) {
     const mastered = ch.classes.filter(
@@ -26,13 +30,14 @@ export function requirementsMet(ch: Character, d: HeroicSkillDetails): boolean {
     if (mastered < required) return false;
   }
   const held = heldSkillSlugs(ch);
-  return alsoRequires.every((slug) => held.has(slug));
+  return alsoRequires.every((slug) => held.has(slug) || known?.has(slug));
 }
 
 export function heroicStatus(
   ch: Character,
   slug: string,
   d: HeroicSkillDetails,
+  known?: ReadonlySet<string>,
 ): HeroicStatus {
   if (!d.repeatable && ch.heroicSkills.some((h) => h.slug === slug)) {
     return 'taken';
@@ -41,7 +46,7 @@ export function heroicStatus(
   if (ch.heroicSkills.length >= heroicBudget(ch) || freeLevels(ch) < 0) {
     return 'no-budget';
   }
-  if (!requirementsMet(ch, d)) return 'unmet';
+  if (!requirementsMet(ch, d, known)) return 'unmet';
   return 'available';
 }
 

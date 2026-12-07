@@ -4,11 +4,14 @@ import type {
   Character,
   Die,
   Emotion,
+  EntryRef,
+  SpellPick,
 } from './model';
 import { classLevel } from './levels';
 import { displayName } from './model';
 import { ATTRIBUTE_LABEL, currentValue } from './stats';
-import { DAMAGE_LABEL, DAMAGE_ORDER } from '../creatures';
+import { DAMAGE_LABEL, DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
+import type { SpellGroup } from './spells';
 import type { Stats } from './stats';
 
 const ATTRIBUTE_ORDER: AttributeKey[] = ['des', 'vig', 'ast', 'von'];
@@ -39,11 +42,25 @@ function section(title: string, lines: string[]): string[] {
   return lines.length > 0 ? [`## ${title}`, ...lines] : [];
 }
 
+/** A Spell Entry reads as its name; a typed Spell adds what was written. */
+function spellText({ name, typed }: SpellPick): string {
+  if (!typed) return name;
+  const facts = [
+    typed.mpCost.trim() && `${typed.mpCost.trim()} PM`,
+    typed.offensive && 'ofensivo',
+    typed.species && SPECIES_LABEL[typed.species].toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return facts ? `${name} (${facts})` : name;
+}
+
 /** The character as a Markdown sheet; empty sections and Traits are left out. */
 export function characterMarkdown(
   ch: Character,
   stats: Stats,
   dice: Record<AttributeKey, Die>,
+  spells?: { groups: SpellGroup[]; supreme: EntryRef[] },
 ): string {
   const head = [
     `# ${displayName(ch)}`,
@@ -93,6 +110,14 @@ export function characterMarkdown(
 
   const heroic = ch.heroicSkills.map((h) => `- ${h.name}`);
 
+  const spellLines = (spells?.groups ?? [])
+    .filter((g) => g.picks.length > 0)
+    .map((g) => `- **${g.label}:** ${g.picks.map(spellText).join(', ')}`);
+  if (spells && spells.supreme.length > 0) {
+    const names = spells.supreme.map((s) => s.name).join(', ');
+    spellLines.push(`- **Feitiço supremo:** ${names}`);
+  }
+
   const bonds = ch.bonds.map((b) => {
     const emotions = b.emotions.map((e) => EMOTION_LABEL[e]).join(', ');
     return emotions ? `- ${b.name}: ${emotions}` : `- ${b.name}`;
@@ -111,6 +136,7 @@ export function characterMarkdown(
   const sections = [
     ...section('Classes', classes),
     ...section('Poderes Heroicos', heroic),
+    ...section('Feitiços', spellLines),
     ...section('Laços', bonds),
     ...section('Ajustes', adjustments),
   ];

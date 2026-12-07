@@ -1,5 +1,5 @@
-import type { DamageType } from '../../api/types';
-import { DAMAGE_ORDER } from '../creatures';
+import type { DamageType, Species } from '../../api/types';
+import { DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
 import {
   MAX_COUNT,
   MAX_LEVEL,
@@ -15,6 +15,8 @@ import {
   type Emotion,
   type EntryRef,
   type SkillPick,
+  type SpellPick,
+  type TypedSpell,
 } from './model';
 
 export const STORAGE_KEY = 'codice:personagens:v1';
@@ -32,6 +34,7 @@ const EMOTIONS: Emotion[] = [
   'odio',
 ];
 const AFFINITY_CODES: AffinityCode[] = ['RS', 'IM', 'AB', 'VU'];
+const SPECIES = Object.keys(SPECIES_LABEL) as Species[];
 const STATS: AdjustableStat[] = [
   'pv',
   'pm',
@@ -118,6 +121,31 @@ function classPick(v: unknown): ClassPick {
   };
 }
 
+function typedSpell(v: unknown): TypedSpell {
+  if (!isObj(v)) return fail();
+  return {
+    mpCost: required(v.mpCost),
+    target: required(v.target),
+    duration: required(v.duration),
+    offensive: oneOf(v.offensive, [true, false]),
+    species: oneOf(v.species ?? null, [...SPECIES, null]),
+  };
+}
+
+function spellPick(v: unknown): SpellPick {
+  if (!isObj(v)) return fail();
+  const slug = v.slug === null ? null : required(v.slug);
+  const typed = v.typed === null ? null : typedSpell(v.typed);
+  // A Spell is either a Spell Entry or typed in, never both or neither.
+  if ((slug === null) === (typed === null)) return fail();
+  return {
+    source: required(v.source),
+    slug,
+    name: required(v.name),
+    typed,
+  };
+}
+
 /**
  * Checks `raw` field by field and fills what is missing from `newCharacter`.
  * Throws `Invalid` when a present field has the wrong shape.
@@ -185,7 +213,7 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
     raises,
     classes: list(raw.classes, classPick),
     heroicSkills: list(raw.heroicSkills, ref),
-    spells: [],
+    spells: list(raw.spells, spellPick),
     bonds: list(raw.bonds, (b) => {
       if (!isObj(b)) return fail();
       return {

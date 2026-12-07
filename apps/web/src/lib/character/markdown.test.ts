@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { characterMarkdown } from './markdown';
 import { newCharacter } from './model';
-import type { Character } from './model';
+import type { Character, SpellPick } from './model';
+import type { SpellGroup } from './spells';
 import type { Stats } from './stats';
 
 const STATS: Stats = {
@@ -44,6 +45,41 @@ const FULL: Character = {
   current: { pv: 32, pm: null, pi: null },
   affinities: { ice: 'VU', fire: 'RS' },
 };
+
+function picked(name: string): SpellPick {
+  return { source: 's', slug: name.toLowerCase(), name, typed: null };
+}
+
+function typed(
+  name: string,
+  fields: Partial<NonNullable<SpellPick['typed']>>,
+): SpellPick {
+  return {
+    source: 's',
+    slug: null,
+    name,
+    typed: {
+      mpCost: '',
+      target: 'Uma criatura',
+      duration: 'Instantânea',
+      offensive: false,
+      species: null,
+      ...fields,
+    },
+  };
+}
+
+function group(label: string, picks: SpellPick[]): SpellGroup {
+  return {
+    source: 's',
+    label,
+    grant: { lists: [], perLevel: 1, known: true },
+    size: picks.length,
+    picks,
+    over: 0,
+    pickLists: {},
+  };
+}
 
 describe('characterMarkdown', () => {
   it('writes every section', () => {
@@ -92,6 +128,56 @@ describe('characterMarkdown', () => {
         'EXP 0 · Pontos de Fabula 3 · 0 z',
       ].join('\n'),
     );
+  });
+
+  it('lists the Spells after the Heroic Skills', () => {
+    const md = characterMarkdown(FULL, STATS, DICE, {
+      groups: [
+        group('Magia Elemental', [
+          typed('Raio', { mpCost: '10' }),
+          picked('Bola de Fogo'),
+        ]),
+        group('Magia Espiritual', []),
+        group('Imitação Mágica', [
+          typed('Sopro Ácido', {
+            mpCost: '10',
+            offensive: true,
+            species: 'beast',
+          }),
+        ]),
+      ],
+      supreme: [{ slug: 'vulcao', name: 'Vulcão' }],
+    });
+    expect(md).toContain(
+      [
+        '## Poderes Heroicos',
+        '- Feitiço Poderoso',
+        '## Feitiços',
+        '- **Magia Elemental:** Raio (10 PM), Bola de Fogo',
+        '- **Imitação Mágica:** Sopro Ácido (10 PM, ofensivo, fera)',
+        '- **Feitiço supremo:** Vulcão',
+        '## Laços',
+      ].join('\n'),
+    );
+  });
+
+  it('writes the Spells section without any Heroic Skill', () => {
+    const md = characterMarkdown(newCharacter('c6', 'x'), STATS, DICE, {
+      groups: [],
+      supreme: [{ slug: 'cometa', name: 'Cometa' }],
+    });
+    expect(md.endsWith('\n\n## Feitiços\n- **Feitiço supremo:** Cometa')).toBe(
+      true,
+    );
+  });
+
+  it('leaves out the Spells section when nothing is picked', () => {
+    const md = characterMarkdown(FULL, STATS, DICE, {
+      groups: [group('Magia Elemental', [])],
+      supreme: [],
+    });
+    expect(md).toBe(characterMarkdown(FULL, STATS, DICE));
+    expect(md).not.toContain('## Feitiços');
   });
 
   it('clamps a stored current value to the maximum', () => {
