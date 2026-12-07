@@ -5,8 +5,9 @@ import { currentValue, type Stats } from '../../lib/character/stats';
 /**
  * Below `lg`, once Card 1 (`target`) has scrolled up out of view, a thin strip
  * pinned to the top keeps the level and current PV, PM and PI in sight. It
- * repeats Card 1, so it is hidden from assistive technology. Without
- * `IntersectionObserver` it never shows.
+ * repeats Card 1, so it is hidden from assistive technology. While it shows,
+ * `<html data-pinned-strip>` keeps a focused field from scrolling under it
+ * (`index.css`). Without `IntersectionObserver` it never shows.
  */
 export function PinnedStrip({
   target,
@@ -31,6 +32,13 @@ export function PinnedStrip({
     observer.observe(el);
     return () => observer.disconnect();
   }, [target]);
+
+  useEffect(() => {
+    if (!scrolledPast) return;
+    const root = document.documentElement;
+    root.setAttribute('data-pinned-strip', '');
+    return () => root.removeAttribute('data-pinned-strip');
+  }, [scrolledPast]);
 
   if (!scrolledPast) return null;
 

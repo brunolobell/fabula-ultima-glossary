@@ -75,6 +75,8 @@ export const MAX_LEVEL = 50;
 export const MAX_CLASS_LEVEL = 10;
 export const MAX_OPEN_CLASSES = 3;
 export const MAX_BONDS = 6;
+/** The largest EXP, Pontos de Fabula, Zênites or current PV, PM and PI. */
+export const MAX_COUNT = 9_999_999;
 
 export function newCharacter(id: string, now: string): Character {
   return {

@@ -185,6 +185,42 @@ describe('browser storage', () => {
   });
 });
 
+describe('numbers above the limit', () => {
+  const huge = {
+    ...full('a'),
+    exp: 1e17,
+    fabulaPoints: 10_000_000,
+    zenit: 10_000_000.5,
+    current: { pv: 1e17, pm: 1e300, pi: 2 },
+    adjustments: [{ stat: 'pv', value: 1e17, note: '' }],
+  };
+  const clamped = {
+    exp: 9_999_999,
+    fabulaPoints: 9_999_999,
+    zenit: 9_999_999,
+    current: { pv: 9_999_999, pm: 9_999_999, pi: 2 },
+    // Adjustments have no limit: any finite number loads as it is.
+    adjustments: [{ stat: 'pv', value: 1e17, note: '' }],
+  };
+
+  it('loads a stored record, cut to the limit', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ a: huge }));
+    expect(loadCharacter('a')).toMatchObject({ name: 'Aria', ...clamped });
+  });
+
+  it('imports a file, cut to the limit', () => {
+    const text = JSON.stringify({
+      format: FILE_FORMAT,
+      version: FILE_VERSION,
+      character: huge,
+    });
+    expect(parseFile(text, 'n', T1)).toMatchObject({
+      ok: true,
+      character: clamped,
+    });
+  });
+});
+
 describe('JSON file', () => {
   it('exports format and version', () => {
     const parsed = JSON.parse(exportFile(full('a')));

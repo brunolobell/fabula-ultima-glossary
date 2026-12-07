@@ -785,6 +785,14 @@
   }
 }
 
+/* Character Builder: below `lg` the pinned strip (PinnedStrip) covers the top
+   of the viewport, so a field scrolled into view must stop under it. */
+@media (max-width: 1023px) {
+  :root[data-pinned-strip] {
+    scroll-padding-top: 48px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

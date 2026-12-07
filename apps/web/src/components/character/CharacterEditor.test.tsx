@@ -339,6 +339,23 @@ describe('Character Builder editor: tabs', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['Classes: nenhuma', 'Classes e Poderes'],
+    ['Poderes Heroicos: 0', 'Classes e Poderes'],
+    ['Laços: 0 de 6', 'Laços'],
+  ])(
+    'moves focus to the tab after the summary link "%s"',
+    async (link, tab) => {
+      await openEditor({}, '');
+      const summary = screen.getByRole('link', { name: link });
+      summary.focus();
+      fireEvent.click(summary);
+      const selected = screen.getByRole('tab', { name: tab });
+      expect(selected).toHaveAttribute('aria-selected', 'true');
+      expect(document.activeElement).toBe(selected);
+    },
+  );
+
   it('shows the Laços form on ?aba=lacos and saves a new Laço', async () => {
     await openEditor({}, '?aba=lacos');
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Laços');
@@ -415,6 +432,43 @@ describe('Character Builder editor: layout', () => {
     const strip = await screen.findByText(/^Nv 5 · PV/);
     expect(strip).toHaveTextContent('Nv 5 · PV 45/45 · PM 45/45 · PI 6/6');
     expect(strip.closest('.lg\\:hidden')).not.toBeNull();
+  });
+
+  it('pads the scroll for the strip only while it shows', async () => {
+    let scrollPast: (past: boolean) => void = () => {};
+    class Controlled {
+      constructor(callback: IntersectionObserverCallback) {
+        scrollPast = (past) =>
+          callback(
+            [
+              {
+                isIntersecting: !past,
+                boundingClientRect: {
+                  top: past ? -300 : 0,
+                } as DOMRectReadOnly,
+              } as IntersectionObserverEntry,
+            ],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', Controlled);
+    const view = await openEditor();
+    const root = document.documentElement;
+    expect(root).not.toHaveAttribute('data-pinned-strip');
+    act(() => scrollPast(true));
+    expect(root).toHaveAttribute('data-pinned-strip');
+    act(() => scrollPast(false));
+    expect(root).not.toHaveAttribute('data-pinned-strip');
+    act(() => scrollPast(true));
+    view.unmount();
+    expect(root).not.toHaveAttribute('data-pinned-strip');
   });
 });
 

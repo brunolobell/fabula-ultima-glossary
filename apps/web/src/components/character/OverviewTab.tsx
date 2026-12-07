@@ -4,7 +4,7 @@ import { MAX_BONDS, type Character } from '../../lib/character/model';
 import { TextField } from '../assembler/Fields';
 import { AdjustmentsFields } from './AdjustmentsFields';
 import type { Edit } from './shared';
-import { tabSearch, type TabId } from './tabs';
+import { tabId, tabSearch, type TabId } from './tabs';
 
 /** The "Visão geral" tab: the Traits, the manual adjustments, and a line per other tab. */
 export function OverviewTab({
@@ -56,6 +56,12 @@ export function OverviewTab({
               to={{ search: tabSearch(tab) }}
               replace
               className="tap text-primary underline"
+              onClick={(event) => {
+                // Opening in a new tab or window leaves this page as it is.
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                // This link goes away with the panel: hand focus to the tab.
+                document.getElementById(tabId(tab))?.focus();
+              }}
             >
               {label}
             </Link>

@@ -1,6 +1,7 @@
 import type { DamageType } from '../../api/types';
 import { DAMAGE_ORDER } from '../creatures';
 import {
+  MAX_COUNT,
   MAX_LEVEL,
   MIN_LEVEL,
   displayName,
@@ -78,15 +79,23 @@ function required(v: unknown): string {
   return typeof v === 'string' ? v : fail();
 }
 
-/** A count: missing gives the fallback, present must be an integer of 0 or more. */
+/**
+ * An integer of 0 or more. A number above `MAX_COUNT` is cut to it instead of
+ * failing, so one huge value cannot cost the whole record.
+ */
+function capped(v: unknown): number {
+  if (typeof v === 'number' && Number.isFinite(v) && v > MAX_COUNT)
+    return MAX_COUNT;
+  return int(v, 0, MAX_COUNT);
+}
+
+/** A count: missing gives the fallback. */
 function count(v: unknown, fallback: number): number {
-  return v === undefined ? fallback : int(v, 0, Number.MAX_SAFE_INTEGER);
+  return v === undefined ? fallback : capped(v);
 }
 
 function currentValueOf(v: unknown): number | null {
-  return v === undefined || v === null
-    ? null
-    : int(v, 0, Number.MAX_SAFE_INTEGER);
+  return v === undefined || v === null ? null : capped(v);
 }
 
 function ref(v: unknown): EntryRef {

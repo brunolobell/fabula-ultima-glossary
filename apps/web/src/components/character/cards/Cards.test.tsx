@@ -183,6 +183,50 @@ describe('IdentityCard', () => {
   });
 });
 
+describe('IdentityCard: large counts and the maximums', () => {
+  it('cuts a huge EXP, Pontos de Fabula or Zênites to 9999999', () => {
+    let last = base();
+    identity(last, { onChange: (c) => (last = c) });
+    for (const name of ['EXP', 'Pontos de Fabula', 'Zênites']) {
+      fireEvent.change(screen.getByLabelText(name), {
+        target: { value: '1e17' },
+      });
+      expect(screen.getByLabelText(name)).toHaveValue(9999999);
+    }
+    expect(last).toMatchObject({
+      exp: 9999999,
+      fabulaPoints: 9999999,
+      zenit: 9999999,
+    });
+  });
+
+  it('describes each current field by its maximum, and PV by the Crise value too', () => {
+    identity(base());
+    expect(screen.getByLabelText('PV atual')).toHaveAccessibleDescription(
+      '/ 45 Crise em 22 PV',
+    );
+    expect(screen.getByLabelText('PM atual')).toHaveAccessibleDescription(
+      '/ 45',
+    );
+    expect(screen.getByLabelText('PI atual')).toHaveAccessibleDescription(
+      '/ 6',
+    );
+    const pv = within(screen.getByRole('group', { name: 'PV' }));
+    expect(pv.getByText('/ 45')).toHaveAttribute('title', 'Crise em 22 PV');
+    // Only as a tooltip and description: no visible "Crise N".
+    expect(pv.getByText('Crise em 22 PV')).not.toBeVisible();
+    expect(
+      within(screen.getByRole('group', { name: 'PM' })).getByText('/ 45'),
+    ).not.toHaveAttribute('title');
+  });
+
+  it('keeps PV, PM and PI in one column, so a 3-digit value is readable', () => {
+    identity(base());
+    const grid = screen.getByRole('group', { name: 'PV' }).parentElement;
+    expect(grid?.className).not.toMatch(/grid-cols-[23]/);
+  });
+});
+
 describe('AttributesCard', () => {
   const attrs = (initial: Character) =>
     render(

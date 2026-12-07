@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { setBenefit, setLevel } from '../../../lib/character/levels';
 import {
+  MAX_COUNT,
   MAX_LEVEL,
   MIN_LEVEL,
   type Character,
@@ -39,6 +40,7 @@ function NumberField({
       <span className={LABEL}>{label}</span>
       <NumberInput
         min={0}
+        max={MAX_COUNT}
         value={value}
         onChange={(n) => onChange(Math.trunc(n))}
       />
@@ -71,6 +73,7 @@ export function IdentityCard({
     update((c) => ({ ...c, [field]: n }));
   const crisis = inCrisis(character, stats);
   const CrisisIcon = CRISIS_ICON;
+  const crisisAt = `Crise em ${stats.crise} PV`;
 
   const ids = useId();
   const derived: [string, number][] = [
@@ -111,14 +114,11 @@ export function IdentityCard({
             onChange={(n) => update((c) => setLevel(c, n))}
           />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>EXP</span>
-          <NumberInput
-            min={0}
-            value={character.exp}
-            onChange={(n) => update((c) => ({ ...c, exp: Math.trunc(n) }))}
-          />
-        </label>
+        <NumberField
+          label="EXP"
+          value={character.exp}
+          onChange={count('exp')}
+        />
         <NumberField
           label="Pontos de Fabula"
           value={character.fabulaPoints}
@@ -131,7 +131,8 @@ export function IdentityCard({
         />
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+      {/* One column at every width: three would leave the field too narrow. */}
+      <div className="mt-4 grid gap-3">
         {VITALS.map(({ stat, label, tone }) => (
           <div
             key={stat}
@@ -164,6 +165,11 @@ export function IdentityCard({
             </span>
             <NumberInput
               aria-label={`${label} atual`}
+              aria-describedby={
+                stat === 'pv'
+                  ? `${ids}-max-pv ${ids}-crise`
+                  : `${ids}-max-${stat}`
+              }
               min={0}
               max={stats[stat]}
               className="w-20 min-w-0"
@@ -181,7 +187,20 @@ export function IdentityCard({
                 }));
               }}
             />
-            <span className="font-bold tabular-nums">/ {stats[stat]}</span>
+            <span
+              id={`${ids}-max-${stat}`}
+              title={stat === 'pv' ? crisisAt : undefined}
+              className="font-bold tabular-nums"
+            >
+              / {stats[stat]}
+            </span>
+            {/* Not shown: Crise is only the icon. The field's description
+                still reads it. */}
+            {stat === 'pv' && (
+              <span id={`${ids}-crise`} hidden>
+                {crisisAt}
+              </span>
+            )}
           </div>
         ))}
       </div>
