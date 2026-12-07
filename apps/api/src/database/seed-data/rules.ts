@@ -180,7 +180,9 @@ Alguns Poderes podem ser escolhidos várias vezes, ficando mais fortes ou flexí
 
 > **Exemplo:** se você escolher duas vezes o Poder [[fortaleza]] do Guardião, seu NP nele é 2.
 
-As classes e seus Poderes começam na página 176.`,
+As classes e seus Poderes começam na página 176.
+
+Para escolher classes e Poderes de cada nível, use o [Criador de Personagem](/criador-de-personagem).`,
     ['personagem', 'classes'],
   ),
 

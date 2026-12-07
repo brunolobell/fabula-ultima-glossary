@@ -255,8 +255,111 @@ describe('Criador de Personagem: tool registration', () => {
         'Monte a ficha de um personagem de qualquer nível e guarde no seu navegador.',
       ),
     ).toBeInTheDocument();
+    const links = main.getAllByRole('link', { name: /Criador de Personagem/ });
+    expect(links.length).toBeGreaterThan(0);
+    links.forEach((l) =>
+      expect(l).toHaveAttribute('href', '/criador-de-personagem'),
+    );
+  });
+});
+
+describe('Criador de Personagem: links from the places that talk about creating a character', () => {
+  it('Home invites to start with the builder under the hero line', async () => {
+    mockApi();
+    renderAt('/');
+    const main = within(screen.getByRole('main'));
+    const link = await main.findByRole('link', {
+      name: 'Comece pelo Criador de Personagem.',
+    });
+    expect(link).toHaveAttribute('href', '/criador-de-personagem');
+    expect(link).toHaveClass('tap');
+  });
+
+  it('the Classes list has a "Criar personagem" button', async () => {
+    mockApi();
+    renderAt('/classes');
+    const link = await screen.findByRole('link', { name: 'Criar personagem' });
+    expect(link).toHaveAttribute('href', '/criador-de-personagem');
+  });
+
+  it('other type lists do not', async () => {
+    mockApi();
+    renderAt('/feiticos');
+    await screen.findByRole('link', { name: /raio/i });
     expect(
-      main.getByRole('link', { name: /Criador de Personagem/ }),
-    ).toHaveAttribute('href', '/criador-de-personagem');
+      screen.queryByRole('link', { name: 'Criar personagem' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('the guide "Criar um personagem" has a banner and a link on the Classes, Atributos and Valores iniciais steps', async () => {
+    const fetchMock = mockApi();
+    const base = fetchMock.getMockImplementation()!;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        const res = await base(input);
+        if (!input.endsWith('/criar-um-personagem')) return res;
+        const guide = (await res.json()) as { details: object };
+        const step = (title: string) => ({
+          title,
+          intro: 'Passo.',
+          entries: [],
+        });
+        return {
+          ...res,
+          json: async () => ({
+            ...guide,
+            details: {
+              ...guide.details,
+              steps: [
+                step('Identidade'),
+                step('Classes'),
+                step('Atributos'),
+                step('Valores iniciais'),
+                step('Equipamento e dinheiro'),
+              ],
+            },
+          }),
+        };
+      }),
+    );
+    renderAt('/guias/criar-um-personagem');
+    const main = within(await screen.findByRole('main'));
+    const banner = await main.findByRole('link', {
+      name: 'Criador de Personagem',
+    });
+    expect(banner).toHaveAttribute('href', '/criador-de-personagem');
+    expect(
+      main.getByText(/Prefere montar a ficha direto\?/),
+    ).toBeInTheDocument();
+    expect(
+      main.getAllByRole('link', {
+        name: 'Fazer este passo no Criador de Personagem',
+      }),
+    ).toHaveLength(3);
+    // The step "Identidade" carries none.
+    const first = main
+      .getByRole('heading', { name: 'Identidade' })
+      .closest('li')!;
+    expect(
+      within(first).queryByRole('link', {
+        name: 'Fazer este passo no Criador de Personagem',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('a guide with only the Classes step gets one step link', async () => {
+    mockApi();
+    renderAt('/guias/criar-um-personagem');
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Criar um personagem',
+    });
+    // The fixture has only Identidade, Tema and Classes: one step link, one banner.
+    expect(
+      screen.getAllByRole('link', {
+        name: 'Fazer este passo no Criador de Personagem',
+      }),
+    ).toHaveLength(1);
   });
 });

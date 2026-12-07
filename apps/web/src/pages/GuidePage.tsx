@@ -9,6 +9,7 @@ import { ErrorState, NotFoundState, PageSkeleton } from '../components/States';
 import { TypeBadge } from '../components/TypeBadge';
 import { useEntry } from '../hooks/useEntry';
 import { useEntryIndex } from '../hooks/useEntryIndex';
+import { BUILDER_PATH, BUILDER_STEPS } from '../lib/characterBuilder';
 import { decorateChecks } from '../lib/check';
 import { entryPath, typePath } from '../lib/entryTypes';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -27,6 +28,7 @@ export function GuidePage() {
   if (entry.type !== 'guide') return <Navigate to={entryPath(entry)} replace />;
 
   const { steps } = entry.details as GuideDetails;
+  const hasBuilder = entry.slug === 'criar-um-personagem';
   // The first step that lists each entry.
   const firstStep = new Map<string, number>();
   steps.forEach((step, i) =>
@@ -62,6 +64,12 @@ export function GuidePage() {
         texts={[entry.summary, entry.body, ...steps.map((s) => s.intro)]}
       />
       <EntryBody body={entry.body} index={bySlug} />
+      {hasBuilder && (
+        <p className="highlight-key mt-4">
+          Prefere montar a ficha direto?{' '}
+          <Link to={BUILDER_PATH}>Criador de Personagem</Link>
+        </p>
+      )}
 
       <ol className="stepper">
         {steps.map((step, i) => {
@@ -81,6 +89,13 @@ export function GuidePage() {
                 {step.title}
               </h2>
               <p>{decorateChecks(step.intro)}</p>
+              {hasBuilder && BUILDER_STEPS.includes(step.title) && (
+                <p className="mt-2 text-meta">
+                  <Link to={BUILDER_PATH}>
+                    Fazer este passo no Criador de Personagem
+                  </Link>
+                </p>
+              )}
               {fresh.length > 0 && (
                 <ul>
                   {fresh.map((e) => (
