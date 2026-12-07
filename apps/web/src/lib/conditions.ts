@@ -21,6 +21,8 @@ export const CONDITIONS: readonly {
   phrase: string;
   lowers: AttributeKey[];
   icon: IconType;
+  /** Tailwind class of the icon's own colour (`--st-*` in index.css). */
+  color: string;
 }[] = [
   {
     id: 'abalado',
@@ -28,6 +30,7 @@ export const CONDITIONS: readonly {
     phrase: 'Reduz o dado de Vontade em um.',
     lowers: ['von'],
     icon: GiTerror,
+    color: 'text-st-abalado',
   },
   {
     id: 'atordoado',
@@ -35,6 +38,7 @@ export const CONDITIONS: readonly {
     phrase: 'Reduz o dado de Astúcia em um.',
     lowers: ['ast'],
     icon: GiKnockedOutStars,
+    color: 'text-st-atordoado',
   },
   {
     id: 'enfurecido',
@@ -42,6 +46,7 @@ export const CONDITIONS: readonly {
     phrase: 'Reduz os dados de Destreza e Astúcia em um.',
     lowers: ['des', 'ast'],
     icon: GiEnrage,
+    color: 'text-st-enfurecido',
   },
   {
     id: 'envenenado',
@@ -49,6 +54,7 @@ export const CONDITIONS: readonly {
     phrase: 'Reduz os dados de Vigor e Vontade em um.',
     lowers: ['vig', 'von'],
     icon: GiDeathSkull,
+    color: 'text-st-envenenado',
   },
   {
     id: 'fraco',
@@ -56,6 +62,7 @@ export const CONDITIONS: readonly {
     phrase: 'Reduz o dado de Vigor em um.',
     lowers: ['vig'],
     icon: GiWeight,
+    color: 'text-st-fraco',
   },
   {
     id: 'lento',
@@ -63,6 +70,7 @@ export const CONDITIONS: readonly {
     phrase: 'Reduz o dado de Destreza em um.',
     lowers: ['des'],
     icon: GiSnail,
+    color: 'text-st-lento',
   },
 ];
 
@@ -70,6 +78,7 @@ export const CRISIS = {
   label: 'Crise',
   phrase: 'PV atuais na metade do máximo ou menos.',
   icon: GiBrokenHeart,
+  color: 'text-st-crisis',
 };
 
 export const GUARD = {
@@ -77,6 +86,7 @@ export const GUARD = {
   phrase:
     'Resistente a todo dano e +2 em testes opostos, até o seu próximo turno.',
   icon: GiShield,
+  color: 'text-st-guarda',
 };
 
 /** The two toggles under an Attribute die. */

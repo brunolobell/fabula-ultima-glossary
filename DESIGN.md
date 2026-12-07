@@ -64,6 +64,7 @@ Two main hues: **feather teal** (primary, a deep blue-leaning teal drawn from th
   --accent:        #C2661F;   /* apricot crystal marker (graphics, ≥ 3:1) */
   --hp:            #A83D4E;           /* stat bar: Pontos de Vida */
   --mp:            #2F5F9E;           /* stat bar: Pontos de Mente */
+  --pi:            #2F6B3A;           /* Character Builder: Pontos de Inventário */
   --on-stat:       #FFFFFF;
 }
 
@@ -83,11 +84,14 @@ Two main hues: **feather teal** (primary, a deep blue-leaning teal drawn from th
   --accent:        #F2A777;
   --hp:            #E2788A;
   --mp:            #7BA6E6;
+  --pi:            #7FCF8A;
   --on-stat:       #101A1B;
 }
 ```
 
 The teal family keeps one hue in both themes (OKLCH hue about 199-201, HSL about 183): the dark `--primary`, `--primary-deep`, `--line-control` and `--tint-key` were moved from about 189 (which read mint) to match the light `--primary`. `--bg`, `--surface` and `--line` stay near hue 203. Lightness is unchanged, so contrast holds (§3.4).
+
+The Character Builder icons each have a colour token of their own, in `index.css` and mapped in `tailwind.config.js` (`text-dmg-*`, `text-st-*`): `--dmg-physical`, `-air`, `-bolt`, `-dark`, `-earth`, `-fire`, `-ice`, `-light`, `-poison` for the nine damage types, and `--st-crisis`, `-guarda`, `-abalado`, `-atordoado`, `-enfurecido`, `-envenenado`, `-fraco`, `-lento` for Crise, Guarda and the six Conditions. They are graphics, so each is at least 4.2:1 on `--bg` and on the pressed-toggle tint in both themes (light 4.12 to 6.93 on `--bg`/tint-key, dark 5.05 to 13.44). Colour never carries the state: a lit toggle has the thicker outline, tint and crystal, a lit Crise is filled and the others dashed, an Affinity cell has its badge.
 
 The Feather sprite has its own tokens (`--feather-ink`, `-eye`, `-shade`, `-mid`, `-light`, `-pale`, `-white`) in `index.css`; in the dark theme `--feather-ink` is `--line` and `--feather-eye` is `--ink-muted`, so the outline does not vanish on `--bg`. They are used by `FeatherIcon` only.
 
@@ -128,6 +132,7 @@ Gradients are the only decoration on color. All fade **left → right to transpa
 | `--line-control` on `--bg` (field boundary, graphic, ≥ 3:1) | 3.18 | 4.02 |
 | `--on-stat` on `--hp` | 6.10 | 6.39 |
 | `--on-stat` on `--mp` | 6.46 | 7.41 |
+| `--on-stat` on `--pi` | 6.39 | 9.44 |
 
 Every text pair is ≥ 4.5:1. Re-measure when changing any token. Text on a gradient must sit on the **opaque end** (left); never let text run into the transparent end of a dark bar.
 

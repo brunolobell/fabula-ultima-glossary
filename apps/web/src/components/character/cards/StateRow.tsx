@@ -60,11 +60,15 @@ export function StateRow({
               className="state-light"
               onClick={() => setExplained(CRISIS)}
             >
-              <CrisisIcon aria-hidden="true" size={24} />
+              <CrisisIcon
+                aria-hidden="true"
+                size={24}
+                className={crisis ? undefined : CRISIS.color}
+              />
             </div>
           )}
         </Hint>
-        {toggles.map(({ label, phrase, icon: Icon, pressed, toggle }) => (
+        {toggles.map(({ label, phrase, icon: Icon, color, pressed, toggle }) => (
           <Hint key={label} label={label} phrase={phrase}>
             {(describedBy) => (
               <button
@@ -78,7 +82,7 @@ export function StateRow({
                   setExplained({ label, phrase });
                 }}
               >
-                <Icon aria-hidden="true" size={24} />
+                <Icon aria-hidden="true" size={24} className={color} />
               </button>
             )}
           </Hint>

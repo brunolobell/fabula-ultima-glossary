@@ -38,6 +38,26 @@
   --accent: #c2661f;
   --hp: #a83d4e;
   --mp: #2f5f9e;
+  --pi: #2f6b3a;
+  /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
+  --dmg-physical: #5a6b7a;
+  --dmg-air: #1f7a8c;
+  --dmg-bolt: #3f4fd0;
+  --dmg-dark: #8a3a86;
+  --dmg-earth: #8a5a2b;
+  --dmg-fire: #c0391b;
+  --dmg-ice: #2f6fb0;
+  --dmg-light: #8a7000;
+  --dmg-poison: #3f7d2a;
+  /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
+  --st-abalado: #7a4fa0;
+  --st-atordoado: #a15c00;
+  --st-enfurecido: #b3261e;
+  --st-envenenado: #2f7d4f;
+  --st-fraco: #6b6f2a;
+  --st-lento: #2b6a8c;
+  --st-crisis: #a83d4e;
+  --st-guarda: #3a5fa8;
   --on-stat: #ffffff;
   --scrim: rgba(16, 26, 27, 0.5);
   /* The Feather sprite (FeatherIcon). Dark theme lifts the outline so the
@@ -78,6 +98,26 @@
   --accent: #f2a777;
   --hp: #e2788a;
   --mp: #7ba6e6;
+  --pi: #7fcf8a;
+  /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
+  --dmg-physical: #a9b9c8;
+  --dmg-air: #5fc6d8;
+  --dmg-bolt: #919cf5;
+  --dmg-dark: #d68ad0;
+  --dmg-earth: #d1a06b;
+  --dmg-fire: #f2845c;
+  --dmg-ice: #8cc0f0;
+  --dmg-light: #f5e17a;
+  --dmg-poison: #8fd070;
+  /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
+  --st-abalado: #c39be8;
+  --st-atordoado: #f2a64a;
+  --st-enfurecido: #f0827a;
+  --st-envenenado: #6fd49a;
+  --st-fraco: #c0c26a;
+  --st-lento: #6bbfe0;
+  --st-crisis: #e2788a;
+  --st-guarda: #8aa8f0;
   --on-stat: #101a1b;
   --feather-ink: var(--line);
   --feather-eye: var(--ink-muted);

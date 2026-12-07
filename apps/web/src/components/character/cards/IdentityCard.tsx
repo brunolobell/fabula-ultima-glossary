@@ -22,15 +22,17 @@ import { LABEL, type Edit } from '../shared';
 
 type Vital = 'pv' | 'pm' | 'pi';
 
+const TONE_BG = { hp: 'bg-hp', mp: 'bg-mp', pi: 'bg-pi' } as const;
+
 const VITALS: {
   stat: Vital;
   label: string;
   icon: IconType;
-  tone?: 'hp' | 'mp';
+  tone: 'hp' | 'mp' | 'pi';
 }[] = [
   { stat: 'pv', label: 'PV', icon: GiHearts, tone: 'hp' },
   { stat: 'pm', label: 'PM', icon: GiCrystalShine, tone: 'mp' },
-  { stat: 'pi', label: 'PI', icon: GiBackpack },
+  { stat: 'pi', label: 'PI', icon: GiBackpack, tone: 'pi' },
 ];
 
 function NumberField({
@@ -148,13 +150,7 @@ export function IdentityCard({
               role="group"
               aria-label={label}
               data-tone={tone}
-              className={`flex items-center gap-2 rounded-sm p-2 ${
-                tone === 'hp'
-                  ? 'bg-hp text-on-stat'
-                  : tone === 'mp'
-                    ? 'bg-mp text-on-stat'
-                    : 'border border-line'
-              }`}
+              className={`flex items-center gap-2 rounded-sm p-2 text-on-stat ${TONE_BG[tone]}`}
             >
               <Icon aria-hidden="true" size={20} className="shrink-0" />
               <span className={`${LABEL} w-5`}>{label}</span>

@@ -1,5 +1,5 @@
 import type { DamageType } from '../../../api/types';
-import { DAMAGE_ICON } from '../../../lib/damageIcons';
+import { DAMAGE_COLOR, DAMAGE_ICON } from '../../../lib/damageIcons';
 import {
   AFFINITY_LABEL,
   DAMAGE_LABEL,
@@ -49,8 +49,10 @@ export function AffinitiesCard({
       <h2 id="card-afinidades" className="h-minor mt-0">
         Afinidades
       </h2>
-      {/* The narrower gap fits five cells across a 375 px phone. */}
-      <div className="flex flex-wrap gap-x-1.5 gap-y-3 sm:gap-x-3">
+      {/* Fixed 56 px columns: the cells keep their size and the free width goes
+          between them, so the row spans the card. The narrower gap fits five
+          across a 375 px phone. */}
+      <div className="grid grid-cols-[repeat(auto-fit,56px)] justify-between gap-x-1.5 gap-y-3 sm:gap-x-3">
         {DAMAGE_ORDER.map((type) => {
           const Icon = DAMAGE_ICON[type];
           const name = DAMAGE_LABEL[type];
@@ -71,7 +73,11 @@ export function AffinitiesCard({
                   data-set={shown !== undefined}
                   data-guarded={guarded || undefined}
                 >
-                  <Icon aria-hidden="true" size={28} />
+                  <Icon
+                    aria-hidden="true"
+                    size={28}
+                    className={DAMAGE_COLOR[type]}
+                  />
                   {(shown || guarded) && (
                     <span data-badge aria-hidden="true">
                       {guarded && <GUARD.icon aria-hidden="true" size={12} />}

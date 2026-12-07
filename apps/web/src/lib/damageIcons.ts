@@ -24,3 +24,16 @@ export const DAMAGE_ICON: Record<DamageType, IconType> = {
   light: GiSun,
   poison: GiPoisonBottle,
 };
+
+/** The colour of each icon, a token of its own (`--dmg-*` in index.css). */
+export const DAMAGE_COLOR: Record<DamageType, string> = {
+  physical: 'text-dmg-physical',
+  air: 'text-dmg-air',
+  bolt: 'text-dmg-bolt',
+  dark: 'text-dmg-dark',
+  earth: 'text-dmg-earth',
+  fire: 'text-dmg-fire',
+  ice: 'text-dmg-ice',
+  light: 'text-dmg-light',
+  poison: 'text-dmg-poison',
+};

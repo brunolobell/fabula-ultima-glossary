@@ -74,6 +74,10 @@ describe('IdentityCard', () => {
       'mp',
     );
     expect(screen.getByLabelText('PI atual')).toHaveValue(6);
+    const pi = screen.getByRole('group', { name: 'PI' });
+    expect(pi).toHaveAttribute('data-tone', 'pi');
+    expect(pi).toHaveClass('bg-pi', 'text-on-stat');
+    expect(pi).not.toHaveClass('border');
     expect(
       screen.getByRole('definition', { name: 'Defesa' }),
     ).toHaveTextContent('8');
@@ -397,6 +401,37 @@ describe('AttributesCard', () => {
     expect(tip).toHaveTextContent(phrase);
   });
 
+  it('gives Guarda and each Condition an icon of its own colour', () => {
+    attrs(base());
+    const state = within(card().getByRole('group', { name: 'Estado' }));
+    const colours = state
+      .getAllByRole('button')
+      .map((b) => b.querySelector('svg')!.getAttribute('class')!);
+    for (const c of colours) expect(c).toMatch(/\btext-st-[a-z]+\b/);
+    expect(new Set(colours).size).toBe(7);
+    // Crise has its own too; lit, it is the on-stat colour on the fill.
+    const off = card().getByRole('img', { name: 'Crise: inativa' });
+    const crisis = off.querySelector('svg')!.getAttribute('class')!;
+    expect(crisis).toMatch(/\btext-st-crisis\b/);
+    expect(colours).not.toContain(crisis);
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '22' },
+    });
+    const on = card().getByRole('img', { name: 'Crise: ativa' });
+    expect(on.querySelector('svg')!.getAttribute('class') ?? '').not.toMatch(
+      /text-st-/,
+    );
+  });
+
+  it('keeps a pressed toggle apart without colour: border, tint and crystal', () => {
+    attrs(base());
+    fireEvent.click(button('Lento'));
+    const lento = button('Lento');
+    expect(lento).toHaveAttribute('aria-pressed', 'true');
+    expect(lento.className).toContain('state-toggle');
+    expect(button('Fraco')).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('lights Crise by itself at half PV, and it is not a button', () => {
     attrs(base());
     const off = card().getByRole('img', { name: 'Crise: inativa' });
@@ -632,6 +667,22 @@ describe('AffinitiesCard', () => {
       ).not.toBeNull();
       expect(badge(control)).toBeNull();
     }
+  });
+
+  it('gives every damage type an icon of its own colour', () => {
+    aff(base());
+    const colours = screen
+      .getAllByRole('combobox')
+      .map((s) => s.parentElement!.querySelector('svg')!.getAttribute('class')!);
+    for (const c of colours) expect(c).toMatch(/\btext-dmg-[a-z]+\b/);
+    expect(new Set(colours).size).toBe(9);
+  });
+
+  it('spreads the cells across the card, keeping their size', () => {
+    aff(base());
+    const grid = screen.getAllByRole('combobox')[0].closest('.affinity-cell')!
+      .parentElement!.parentElement!;
+    expect(grid).toHaveClass('grid', 'justify-between');
   });
 
   it('shows no damage names and no legend', () => {
