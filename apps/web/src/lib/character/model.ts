@@ -1,0 +1,84 @@
+export type AttributeKey = 'des' | 'vig' | 'ast' | 'von';
+export type Die = 6 | 8 | 10 | 12;
+export type Emotion =
+  | 'admiracao'
+  | 'inferioridade'
+  | 'lealdade'
+  | 'desconfianca'
+  | 'afeto'
+  | 'odio';
+
+/** `name` is a copy, shown when the slug no longer exists in the book data. */
+export interface EntryRef {
+  slug: string;
+  name: string;
+}
+
+/** `level` is the Skill Level (NP), at least 1. */
+export interface SkillPick extends EntryRef {
+  level: number;
+}
+
+/** `benefit` is the PV/PM choice, only meaningful for a Class with `hpOrMp`. */
+export interface ClassPick extends EntryRef {
+  skills: SkillPick[];
+  benefit: 'hp' | 'mp' | null;
+}
+
+export interface Bond {
+  name: string;
+  emotions: Emotion[];
+}
+
+export type AdjustableStat =
+  'pv' | 'pm' | 'pi' | 'defesa' | 'defesaMagica' | 'iniciativa';
+
+export interface Adjustment {
+  stat: AdjustableStat;
+  value: number;
+  note: string;
+}
+
+export interface Character {
+  id: string;
+  name: string;
+  pronouns: string;
+  level: number;
+  identity: string;
+  theme: string;
+  origin: string;
+  /** The base set, before the level 20 and 40 raises. */
+  attributes: Record<AttributeKey, Die>;
+  raises: { 20: AttributeKey | null; 40: AttributeKey | null };
+  classes: ClassPick[];
+  heroicSkills: EntryRef[];
+  bonds: Bond[];
+  adjustments: Adjustment[];
+  /** ISO timestamp. */
+  updatedAt: string;
+}
+
+export const MIN_LEVEL = 1;
+export const MAX_LEVEL = 50;
+export const MAX_CLASS_LEVEL = 10;
+export const MAX_OPEN_CLASSES = 3;
+export const MAX_BONDS = 6;
+
+export function newCharacter(id: string, now: string): Character {
+  return {
+    id,
+    name: '',
+    pronouns: '',
+    level: 5,
+    identity: '',
+    theme: '',
+    origin: '',
+    attributes: { des: 8, vig: 8, ast: 8, von: 8 },
+    raises: { 20: null, 40: null },
+    classes: [],
+    heroicSkills: [],
+    bonds: [],
+    adjustments: [],
+    updatedAt: now,
+  };
+}
