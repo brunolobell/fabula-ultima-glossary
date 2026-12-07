@@ -109,10 +109,52 @@ describe('browser storage', () => {
     expect(listCharacters()).toEqual([]);
   });
 
-  it('can save over junk', () => {
-    localStorage.setItem(STORAGE_KEY, 'not json');
+  it('keeps a malformed record when saving another character', () => {
+    const odd = {
+      name: 'Futuro',
+      classes: [{ slug: 's', name: 'S', skills: [], benefit: 'novo' }],
+      extra: 1,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ odd }));
     expect(saveCharacter(full('a'))).toBe(true);
-    expect(loadCharacter('a')?.id).toBe('a');
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).odd).toEqual(odd);
+    expect(listCharacters().map((c) => c.id)).toEqual(['a']);
+    deleteCharacter('a');
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).odd).toEqual(odd);
+  });
+
+  it('does not wipe the others when getItem throws', () => {
+    saveCharacter(full('a'));
+    const spy = vi
+      .spyOn(Storage.prototype, 'getItem')
+      .mockImplementation(() => {
+        throw new Error('blocked');
+      });
+    expect(saveCharacter(full('b'))).toBe(false);
+    deleteCharacter('a');
+    spy.mockRestore();
+    expect(listCharacters().map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('does not overwrite unparseable storage', () => {
+    localStorage.setItem(STORAGE_KEY, 'not json');
+    expect(saveCharacter(full('a'))).toBe(false);
+    deleteCharacter('a');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('not json');
+  });
+
+  it('treats ids like __proto__ as plain keys', () => {
+    expect(saveCharacter(full('__proto__'))).toBe(true);
+    expect(saveCharacter(full('constructor'))).toBe(true);
+    expect(loadCharacter('__proto__')?.id).toBe('__proto__');
+    expect(loadCharacter('toString')).toBeNull();
+    expect(
+      listCharacters()
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual(['__proto__', 'constructor']);
+    deleteCharacter('__proto__');
+    expect(listCharacters().map((c) => c.id)).toEqual(['constructor']);
   });
 });
 

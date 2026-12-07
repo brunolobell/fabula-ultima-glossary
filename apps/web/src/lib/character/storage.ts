@@ -161,41 +161,54 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
 
 // ---- browser storage ------------------------------------------------------
 
-function readAll(): Record<string, Character> {
+/**
+ * The stored records as they are, unvalidated. Throws when storage cannot be
+ * read or holds something that is not a map, so a write never replaces what it
+ * could not read.
+ */
+function readRaw(): Map<string, unknown> {
+  const text = localStorage.getItem(STORAGE_KEY);
+  if (!text) return new Map();
+  const parsed: unknown = JSON.parse(text);
+  if (!isObj(parsed)) throw new Invalid();
+  return new Map(Object.entries(parsed));
+}
+
+function writeRaw(all: Map<string, unknown>): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(all)));
+}
+
+function readAll(): Map<string, Character> {
+  const out = new Map<string, Character>();
   try {
-    const text = localStorage.getItem(STORAGE_KEY);
-    if (!text) return {};
-    const parsed: unknown = JSON.parse(text);
-    if (!isObj(parsed)) return {};
-    const out: Record<string, Character> = {};
-    for (const [id, value] of Object.entries(parsed)) {
+    for (const [id, value] of readRaw()) {
       try {
-        out[id] = toCharacter(value, id, new Date(0).toISOString());
+        out.set(id, toCharacter(value, id, new Date(0).toISOString()));
       } catch {
         // skip a record that is not a character
       }
     }
-    return out;
   } catch {
-    return {};
+    return new Map();
   }
+  return out;
 }
 
 export function listCharacters(): Character[] {
-  return Object.values(readAll()).sort((a, b) =>
+  return [...readAll().values()].sort((a, b) =>
     a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0,
   );
 }
 
 export function loadCharacter(id: string): Character | null {
-  return readAll()[id] ?? null;
+  return readAll().get(id) ?? null;
 }
 
 export function saveCharacter(ch: Character): boolean {
   try {
-    const all = readAll();
-    all[ch.id] = ch;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    const all = readRaw();
+    all.set(ch.id, ch);
+    writeRaw(all);
     return true;
   } catch {
     return false;
@@ -204,12 +217,11 @@ export function saveCharacter(ch: Character): boolean {
 
 export function deleteCharacter(id: string): void {
   try {
-    const all = readAll();
-    if (!(id in all)) return;
-    delete all[id];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    const all = readRaw();
+    if (!all.delete(id)) return;
+    writeRaw(all);
   } catch {
-    // nothing to delete if storage is unavailable
+    // storage unreadable: leave it as it is
   }
 }
 
