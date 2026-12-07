@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,7 +11,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { newCharacter, type Character } from '../../lib/character/model';
-import { loadCharacter, saveCharacter } from '../../lib/character/storage';
+import {
+  deleteCharacter,
+  loadCharacter,
+  saveCharacter,
+  STORAGE_KEY,
+} from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
 
 beforeEach(() => localStorage.clear());
@@ -228,6 +234,17 @@ describe('Character Builder editor: Heroic Skills', () => {
     ).toBeDisabled();
   });
 
+  it('disables every Adicionar when the level drops below the assigned levels', async () => {
+    await openEditor({ level: 10, classes: [elementalistAt(10)] });
+    fireEvent.change(panel().getByLabelText('Nível'), {
+      target: { value: '8' },
+    });
+    expect(screen.getByText('Remova 2 níveis')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Adicionar PV Extras' }),
+    ).toBeDisabled();
+  });
+
   it('filters the Heroic Skills by name', async () => {
     await openEditor({ level: 10, classes: [elementalistAt(10)] });
     fireEvent.change(screen.getByLabelText('Filtrar Poderes Heroicos'), {
@@ -314,10 +331,14 @@ describe('Character Builder editor: entries the data no longer has', () => {
 describe('Character Builder editor: the panel', () => {
   it('folds to a one-line summary of the numbers', async () => {
     await openEditor();
-    const summary = panel().getByText(/^Nv 5/, { selector: 'summary' });
-    expect(summary).toHaveTextContent(
+    const line = panel().getByText(/^Nv 5/);
+    expect(line).toHaveTextContent(
       'Nv 5 · PV 45 · PM 45 · Def 8 · Def.M 8 · Ini 0',
     );
+    // One line: cut with an ellipsis rather than wrapped.
+    expect(line).toHaveClass('truncate');
+    expect(line.closest('summary')).not.toBeNull();
+    expect(line.closest('details')).toHaveClass('panel-fold');
   });
 
   it('shares its parent with the tabs, so sticky has room to move', async () => {
@@ -450,5 +471,56 @@ describe('Character Builder editor: the panel', () => {
     fireEvent.click(panel().getByRole('button', { name: 'Exportar arquivo' }));
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(download).toBe('lyra-vento.json');
+  });
+});
+
+describe('Character Builder editor: another tab', () => {
+  /** What the browser fires in this tab when another one writes storage. */
+  const otherTabWrote = (key: string | null = STORAGE_KEY) =>
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key }));
+    });
+
+  it('reloads the character when another tab saves a newer copy', async () => {
+    await openEditor();
+    saveCharacter({
+      ...loadCharacter('a')!,
+      name: 'Lyra da Outra Aba',
+      updatedAt: '2099-01-01T00:00:00.000Z',
+    });
+    otherTabWrote();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Lyra da Outra Aba' }),
+    ).toBeInTheDocument();
+    fireEvent.change(panel().getByLabelText('Pronomes'), {
+      target: { value: 'ela' },
+    });
+    expect(loadCharacter('a')).toMatchObject({
+      name: 'Lyra da Outra Aba',
+      pronouns: 'ela',
+    });
+  });
+
+  it('ignores a write that does not make this character newer', async () => {
+    await openEditor();
+    saveCharacter({ ...loadCharacter('a')!, name: 'Velha' });
+    otherTabWrote('outra-chave');
+    otherTabWrote();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Lyra' }),
+    ).toBeInTheDocument();
+  });
+
+  it('stops saving once another tab deletes the character', async () => {
+    await openEditor();
+    deleteCharacter('a');
+    otherTabWrote();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Este personagem foi excluído em outra aba',
+    );
+    fireEvent.change(panel().getByLabelText('Nome'), {
+      target: { value: 'Lyra Vento' },
+    });
+    expect(loadCharacter('a')).toBeNull();
   });
 });

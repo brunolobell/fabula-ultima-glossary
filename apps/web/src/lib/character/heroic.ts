@@ -1,5 +1,5 @@
 import type { HeroicSkillDetails } from '../../api/types';
-import { isMastered } from './levels';
+import { freeLevels, isMastered } from './levels';
 import type { Character, EntryRef } from './model';
 
 export type HeroicStatus = 'available' | 'taken' | 'unmet' | 'no-budget';
@@ -37,7 +37,10 @@ export function heroicStatus(
   if (!d.repeatable && ch.heroicSkills.some((h) => h.slug === slug)) {
     return 'taken';
   }
-  if (ch.heroicSkills.length >= heroicBudget(ch)) return 'no-budget';
+  // A level lowered below the assigned levels disables every add.
+  if (ch.heroicSkills.length >= heroicBudget(ch) || freeLevels(ch) < 0) {
+    return 'no-budget';
+  }
   if (!requirementsMet(ch, d)) return 'unmet';
   return 'available';
 }

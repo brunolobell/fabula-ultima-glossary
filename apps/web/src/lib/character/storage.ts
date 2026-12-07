@@ -1,6 +1,7 @@
 import {
   MAX_LEVEL,
   MIN_LEVEL,
+  displayName,
   newCharacter,
   type AdjustableStat,
   type AttributeKey,
@@ -235,7 +236,7 @@ export function duplicateCharacter(
   const copy: Character = {
     ...structuredClone(original),
     id: newId,
-    name: `${original.name} (cópia)`,
+    name: `${displayName(original)} (cópia)`,
     updatedAt: now,
   };
   return saveCharacter(copy) ? copy : null;

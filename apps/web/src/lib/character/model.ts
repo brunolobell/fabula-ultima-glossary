@@ -82,3 +82,8 @@ export function newCharacter(id: string, now: string): Character {
     updatedAt: now,
   };
 }
+
+/** The name to show: a blank name reads "Personagem sem nome". */
+export function displayName(ch: Pick<Character, 'name'>): string {
+  return ch.name.trim() || 'Personagem sem nome';
+}

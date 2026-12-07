@@ -1,4 +1,4 @@
-import { useCallback, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ClassDetails } from '../api/types';
 import { BuilderTabs } from '../components/character/BuilderTabs';
@@ -13,20 +13,25 @@ import { ErrorState, PageSkeleton } from '../components/States';
 import { useCharacter } from '../hooks/useCharacter';
 import { useEntryIndex } from '../hooks/useEntryIndex';
 import { classLevel } from '../lib/character/levels';
-import { newCharacter, type Character } from '../lib/character/model';
+import { newId } from '../lib/character/id';
+import {
+  displayName,
+  newCharacter,
+  type Character,
+} from '../lib/character/model';
 import {
   deleteCharacter,
   duplicateCharacter,
   listCharacters,
   parseFile,
   saveCharacter,
+  STORAGE_KEY,
 } from '../lib/character/storage';
 import { BUILDER_PATH, characterPath } from '../lib/characterBuilder';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
-const UNNAMED = 'Personagem sem nome';
 const NOT_SAVED =
-  'Não foi possível guardar no navegador. Baixe o arquivo do personagem para não perdê-lo.';
+  'Não foi possível salvar neste navegador. Baixe o arquivo do personagem para não perdê-lo.';
 
 function readText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -36,8 +41,6 @@ function readText(file: File): Promise<string> {
     reader.readAsText(file);
   });
 }
-
-const displayName = (ch: Character) => ch.name.trim() || UNNAMED;
 
 /** "Nível 5 · Arcanista 3 / Atirador 2": the level, then each Class with its own. */
 function summary(ch: Character): string {
@@ -55,8 +58,19 @@ export function CharacterListPage() {
   const [error, setError] = useState<string | null>(null);
   const refresh = () => setCharacters(listCharacters());
 
+  // Another tab created, edited or deleted a character.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) {
+        setCharacters(listCharacters());
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const create = () => {
-    const ch = newCharacter(crypto.randomUUID(), new Date().toISOString());
+    const ch = newCharacter(newId(), new Date().toISOString());
     if (!saveCharacter(ch)) return setError(NOT_SAVED);
     navigate(characterPath(ch.id));
   };
@@ -74,22 +88,14 @@ export function CharacterListPage() {
     } finally {
       input.value = '';
     }
-    const result = parseFile(
-      text,
-      crypto.randomUUID(),
-      new Date().toISOString(),
-    );
+    const result = parseFile(text, newId(), new Date().toISOString());
     if (!result.ok) return setError(result.error);
     if (!saveCharacter(result.character)) return setError(NOT_SAVED);
     navigate(characterPath(result.character.id));
   };
 
   const duplicate = (ch: Character) => {
-    const copy = duplicateCharacter(
-      ch.id,
-      crypto.randomUUID(),
-      new Date().toISOString(),
-    );
+    const copy = duplicateCharacter(ch.id, newId(), new Date().toISOString());
     if (!copy) return setError(NOT_SAVED);
     setError(null);
     refresh();
@@ -198,9 +204,14 @@ function NotFound() {
   );
 }
 
+function EditorTitle({ character }: { character: Character }) {
+  useDocumentTitle(displayName(character));
+  return <h1 className="h-main">{displayName(character)}</h1>;
+}
+
 /** The editor: the always-visible panel beside the tabs. */
 function CharacterEditor({ id }: { id: string }) {
-  const { character, update, saveFailed } = useCharacter(id);
+  const { character, update, saveFailed, deleted } = useCharacter(id);
   const index = useEntryIndex();
   const [tab, selectTab] = useBuilderTab();
   const { bySlug } = index;
@@ -211,8 +222,6 @@ function CharacterEditor({ id }: { id: string }) {
     },
     [bySlug],
   );
-  useDocumentTitle(character ? displayName(character) : undefined);
-
   if (!character) return <NotFound />;
 
   return (
@@ -222,7 +231,13 @@ function CharacterEditor({ id }: { id: string }) {
           ← Meus personagens
         </Link>
       </p>
-      <h1 className="h-main">{displayName(character)}</h1>
+      <EditorTitle character={character} />
+      {deleted && (
+        <p role="alert" className="mt-4 text-primary">
+          Este personagem foi excluído em outra aba. As mudanças daqui não são
+          mais salvas: use "Exportar arquivo" para não perdê-las.
+        </p>
+      )}
       {index.isPending ? (
         <PageSkeleton />
       ) : index.isError ? (

@@ -64,6 +64,12 @@ describe('heroic budget and status', () => {
     expect(heroicStatus(ch, 'pv-extras', open)).toBe('no-budget');
   });
 
+  it('has no budget while the level is below the assigned levels', () => {
+    const ch = setLevel(master(base(), ELEMENTALIST), 8);
+    expect(heroicBudget(ch)).toBe(1);
+    expect(heroicStatus(ch, 'pv-extras', open)).toBe('no-budget');
+  });
+
   it('is unmet when too few of the listed Classes are mastered', () => {
     const d: HeroicSkillDetails = {
       requirements: {

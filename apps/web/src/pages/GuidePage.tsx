@@ -66,8 +66,14 @@ export function GuidePage() {
       <EntryBody body={entry.body} index={bySlug} />
       {hasBuilder && (
         <p className="highlight-key mt-4">
-          Prefere montar a ficha direto?{' '}
-          <Link to={BUILDER_PATH}>Criador de Personagem</Link>
+          Prefere montar a ficha direto? Use o{' '}
+          {/* Keeps the full stop beside the link, which is a 44 px block on touch. */}
+          <span className="whitespace-nowrap">
+            <Link to={BUILDER_PATH} className="tap">
+              Criador de Personagem
+            </Link>
+            .
+          </span>
         </p>
       )}
 
@@ -91,7 +97,7 @@ export function GuidePage() {
               <p>{decorateChecks(step.intro)}</p>
               {hasBuilder && BUILDER_STEPS.includes(step.title) && (
                 <p className="mt-2 text-meta">
-                  <Link to={BUILDER_PATH}>
+                  <Link to={BUILDER_PATH} className="tap">
                     Fazer este passo no Criador de Personagem
                   </Link>
                 </p>

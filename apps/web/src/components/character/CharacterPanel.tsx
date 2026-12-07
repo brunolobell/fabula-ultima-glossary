@@ -103,19 +103,25 @@ export function CharacterPanel({
   return (
     <aside
       aria-label="Ficha do personagem"
-      className="sticky top-0 z-10 -mx-4 bg-bg px-4 sm:-mx-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:top-4 lg:mx-0 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:px-0"
+      className="sticky top-0 z-10 -mx-4 bg-bg px-4 sm:-mx-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:top-4 lg:-mx-1 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:px-1"
     >
       <details
+        className="panel-fold"
         open={wide || open}
         onToggle={(event) => {
           if (!wide) setOpen(event.currentTarget.open);
         }}
       >
-        <summary className="flex min-h-[44px] cursor-pointer items-center border-b border-line font-bold tabular-nums lg:hidden">
-          Nv {character.level} · PV {stats.pv} · PM {stats.pm} · Def{' '}
-          {stats.defesa} · Def.M {stats.defesaMagica} · Ini {stats.iniciativa}
+        <summary className="flex min-h-[44px] cursor-pointer items-center whitespace-nowrap border-b border-line text-meta font-bold tabular-nums lg:hidden">
+          <span className="min-w-0 truncate">
+            Nv {character.level} · PV {stats.pv} · PM {stats.pm} · Def{' '}
+            {stats.defesa} · Def.M {stats.defesaMagica} · Ini{' '}
+            {stats.iniciativa}
+          </span>
         </summary>
-        <div className="max-h-[75vh] overflow-y-auto pb-4 lg:max-h-none lg:overflow-visible">
+        {/* 4 px each side inside the scrolling box, so a focus ring (2 px at
+            2 px offset) on a full-width field is not clipped. */}
+        <div className="-mx-1 max-h-[75vh] overflow-y-auto px-1 pb-4 lg:mx-0 lg:max-h-none lg:overflow-visible lg:px-0">
           {saveFailed && (
             <p role="alert" className="mt-3 text-primary">
               Não foi possível salvar neste navegador. As mudanças ficam só

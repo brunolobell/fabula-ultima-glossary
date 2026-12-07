@@ -84,6 +84,13 @@ describe('browser storage', () => {
     expect(duplicateCharacter('nope', 'c', T2)).toBeNull();
   });
 
+  it('names the copy of an unnamed character "Personagem sem nome (cópia)"', () => {
+    saveCharacter({ ...full('a'), name: '  ' });
+    expect(duplicateCharacter('a', 'b', T2)?.name).toBe(
+      'Personagem sem nome (cópia)',
+    );
+  });
+
   it('returns false when setItem throws', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');

@@ -157,9 +157,7 @@ Trabalham juntos por força das circunstâncias. É um clichê das fantasias cl�
 
 Os personagens devem ser criados **juntos**, com o grupo discutindo escolhas mecânicas e narrativas para cobrir uma variedade de arquétipos. O Mestre também participa, incentivando um elenco variado de heróis.
 
-Os passos lembram os da criação de mundo, mas **não precisam seguir uma ordem exata**: você pode voltar e mudar suas escolhas a qualquer momento. Normalmente os personagens são criados no **nível 5**; para PJs de nível mais alto, veja a página 229.
-
-Prefere montar a ficha direto? Use o [Criador de Personagem](/criador-de-personagem), que guarda os personagens no seu navegador.`,
+Os passos lembram os da criação de mundo, mas **não precisam seguir uma ordem exata**: você pode voltar e mudar suas escolhas a qualquer momento. Normalmente os personagens são criados no **nível 5**; para PJs de nível mais alto, veja a página 229.`,
     steps: [
       {
         title: 'Identidade',

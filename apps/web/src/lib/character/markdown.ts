@@ -6,6 +6,7 @@ import type {
   Emotion,
 } from './model';
 import { classLevel } from './levels';
+import { displayName } from './model';
 import { ATTRIBUTE_LABEL } from './stats';
 import type { Stats } from './stats';
 
@@ -44,7 +45,7 @@ export function characterMarkdown(
   dice: Record<AttributeKey, Die>,
 ): string {
   const head = [
-    `# ${ch.name.trim() || 'Personagem sem nome'}`,
+    `# ${displayName(ch)}`,
     `Nível ${ch.level}${ch.pronouns.trim() ? ` · ${ch.pronouns.trim()}` : ''}`,
   ];
 

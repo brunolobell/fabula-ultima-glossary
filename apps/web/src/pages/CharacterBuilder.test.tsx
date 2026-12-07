@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -9,12 +10,19 @@ import {
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
-import { listCharacters, saveCharacter } from '../lib/character/storage';
+import {
+  listCharacters,
+  saveCharacter,
+  STORAGE_KEY,
+} from '../lib/character/storage';
 import { newCharacter } from '../lib/character/model';
 import { mockApi } from '../test/fixtures';
 
 beforeEach(() => localStorage.clear());
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function Where() {
   const { pathname } = useLocation();
@@ -126,6 +134,35 @@ describe('Criador de Personagem: list of saved characters', () => {
     ).toBeInTheDocument();
   });
 
+  it('refreshes when another tab changes the saved characters', async () => {
+    mockApi();
+    seed('a', 'Lyra');
+    renderAt('/criador-de-personagem');
+    const main = within(screen.getByRole('main'));
+    expect(await main.findByText('Lyra')).toBeInTheDocument();
+    seed('b', 'Bram');
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+    });
+    expect(main.getByText('Bram')).toBeInTheDocument();
+  });
+
+  it('says so when the browser does not save a copy', async () => {
+    mockApi();
+    seed('a', 'Lyra');
+    renderAt('/criador-de-personagem');
+    const duplicate = await screen.findByRole('button', {
+      name: 'Duplicar Lyra',
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    fireEvent.click(duplicate);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar neste navegador',
+    );
+  });
+
   it('deletes a character after confirming', async () => {
     mockApi();
     seed('a', 'Lyra');
@@ -221,6 +258,7 @@ describe('Criador de Personagem: editor page', () => {
         name: /Meus personagens|Voltar/,
       }),
     ).toHaveAttribute('href', '/criador-de-personagem');
+    expect(document.title).toBe('Personagem não encontrado · Códice do Cristal');
   });
 });
 
@@ -329,14 +367,15 @@ describe('Criador de Personagem: links from the places that talk about creating 
       name: 'Criador de Personagem',
     });
     expect(banner).toHaveAttribute('href', '/criador-de-personagem');
-    expect(
-      main.getByText(/Prefere montar a ficha direto\?/),
-    ).toBeInTheDocument();
-    expect(
-      main.getAllByRole('link', {
-        name: 'Fazer este passo no Criador de Personagem',
-      }),
-    ).toHaveLength(3);
+    expect(banner).toHaveClass('tap');
+    expect(banner.closest('p')).toHaveTextContent(
+      'Prefere montar a ficha direto? Use o Criador de Personagem.',
+    );
+    const stepLinks = main.getAllByRole('link', {
+      name: 'Fazer este passo no Criador de Personagem',
+    });
+    expect(stepLinks).toHaveLength(3);
+    stepLinks.forEach((l) => expect(l).toHaveClass('tap'));
     // The step "Identidade" carries none.
     const first = main
       .getByRole('heading', { name: 'Identidade' })

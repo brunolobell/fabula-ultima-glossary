@@ -2351,15 +2351,20 @@ describe('validateSeed', () => {
 });
 
 describe('links to the Character Builder', () => {
-  it('the guide and the Rule point to the page, and the seed still validates', () => {
-    for (const slug of ['criar-um-personagem', 'classes-e-poderes']) {
-      const entry = seedEntries.find(
-        (e) => (e.slug ?? slugify(e.name)) === slug,
-      );
-      expect(entry?.body).toContain(
-        '[Criador de Personagem](/criador-de-personagem)',
-      );
-    }
+  const bodyOf = (slug: string) =>
+    seedEntries.find((e) => (e.slug ?? slugify(e.name)) === slug)?.body;
+
+  it('the Rule points to the page, and the seed still validates', () => {
+    expect(bodyOf('classes-e-poderes')).toContain(
+      '[Criador de Personagem](/criador-de-personagem)',
+    );
     expect(() => validateSeed(seedEntries)).not.toThrow();
+  });
+
+  it('the guide leaves the invitation to the page banner, so it shows once', () => {
+    const body = bodyOf('criar-um-personagem');
+    expect(body).toBeDefined();
+    expect(body).not.toContain('/criador-de-personagem');
+    expect(body).not.toContain('Prefere montar a ficha direto?');
   });
 });
