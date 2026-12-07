@@ -34,6 +34,7 @@ const FULL: Character = {
       ],
     },
   ],
+  spells: [],
   heroicSkills: [{ slug: 'feitico-poderoso', name: 'Feitiço Poderoso' }],
   bonds: [{ name: 'Safira', emotions: ['admiracao', 'lealdade'] }],
   adjustments: [{ stat: 'pv', value: 3, note: 'Fortaleza' }],

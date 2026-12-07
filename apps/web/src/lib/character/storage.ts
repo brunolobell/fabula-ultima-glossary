@@ -185,6 +185,7 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
     raises,
     classes: list(raw.classes, classPick),
     heroicSkills: list(raw.heroicSkills, ref),
+    spells: [],
     bonds: list(raw.bonds, (b) => {
       if (!isObj(b)) return fail();
       return {

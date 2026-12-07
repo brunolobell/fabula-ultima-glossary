@@ -1,4 +1,4 @@
-import type { DamageType } from '../../api/types';
+import type { DamageType, Species } from '../../api/types';
 
 export type AttributeKey = 'des' | 'vig' | 'ast' | 'von';
 export type Die = 6 | 8 | 10 | 12;
@@ -25,6 +25,26 @@ export interface SkillPick extends EntryRef {
 export interface ClassPick extends EntryRef {
   skills: SkillPick[];
   benefit: 'hp' | 'mp' | null;
+}
+
+/** A Spell the player writes in, copied from a creature (Imitação Mágica). */
+export interface TypedSpell {
+  mpCost: string;
+  target: string;
+  duration: string;
+  offensive: boolean;
+  species: Species | null;
+}
+
+/**
+ * `source` is the slug of the Skill or Heroic Skill that grants the Spell.
+ * `slug` is null exactly when the Spell is `typed`.
+ */
+export interface SpellPick {
+  source: string;
+  slug: string | null;
+  name: string;
+  typed: TypedSpell | null;
 }
 
 export interface Bond {
@@ -57,6 +77,7 @@ export interface Character {
   raises: { 20: AttributeKey | null; 40: AttributeKey | null };
   classes: ClassPick[];
   heroicSkills: EntryRef[];
+  spells: SpellPick[];
   bonds: Bond[];
   adjustments: Adjustment[];
   exp: number;
@@ -91,6 +112,7 @@ export function newCharacter(id: string, now: string): Character {
     raises: { 20: null, 40: null },
     classes: [],
     heroicSkills: [],
+    spells: [],
     bonds: [],
     adjustments: [],
     exp: 0,
