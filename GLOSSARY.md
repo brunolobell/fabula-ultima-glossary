@@ -296,6 +296,14 @@ _Avoid_: Weakness, resistance (alone; Resistant is one Affinity)
 The Action in which a character tries to learn about someone or something with an open Check, the result deciding how much it learns; a Creature's stat block may list what a successful Study reveals. Shown to Readers as "Estudo".
 _Avoid_: Scan, identify, lore check
 
+**Character Builder**:
+The page where a Reader builds a Player's character of any level from 1 to 50: Classes and their levels, Skills, Spells, Character Features, Attributes, Traits and Equipment, with the numbers that follow from them always in view. What is built can be kept in the Reader's own browser, exported as a file and imported again, copied as text, or exported for a virtual tabletop; nothing is stored on the server. Shown to Readers as "Criador de Personagem".
+_Avoid_: Wizard, generator, character sheet (the sheet is what the builder produces), Forge (reserved for weapons and armor)
+
+**Character Feature**:
+One option a Player's character takes from a Class sub-system that is not a Skill or a Spell (a Dance, a Verse, a Symbol, an Arcanum, a Therioform, a Magiseed, a vehicle module…), or its Peculiarity. A Skill usually decides how many of one kind the character has. Shown to Readers as "característica".
+_Avoid_: Skill, perk, Trait (a Trait is Identity, Theme or Origin), Quirk (the English name of a Peculiarity)
+
 **Quick Assembly**:
 The method in the Bestiary Vol. I for building a Creature fast: pick a Role, a level and a Rank, copy that Role's profile, then add Role Skills, Boss Skills, Negative Skills and a Species's options. It is what the Creature builder follows. Shown to Readers as "Montagem Rápida" (unofficial translation).
 _Avoid_: Standard creation (the Core Rulebook's own method is not offered by the app's builder)

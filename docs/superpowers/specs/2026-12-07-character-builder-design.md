@@ -1,0 +1,48 @@
+# Character Builder ("Criador de Personagem") — design
+
+Status: approved by the user in conversation, 2026-12-07. Terms: `GLOSSARY.md` (Character Builder, Character Feature). Decision record: `docs/adr/0006-character-features-as-entries.md`.
+
+## Intent
+
+A Reader builds a Player's character of any level, keeps it in the browser, and copies or exports it. Picking a Class applies what the Class gives, and the page says how many Skills, Heroic Skills, Spells and Features are still to choose.
+
+## Rules the builder enforces (Livro Básico p. 154-157, 227-229)
+
+- Level 1 to 50, default 5. Each character level is one Skill Level in one Class; the Class's level is the sum of its Skill Levels.
+- A Class has at most 10 levels; at 10 it is mastered and gives one Heroic Skill. At most 3 Classes not yet mastered.
+- A level, Class or Heroic Skill that would break a rule cannot be added (the button is disabled). A level lowered below what is assigned shows a warning and disables every add; nothing is deleted.
+- A Class gives its free benefits once it has at least one level: +5 PV (`hp`), +5 PM (`mp`), +2 PI (`ip`); five Classes give "+5 PV or +5 PM, your choice" (`hpOrMp`), chosen per character. Martial equipment, Rituals and Projects are listed.
+- Heroic Skills: one per mastered Class, chosen only after a Class reaches level 10. Requirements are checked (Classes mastered, `alsoRequires` held); `note` is shown, not checked. Not repeatable means once.
+- Attributes start at d8/d8/d8/d8; the base set may be any of d8/d8/d8/d8, d10/d8/d8/d6, d10/d10/d6/d6 (another combination warns). At levels 20 and 40 the player picks one Attribute to rise one die step, up to d12.
+- PV = level + 5 × VIG + benefits; PM = level + 5 × VON + benefits; PI = 6 + benefits; Crise = PV ÷ 2 rounded down; Defesa = DES die; Def.M = AST die; Iniciativa = 0. Skill effects are not automated: the player adds manual adjustments ("+3 PV – Fortaleza").
+- Equipment budget: 500z, or 500 + 50 × level above level 5; basic items only up to level 5, rare items too above it; over budget only warns.
+
+## Layout
+
+- `/criador-de-personagem`: "Meus personagens" (new, open, duplicate, delete, import). `/criador-de-personagem/:id`: the editor.
+- Always visible (desktop: side panel; phone: a one-line strip with level, PV, PM, Defesa, Def.M, Iniciativa that opens): name, pronouns, level, Traits, Attributes, the numbers, Bonds (up to 6, folded by default).
+- Tabs: **Classes e Poderes · Feitiços · Características · Equipamento** (tab in `?aba=`).
+- Características starts empty; "Adicionar" opens a modal of kinds: those the character's Classes give plus Peculiaridade, Atividade de Acampamento and Habilidade diversa, with "mostrar todos".
+- Equipamento: "Equipado" (main hand, off hand, armor, accessory; two-handed and shield rules) and "Mochila". Only equipped items change the numbers.
+
+## Saving
+
+- localStorage, auto-saved on every change; a character stores each Entry by `slug` plus a copy of its name, so a slug the database no longer has shows as "Entrada não encontrada: <name>" and can be removed.
+- JSON export/import with a `format` and `version`. Markdown copy. Foundry projectfu PC export (slice 5).
+
+## Links
+
+Guide "Criar um personagem" (banner + the steps Classes, Atributos, Valores iniciais, and later Equipamento), Home (hero and Ferramentas row), the Ferramentas menu group, `/classes` ("Criar personagem" button), the Rule "Classes e Poderes".
+
+## Slices
+
+1. Core: page, level, Classes, Skills, Heroic Skills, Attributes, Traits, Bonds, numbers, saving, JSON, Markdown, links.
+2. Spells: `grants` on Skill `details`, Feitiços tab.
+3. Equipment tab.
+4. Features tab with free text, Peculiarity, kinds filtered by Class.
+5. Foundry export (check the projectfu PC JSON first).
+6. Feature data, one kind per slice: the `feature` Entry Type (ADR 0006).
+
+## Non-goals
+
+No server storage, accounts or write endpoints. No automation of Skill effects. No Forge weapons in the Equipment tab yet.
