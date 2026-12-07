@@ -8,7 +8,7 @@ import {
 } from '../../../lib/creatures';
 import type { AffinityCode, Character } from '../../../lib/character/model';
 import { effectiveAffinity } from '../../../lib/character/stats';
-import { AFFINITY_PHRASE } from '../../../lib/conditions';
+import { AFFINITY_PHRASE, GUARD } from '../../../lib/conditions';
 import { Hint } from '../Hint';
 import type { Edit } from '../shared';
 
@@ -23,7 +23,8 @@ const CODE_NAME: Record<AffinityCode, string> = {
 /**
  * Card 3: one icon per damage type, badged with the Affinity in effect. A
  * transparent native select covers each icon and sets the stored Affinity to
- * –, RS, IM, AB or VU; Guarda only changes what is shown.
+ * –, RS, IM, AB or VU; Guarda only changes what is shown. A cell it changes is
+ * dashed and its badge carries a shield, reading – for a cancelled VU.
  */
 export function AffinitiesCard({
   character,
@@ -56,25 +57,32 @@ export function AffinitiesCard({
           const code = character.affinities[type];
           const shown = effectiveAffinity(code, character.guard);
           const effect = shown ? CODE_NAME[shown] : 'sem afinidade';
-          const guarded = shown !== code ? ' (Guarda)' : '';
+          const guarded = shown !== code;
+          const note = guarded ? ` (${GUARD.label})` : '';
           return (
             <Hint
               key={type}
-              label={capitalize(name)}
+              label={`${capitalize(name)}${note}`}
               phrase={AFFINITY_PHRASE[shown ?? 'none']}
             >
               {(describedBy) => (
-                <div className="affinity-cell" data-set={shown !== undefined}>
+                <div
+                  className="affinity-cell"
+                  data-set={shown !== undefined}
+                  data-guarded={guarded || undefined}
+                >
                   <Icon aria-hidden="true" size={28} />
-                  {shown && (
+                  {(shown || guarded) && (
                     <span data-badge aria-hidden="true">
-                      {shown}
+                      {guarded && <GUARD.icon aria-hidden="true" size={12} />}
+                      {shown ?? '–'}
                     </span>
                   )}
+                  {/* appearance-none: Safari keeps a native menu short. */}
                   <select
-                    aria-label={`${name}: ${effect}${guarded}`}
+                    aria-label={`${name}: ${effect}${note}`}
                     aria-describedby={describedBy}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
                     value={code ?? ''}
                     onChange={(event) => set(type, event.target.value)}
                   >

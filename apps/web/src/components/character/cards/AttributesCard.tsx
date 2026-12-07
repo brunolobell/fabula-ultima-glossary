@@ -10,6 +10,8 @@ import {
   diceFitLevel,
   type Stats,
 } from '../../../lib/character/stats';
+import { DIE_STEP_PHRASE } from '../../../lib/conditions';
+import { Hint } from '../Hint';
 import { LABEL, toggled, type Edit } from '../shared';
 import { StateRow } from './StateRow';
 
@@ -73,20 +75,32 @@ function AttributeColumn({
         )}
       </span>
       <div className="col-span-2 row-start-3 flex flex-wrap gap-1">
-        {STEPS.map(({ field, verb, glyph }) => (
-          <button
-            key={field}
-            type="button"
-            className="state-toggle step-toggle"
-            aria-label={`${verb} o dado de ${name}`}
-            aria-pressed={character[field].includes(attr)}
-            onClick={() =>
-              update((c) => ({ ...c, [field]: toggled(c[field], attr) }))
-            }
-          >
-            <span aria-hidden="true">{glyph}</span>
-          </button>
-        ))}
+        {STEPS.map(({ field, verb, glyph }) => {
+          const label = `${verb} o dado de ${name}`;
+          return (
+            <Hint
+              key={field}
+              label={label}
+              phrase={DIE_STEP_PHRASE[field]}
+              className="step-slot"
+            >
+              {(describedBy) => (
+                <button
+                  type="button"
+                  className="state-toggle step-toggle"
+                  aria-label={label}
+                  aria-describedby={describedBy}
+                  aria-pressed={character[field].includes(attr)}
+                  onClick={() =>
+                    update((c) => ({ ...c, [field]: toggled(c[field], attr) }))
+                  }
+                >
+                  <span aria-hidden="true">{glyph}</span>
+                </button>
+              )}
+            </Hint>
+          );
+        })}
       </div>
     </li>
   );

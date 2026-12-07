@@ -380,6 +380,23 @@ describe('AttributesCard', () => {
     expect(last.decreased).toEqual([]);
   });
 
+  it.each([
+    ['Aumentar o dado de DES', 'Um passo acima, até d12.'],
+    ['Reduzir o dado de DES', 'Um passo abaixo, até d6.'],
+  ])('has a tooltip on "%s"', (name, phrase) => {
+    attrs(base());
+    const step = button(name);
+    expect(step).toHaveAccessibleName(name);
+    expect(step).toHaveAccessibleDescription(phrase);
+    const tip = tipOf(step);
+    expect(tip).toHaveAttribute('role', 'tooltip');
+    expect(tip).not.toBeVisible();
+    fireEvent.pointerEnter(step);
+    expect(tip).toBeVisible();
+    expect(tip).toHaveTextContent(name);
+    expect(tip).toHaveTextContent(phrase);
+  });
+
   it('lights Crise by itself at half PV, and it is not a button', () => {
     attrs(base());
     const off = card().getByRole('img', { name: 'Crise: inativa' });
@@ -567,6 +584,16 @@ describe('AffinitiesCard', () => {
   const select = (name: string) => screen.getByRole('combobox', { name });
   const badge = (control: HTMLElement) =>
     control.parentElement!.querySelector('[data-badge]');
+  const tip = (control: HTMLElement) =>
+    document.getElementById(control.getAttribute('aria-describedby')!)!;
+  /** Marked as changed by Guarda: on the cell, and a shield in the badge. */
+  const cue = (control: HTMLElement) => ({
+    cell: control.parentElement!.hasAttribute('data-guarded'),
+    shield: badge(control)?.querySelector('svg[aria-hidden="true"]') != null,
+    tooltip: /Guarda/.test(tip(control).textContent!),
+  });
+  const marked = { cell: true, shield: true, tooltip: true };
+  const unmarked = { cell: false, shield: false, tooltip: false };
 
   it('is nine icons, each under a menu that explains the codes', () => {
     aff(base());
@@ -640,7 +667,7 @@ describe('AffinitiesCard', () => {
     expect(badge(bolt)).toHaveTextContent('RS');
     expect(bolt).toHaveValue('');
     const fire = select('fogo: sem afinidade (Guarda)');
-    expect(badge(fire)).toBeNull();
+    expect(badge(fire)).toHaveTextContent('–');
     expect(fire).toHaveValue('VU');
     // Not changed by Guarda.
     expect(badge(select('gelo: Imune'))).toHaveTextContent('IM');
@@ -652,6 +679,38 @@ describe('AffinitiesCard', () => {
       air: 'RS',
       bolt: 'AB',
     });
+  });
+
+  it('marks on screen a Resistance that comes from Guarda', () => {
+    aff(base({ guard: true }));
+    const bolt = select('raio: Resistente (Guarda)');
+    expect(cue(bolt)).toEqual(marked);
+    expect(badge(bolt)).toHaveTextContent('RS');
+  });
+
+  it('marks on screen a Vulnerability that Guarda cancels', () => {
+    aff(base({ guard: true, affinities: { fire: 'VU' } }));
+    const fire = select('fogo: sem afinidade (Guarda)');
+    expect(cue(fire)).toEqual(marked);
+    expect(badge(fire)).toHaveTextContent('–');
+  });
+
+  it.each([
+    ['RS', 'Resistente'],
+    ['IM', 'Imune'],
+    ['AB', 'Absorve'],
+  ] as const)('marks nothing where Guarda leaves a stored %s', (code, effect) => {
+    aff(base({ guard: true, affinities: { fire: code } }));
+    const fire = select(`fogo: ${effect}`);
+    expect(cue(fire)).toEqual(unmarked);
+    expect(badge(fire)).toHaveTextContent(code);
+  });
+
+  it('marks nothing while Guarda is off', () => {
+    aff(base({ affinities: { fire: 'VU', ice: 'RS' } }));
+    expect(cue(select('fogo: Vulnerável'))).toEqual(unmarked);
+    expect(cue(select('gelo: Resistente'))).toEqual(unmarked);
+    expect(cue(select('raio: sem afinidade'))).toEqual(unmarked);
   });
 
   it('keeps a clicked menu quiet when its window gets focus again', () => {

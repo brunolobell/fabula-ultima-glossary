@@ -33,10 +33,13 @@ function focusShows(element: Element): boolean {
 export function Hint({
   label,
   phrase,
+  className,
   children,
 }: {
   label: string;
   phrase: string;
+  /** For the wrapper, which takes the control's place in its row. */
+  className?: string;
   children: (describedBy: string) => ReactNode;
 }) {
   const id = useId();
@@ -81,7 +84,7 @@ export function Hint({
 
   return (
     <div
-      className="relative"
+      className={className ? `relative ${className}` : 'relative'}
       onPointerEnter={(event) => {
         if (event.pointerType !== 'touch') setHover(true);
       }}

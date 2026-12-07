@@ -79,6 +79,12 @@ export const GUARD = {
   icon: GiShield,
 };
 
+/** The two toggles under an Attribute die. */
+export const DIE_STEP_PHRASE = {
+  increased: 'Um passo acima, até d12.',
+  decreased: 'Um passo abaixo, até d6.',
+};
+
 export const AFFINITY_PHRASE: Record<AffinityCode | 'none', string> = {
   none: 'Dano normal.',
   RS: 'Perde metade dos PV desse tipo.',

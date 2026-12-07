@@ -125,7 +125,8 @@ function classPick(v: unknown): ClassPick {
 
 /**
  * Earlier versions stored the level 20 and 40 raises apart from the dice. Adds
- * the ones of the levels reached to the dice; the saved character has none.
+ * the ones of the levels reached to the dice; a raise stored for a level not
+ * reached is discarded. The saved character has none.
  */
 function foldRaises(
   raw: unknown,

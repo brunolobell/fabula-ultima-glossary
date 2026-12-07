@@ -483,15 +483,20 @@
     background: var(--tint-key);
   }
   /* The die steps under an Attribute: shorter with a mouse; on touch 44 px,
-     stacking where the column is too narrow for two. */
-  .state-toggle.step-toggle {
+     stacking where the column is too narrow for two. The slot is the tooltip
+     wrapper, so it is what shares the row. */
+  .step-slot {
     flex: 1 1 2rem;
-    width: auto;
+  }
+  .state-toggle.step-toggle {
+    width: 100%;
     height: 2rem;
   }
   @media (pointer: coarse) {
-    .state-toggle.step-toggle {
+    .step-slot {
       flex-basis: 44px;
+    }
+    .state-toggle.step-toggle {
       height: 44px;
     }
   }
@@ -548,15 +553,17 @@
     bottom: auto;
   }
 
-  /* Affinity of one damage type: the icon, the code in effect as a badge, and
-     a transparent select over both. */
+  /* Affinity of one damage type: the icon, the code in effect as a badge under
+     it, and a transparent select over both. The badge stays inside the cell,
+     so a tap on it opens the menu. */
   .affinity-cell {
     position: relative;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     width: 56px;
     height: 56px;
+    padding-top: 2px;
     border: 1px solid var(--line-control);
     border-radius: 4px;
     background: var(--bg);
@@ -573,17 +580,33 @@
     border: 2px solid var(--primary);
     color: var(--primary);
   }
+  /* Changed by Guarda: dashed, not by colour alone. */
+  .affinity-cell[data-guarded] {
+    border-width: 2px;
+    border-style: dashed;
+  }
   .affinity-cell [data-badge] {
     position: absolute;
-    right: -6px;
-    bottom: -6px;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2px;
     padding: 0 4px;
+    border: 1px solid transparent;
     border-radius: 2px;
+    white-space: nowrap;
     background: var(--primary);
     color: var(--on-primary);
     font-size: 0.9375rem;
     font-weight: 700;
     line-height: 1.3;
+  }
+  .affinity-cell[data-guarded] [data-badge] {
+    border: 1px dashed var(--primary);
+    background: var(--bg);
+    color: var(--primary);
   }
 
   /* Select, number and text fields in forms (§6.8). */
