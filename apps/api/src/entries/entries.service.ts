@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { FindOptionsSelect, In, Repository } from 'typeorm';
 import {
   creatureDetailsFromStats,
   creatureSummaryFromStats,
@@ -69,6 +69,11 @@ const CREATURE_SUMMARY_COLUMNS: (keyof CreatureStats)[] = [
   'affinities',
 ];
 
+/** The same columns as a `select` option: TypeORM 1.x no longer types the array form. */
+const CREATURE_SUMMARY_SELECT = Object.fromEntries(
+  CREATURE_SUMMARY_COLUMNS.map((column) => [column, true]),
+) as FindOptionsSelect<CreatureStats>;
+
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&');
 
 @Injectable()
@@ -123,7 +128,7 @@ export class EntriesService {
 
     const rows = await this.creatureStats.find({
       where: { entryId: In(ids) },
-      select: CREATURE_SUMMARY_COLUMNS,
+      select: CREATURE_SUMMARY_SELECT,
     });
     const byEntry = new Map(rows.map((row) => [row.entryId, row]));
     for (const entry of entries) {
