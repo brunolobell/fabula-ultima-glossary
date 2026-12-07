@@ -278,6 +278,25 @@ describe('AttributesCard', () => {
     expect(card().queryByText(/→/)).toBeNull();
   });
 
+  it('is one line: four Attribute columns, then the eight state icons', () => {
+    attrs(base());
+    const list = die('DES').closest('ul')!;
+    const state = card().getByRole('group', { name: 'Estado' });
+    // The row from xl; the four columns side by side from 360 px.
+    expect(list.parentElement).toHaveClass('xl:flex');
+    expect(list.parentElement).toContainElement(state);
+    expect(list).toHaveClass('min-[360px]:grid-cols-4', 'sm:flex');
+    // Label, then the die, then the two toggles.
+    expect([...row('DES').children].map((c) => c.tagName)).toEqual([
+      'LABEL',
+      'SELECT',
+      'SPAN',
+      'DIV',
+    ]);
+    expect(button('Reduzir o dado de DES')).toHaveClass('step-toggle');
+    expect(state).toHaveClass('grid-cols-4', 'sm:grid-cols-8');
+  });
+
   it('stores the base die, and Defesa follows', () => {
     let last = base();
     attrs(last, (c) => (last = c));

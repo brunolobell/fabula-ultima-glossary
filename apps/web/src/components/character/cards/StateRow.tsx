@@ -46,7 +46,7 @@ export function StateRow({
       <div
         role="group"
         aria-label="Estado"
-        className="grid w-fit grid-cols-4 gap-2"
+        className="grid w-fit grid-cols-4 gap-1 sm:grid-cols-8"
       >
         <Hint label={CRISIS.label} phrase={CRISIS.phrase}>
           {(describedBy) => (

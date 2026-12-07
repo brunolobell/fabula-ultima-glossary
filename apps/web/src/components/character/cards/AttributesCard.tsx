@@ -20,8 +20,13 @@ const STEPS = [
   { field: 'decreased', verb: 'Reduzir', glyph: '▼' },
 ] as const;
 
-/** The base die, the current one when it differs, and the two step toggles. */
-function AttributeRow({
+/**
+ * One Attribute as a column: the label, the base die with the current one when
+ * it differs, and the two step toggles. The current die has its own place, so
+ * nothing moves when it appears: beside the die, or beside the label on a
+ * phone, where the four columns leave no room there.
+ */
+function AttributeColumn({
   attr,
   current,
   character,
@@ -36,14 +41,14 @@ function AttributeRow({
   const name = ATTRIBUTE_LABEL[attr];
   const base = character.attributes[attr];
   return (
-    <li className="flex flex-wrap items-center gap-1">
-      <label htmlFor={id} className={`${LABEL} w-9`}>
+    <li className="grid min-w-0 grid-cols-[auto_1fr] content-start items-center gap-1 sm:w-28 sm:grid-cols-[4rem_2.75rem]">
+      <label htmlFor={id} className={`${LABEL} col-start-1 row-start-1 leading-6`}>
         {name}
       </label>
       <select
         id={id}
         aria-label={`${name}: dado básico`}
-        className="field"
+        className="field col-span-2 row-start-2 w-full min-w-0 px-2 sm:col-span-1"
         value={base}
         onChange={(event) => {
           const die = Number(event.target.value) as Die;
@@ -59,8 +64,7 @@ function AttributeRow({
           </option>
         ))}
       </select>
-      {/* Always there, so the toggles do not move under the pointer. */}
-      <span className="w-14 whitespace-nowrap text-center font-bold tabular-nums">
+      <span className="col-start-2 row-start-1 whitespace-nowrap text-meta font-bold tabular-nums leading-6 sm:row-start-2">
         {current !== base && (
           <>
             <span aria-hidden="true">{`→ d${current}`}</span>
@@ -68,20 +72,22 @@ function AttributeRow({
           </>
         )}
       </span>
-      {STEPS.map(({ field, verb, glyph }) => (
-        <button
-          key={field}
-          type="button"
-          className="state-toggle"
-          aria-label={`${verb} o dado de ${name}`}
-          aria-pressed={character[field].includes(attr)}
-          onClick={() =>
-            update((c) => ({ ...c, [field]: toggled(c[field], attr) }))
-          }
-        >
-          <span aria-hidden="true">{glyph}</span>
-        </button>
-      ))}
+      <div className="col-span-2 row-start-3 flex flex-wrap gap-1">
+        {STEPS.map(({ field, verb, glyph }) => (
+          <button
+            key={field}
+            type="button"
+            className="state-toggle step-toggle"
+            aria-label={`${verb} o dado de ${name}`}
+            aria-pressed={character[field].includes(attr)}
+            onClick={() =>
+              update((c) => ({ ...c, [field]: toggled(c[field], attr) }))
+            }
+          >
+            <span aria-hidden="true">{glyph}</span>
+          </button>
+        ))}
+      </div>
     </li>
   );
 }
@@ -105,13 +111,12 @@ export function AttributesCard({
       <h2 id="card-atributos" className="h-minor mt-0">
         Atributos
       </h2>
-      {/* The dice and the state icons, side by side while they fit. The
-          basis of the second is fixed, so a long explanation under the
-          icons cannot push them to another line. */}
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-        <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+      {/* One line from xl; below it the state icons go under the dice. */}
+      <div className="xl:flex xl:gap-3">
+        {/* Four across from 360 px; two by two on a narrower screen. */}
+        <ul className="grid max-w-[19.5rem] grid-cols-2 gap-2 min-[360px]:grid-cols-4 sm:flex sm:max-w-none sm:gap-3">
           {KEYS.map((k) => (
-            <AttributeRow
+            <AttributeColumn
               key={k}
               attr={k}
               current={dice[k]}
@@ -120,7 +125,8 @@ export function AttributesCard({
             />
           ))}
         </ul>
-        <div className="min-w-0 flex-[1_1_12.5rem]">
+        {/* From xl the top padding lines the icons up with the dice. */}
+        <div className="mt-3 min-w-0 border-t border-line pt-3 xl:mt-0 xl:flex-1 xl:border-l xl:border-t-0 xl:pl-3 xl:pt-7">
           <StateRow character={character} update={update} stats={stats} />
         </div>
       </div>

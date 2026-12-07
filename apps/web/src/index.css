@@ -482,6 +482,19 @@
   .state-toggle:hover {
     background: var(--tint-key);
   }
+  /* The die steps under an Attribute: shorter with a mouse; on touch 44 px,
+     stacking where the column is too narrow for two. */
+  .state-toggle.step-toggle {
+    flex: 1 1 2rem;
+    width: auto;
+    height: 2rem;
+  }
+  @media (pointer: coarse) {
+    .state-toggle.step-toggle {
+      flex-basis: 44px;
+      height: 44px;
+    }
+  }
   .state-toggle[aria-pressed='true'] {
     border-color: var(--primary);
     box-shadow: inset 0 0 0 2px var(--primary);
