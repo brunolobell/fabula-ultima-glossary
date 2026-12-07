@@ -1,0 +1,232 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it } from 'vitest';
+import type { ClassDetails } from '../../../api/types';
+import { newCharacter, type Character } from '../../../lib/character/model';
+import { computeStats, type ClassLookup } from '../../../lib/character/stats';
+import type { Edit } from '../shared';
+import { AffinitiesCard } from './AffinitiesCard';
+import { AttributesCard } from './AttributesCard';
+import { IdentityCard } from './IdentityCard';
+
+const base = (patch: Partial<Character> = {}): Character => ({
+  ...newCharacter('a', '2026-01-01T00:00:00.000Z'),
+  ...patch,
+});
+
+const none: ClassLookup = () => undefined;
+
+/** Keeps the character in state so a card re-renders after an edit. */
+function Harness({
+  initial,
+  classDetails = none,
+  onChange,
+  children,
+}: {
+  initial: Character;
+  classDetails?: ClassLookup;
+  onChange?: (c: Character) => void;
+  children: (p: {
+    character: Character;
+    update: Edit;
+    stats: ReturnType<typeof computeStats>;
+    classDetails: ClassLookup;
+  }) => React.ReactNode;
+}) {
+  const [character, set] = useState(initial);
+  const update: Edit = (fn) =>
+    set((c) => {
+      const next = fn(c);
+      onChange?.(next);
+      return next;
+    });
+  const stats = computeStats(character, classDetails);
+  return <>{children({ character, update, stats, classDetails })}</>;
+}
+
+const identity = (
+  initial: Character,
+  extra: { classDetails?: ClassLookup; onChange?: (c: Character) => void } = {},
+) =>
+  render(
+    <Harness initial={initial} {...extra}>
+      {(p) => <IdentityCard {...p} />}
+    </Harness>,
+  );
+
+describe('IdentityCard', () => {
+  it('shows current / maximum and the derived numbers', () => {
+    // level 5, VIG d8: PV 45; VON d8: PM 45; PI 6
+    identity(base());
+    const pv = screen.getByRole('group', { name: 'PV' });
+    expect(pv).toHaveTextContent('PV');
+    expect(within(pv).getByLabelText('PV atual')).toHaveValue(45);
+    expect(pv).toHaveTextContent('/ 45');
+    expect(pv).toHaveAttribute('data-tone', 'hp');
+    expect(screen.getByRole('group', { name: 'PM' })).toHaveAttribute(
+      'data-tone',
+      'mp',
+    );
+    expect(screen.getByLabelText('PI atual')).toHaveValue(6);
+    expect(screen.getByText('Defesa').nextSibling).toHaveTextContent('8');
+    expect(screen.getByText('Def.M').nextSibling).toHaveTextContent('8');
+    expect(screen.getByLabelText('Pontos de Fabula')).toHaveValue(3);
+    expect(screen.getByLabelText('Zênites')).toHaveValue(0);
+    expect(screen.getByLabelText('EXP')).toHaveValue(0);
+  });
+
+  it('stores the current PV and shows the Crise icon at or below the Crisis value', () => {
+    let last = base();
+    identity(base(), { onChange: (c) => (last = c) });
+    expect(screen.queryByRole('img', { name: 'Em Crise' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '20' },
+    });
+    expect(last.current.pv).toBe(20);
+    expect(screen.getByRole('img', { name: 'Em Crise' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '23' },
+    });
+    expect(last.current.pv).toBe(23);
+    expect(screen.queryByRole('img', { name: 'Em Crise' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '22' },
+    });
+    expect(screen.getByRole('img', { name: 'Em Crise' })).toBeInTheDocument();
+  });
+
+  it('keeps the last value for an empty or negative EXP and caps the current PV', () => {
+    let last = base({ exp: 7 });
+    identity(last, { onChange: (c) => (last = c) });
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '' } });
+    expect(last.exp).toBe(7);
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '-5' } });
+    expect(last.exp).toBe(7);
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '12' } });
+    expect(last.exp).toBe(12);
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '99' },
+    });
+    expect(last.current.pv).toBe(45);
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '-3' },
+    });
+    expect(last.current.pv).toBe(45);
+  });
+
+  it('edits the level within its bounds', () => {
+    let last = base();
+    identity(last, { onChange: (c) => (last = c) });
+    fireEvent.change(screen.getByLabelText('Nv'), { target: { value: '60' } });
+    expect(last.level).toBe(50);
+    fireEvent.change(screen.getByLabelText('Nv'), { target: { value: '' } });
+    expect(last.level).toBe(50);
+  });
+
+  it('asks the +5 PV ou PM choice of a Class that needs it', () => {
+    const details = { hpOrMp: true, traits: [] } as unknown as ClassDetails;
+    let last = base({
+      classes: [
+        {
+          slug: 'x',
+          name: 'Xamã',
+          skills: [{ slug: 's', name: 'S', level: 1 }],
+          benefit: null,
+        },
+      ],
+    });
+    identity(last, {
+      classDetails: () => details,
+      onChange: (c) => (last = c),
+    });
+    expect(screen.getByText('Escolha pendente.')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByLabelText('PM', { selector: 'input[type=radio]' }),
+    );
+    expect(last.classes[0].benefit).toBe('mp');
+    expect(screen.queryByText('Escolha pendente.')).toBeNull();
+  });
+});
+
+describe('AttributesCard', () => {
+  const attrs = (initial: Character) =>
+    render(
+      <Harness initial={initial}>{(p) => <AttributesCard {...p} />}</Harness>,
+    );
+
+  it('shows the four current dice and the raises', () => {
+    attrs(
+      base({
+        level: 20,
+        attributes: { des: 8, vig: 8, ast: 8, von: 8 },
+        raises: { 20: 'vig', 40: null },
+      }),
+    );
+    const items = screen.getAllByRole('listitem');
+    expect(items.map((i) => i.textContent)).toEqual([
+      'DES d8',
+      'AST d8',
+      'VIG d10',
+      'VON d8',
+    ]);
+  });
+
+  it('opens the base set under "Editar"', () => {
+    attrs(base());
+    const toggle = screen.getByRole('button', { name: 'Editar' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('applies a level 20 raise chosen in the editor', () => {
+    attrs(base({ level: 20 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Aumento do nível 20'), {
+      target: { value: 'vig' },
+    });
+    expect(screen.getByRole('list')).toHaveTextContent('VIG d10');
+  });
+});
+
+describe('AffinitiesCard', () => {
+  const aff = (initial: Character, onChange?: (c: Character) => void) =>
+    render(
+      <Harness initial={initial} onChange={onChange}>
+        {(p) => <AffinitiesCard {...p} />}
+      </Harness>,
+    );
+
+  it('has nine cells with an icon title and a select named after the damage', () => {
+    aff(base());
+    expect(screen.getAllByRole('combobox')).toHaveLength(9);
+    expect(screen.getByTitle('fogo')).toBeInTheDocument();
+    const select = screen.getByRole('combobox', { name: 'fogo' });
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['–', 'RS', 'IM', 'AB', 'VU']);
+  });
+
+  it('stores a chosen Affinity, names the cell, and removes the key on –', () => {
+    let last = base();
+    aff(last, (c) => (last = c));
+    fireEvent.change(screen.getByRole('combobox', { name: 'fogo' }), {
+      target: { value: 'RS' },
+    });
+    expect(last.affinities).toEqual({ fire: 'RS' });
+    expect(
+      screen.getByRole('group', { name: 'fogo: Resistente' }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: 'fogo' }), {
+      target: { value: '' },
+    });
+    expect(last.affinities).toEqual({});
+    expect(
+      screen.queryByRole('group', { name: 'fogo: Resistente' }),
+    ).toBeNull();
+  });
+});
