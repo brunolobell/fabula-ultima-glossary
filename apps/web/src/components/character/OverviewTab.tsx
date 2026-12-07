@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import type { EntrySummary } from '../../api/types';
 import { classLevel } from '../../lib/character/levels';
 import { MAX_BONDS, type Character } from '../../lib/character/model';
+import { spellGroups, supremeSpells } from '../../lib/character/spells';
 import { TextField } from '../assembler/Fields';
 import { AdjustmentsFields } from './AdjustmentsFields';
 import type { Edit } from './shared';
@@ -10,18 +12,27 @@ import { tabId, tabSearch, type TabId } from './tabs';
 export function OverviewTab({
   character,
   update,
+  bySlug,
 }: {
   character: Character;
   update: Edit;
+  bySlug: ReadonlyMap<string, EntrySummary>;
 }) {
   const text = (field: 'identity' | 'theme' | 'origin') => (value: string) =>
     update((c) => ({ ...c, [field]: value }));
   const classes =
     character.classes.map((c) => `${c.name} ${classLevel(c)}`).join(' · ') ||
     'nenhuma';
+  const lookup = (slug: string) => bySlug.get(slug);
+  // Picks whose Skill is gone are not counted.
+  const spells = spellGroups(character, lookup).reduce(
+    (sum, g) => sum + g.picks.length,
+    supremeSpells(character, lookup).length,
+  );
   const summary: [string, TabId][] = [
     [`Classes: ${classes}`, 'classes'],
     [`Poderes Heroicos: ${character.heroicSkills.length}`, 'classes'],
+    [`Feitiços: ${spells}`, 'feiticos'],
     [`Laços: ${character.bonds.length} de ${MAX_BONDS}`, 'lacos'],
   ];
 

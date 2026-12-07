@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newCharacter, type Character } from './model';
+import { addTypedSpell, type SpellGroup } from './spells';
 import {
   FILE_FORMAT,
   FILE_VERSION,
@@ -220,6 +221,32 @@ describe('browser storage', () => {
     ).toEqual(['__proto__', 'constructor']);
     deleteCharacter('__proto__');
     expect(listCharacters().map((c) => c.id)).toEqual(['constructor']);
+  });
+});
+
+describe('typed Spells with empty fields', () => {
+  it('keeps one built by addTypedSpell through storage and the file', () => {
+    const group: SpellGroup = {
+      source: 'imitacao-magica',
+      label: 'Imitação Mágica',
+      grant: { lists: [], perLevel: 1, base: 2, known: true },
+      size: 3,
+      picks: [],
+      over: 0,
+      pickLists: {},
+    };
+    const ch = addTypedSpell(newCharacter('t', T0), group, 'Uivo', {
+      mpCost: '',
+      target: '',
+      duration: '',
+      offensive: false,
+      species: null,
+    });
+    expect(ch.spells).toHaveLength(1);
+    expect(saveCharacter(ch)).toBe(true);
+    expect(loadCharacter('t')?.spells).toEqual(ch.spells);
+    const result = parseFile(exportFile(ch), 'u', T1);
+    expect(result.ok && result.character.spells).toEqual(ch.spells);
   });
 });
 

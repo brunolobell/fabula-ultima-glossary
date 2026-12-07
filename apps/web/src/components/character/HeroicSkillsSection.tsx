@@ -10,6 +10,7 @@ import {
   type HeroicStatus,
 } from '../../lib/character/heroic';
 import type { Character } from '../../lib/character/model';
+import { knownSpellSlugs } from '../../lib/character/spells';
 import { entryPath } from '../../lib/entryTypes';
 import { requirementText } from '../../lib/requirements';
 import { MissingEntry } from './ClassCard';
@@ -38,6 +39,10 @@ export function HeroicSkillsSection({
 }) {
   const [filter, setFilter] = useState('');
   const budget = heroicBudget(character);
+  /** A requirement may name a Spell the character knows. */
+  const knownBy = (c: Character) =>
+    knownSpellSlugs(c, (slug) => bySlug.get(slug));
+  const known = knownBy(character);
   const taken = character.heroicSkills;
   const shown = useMemo(() => {
     const q = fold(filter.trim());
@@ -64,6 +69,7 @@ export function HeroicSkillsSection({
             const met = requirementsMet(
               character,
               entry.details as HeroicSkillDetails,
+              known,
             );
             return (
               <li
@@ -111,7 +117,7 @@ export function HeroicSkillsSection({
           <ul className="mt-3 divide-y divide-line">
             {shown.map((h) => {
               const details = h.details as HeroicSkillDetails;
-              const status = heroicStatus(character, h.slug, details);
+              const status = heroicStatus(character, h.slug, details, known);
               return (
                 <li
                   key={h.slug}
@@ -137,7 +143,8 @@ export function HeroicSkillsSection({
                     disabled={status !== 'available'}
                     onClick={() =>
                       update((c) =>
-                        heroicStatus(c, h.slug, details) === 'available'
+                        heroicStatus(c, h.slug, details, knownBy(c)) ===
+                        'available'
                           ? addHeroic(c, { slug: h.slug, name: h.name })
                           : c,
                       )

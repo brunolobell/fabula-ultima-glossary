@@ -134,7 +134,7 @@ describe('characterMarkdown', () => {
     const md = characterMarkdown(FULL, STATS, DICE, {
       groups: [
         group('Magia Elemental', [
-          typed('Raio', { mpCost: '10' }),
+          picked('Raio'),
           picked('Bola de Fogo'),
         ]),
         group('Magia Espiritual', []),
@@ -153,7 +153,7 @@ describe('characterMarkdown', () => {
         '## Poderes Heroicos',
         '- Feitiço Poderoso',
         '## Feitiços',
-        '- **Magia Elemental:** Raio (10 PM), Bola de Fogo',
+        '- **Magia Elemental:** Raio, Bola de Fogo',
         '- **Imitação Mágica:** Sopro Ácido (10 PM, ofensivo, fera)',
         '- **Feitiço supremo:** Vulcão',
         '## Laços',

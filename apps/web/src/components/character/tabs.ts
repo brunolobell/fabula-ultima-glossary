@@ -1,9 +1,10 @@
 import { useSearchParams } from 'react-router-dom';
 
-/** Feitiços, Características and Equipamento come in later slices. */
+/** Características and Equipamento come in later slices. */
 export const TABS = [
   { id: 'geral', label: 'Visão geral' },
   { id: 'classes', label: 'Classes e Poderes' },
+  { id: 'feiticos', label: 'Feitiços' },
   { id: 'lacos', label: 'Laços' },
 ] as const;
 export type TabId = (typeof TABS)[number]['id'];

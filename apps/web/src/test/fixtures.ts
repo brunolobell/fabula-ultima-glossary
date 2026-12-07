@@ -120,6 +120,90 @@ const danca: Entry = {
   details: { classSlug: 'dancarino', maxLevel: 10 },
 };
 
+/** The Skills, Spell and Heroic Skill the Character Builder's Feitiços tab needs. */
+const magiaElementalGranting: Entry = {
+  ...magiaElemental,
+  details: {
+    classSlug: 'elementalista',
+    maxLevel: 10,
+    grants: {
+      spells: { lists: ['elementalista'], perLevel: 1, known: true },
+    },
+  },
+};
+
+const refugioElemental: Entry = {
+  ...base,
+  id: '65',
+  slug: 'refugio-elemental',
+  name: 'Refúgio Elemental',
+  type: 'spell',
+  summary: 'Protege as criaturas de um tipo de dano.',
+  body: '',
+  page: 189,
+  details: {
+    classSlug: 'elementalista',
+    mpCost: '5 × A',
+    target: 'Até três criaturas',
+    duration: 'Cena',
+    offensive: false,
+  },
+};
+
+const quimerista: Entry = {
+  ...base,
+  id: '66',
+  slug: 'quimerista',
+  name: 'Quimerista',
+  type: 'class',
+  summary: 'Imita os feitiços das criaturas.',
+  body: '',
+  page: 218,
+  details: {
+    otherNames: ['Druida'],
+    quote: null,
+    freeBenefits: ['Aumenta seus PM máximos em 5.'],
+    traits: ['mp'],
+  },
+};
+
+const imitacaoMagica: Entry = {
+  ...base,
+  id: '67',
+  slug: 'imitacao-magica',
+  name: 'Imitação Mágica',
+  type: 'skill',
+  summary: 'Aprende os feitiços de feras, monstros e plantas.',
+  body: '',
+  page: 219,
+  details: {
+    classSlug: 'quimerista',
+    maxLevel: 10,
+    grants: { spells: { lists: [], perLevel: 1, base: 2, known: true } },
+  },
+};
+
+const vulcao: Entry = {
+  ...base,
+  id: '68',
+  slug: 'vulcao',
+  name: 'Vulcão',
+  type: 'heroic-skill',
+  summary: 'O feitiço supremo de Elementalista.',
+  body: '',
+  page: 241,
+  details: {
+    requirements: {
+      classes: ['elementalista'],
+      required: 1,
+      alsoRequires: [],
+      note: null,
+    },
+    repeatable: false,
+    grants: { supremeSpell: { classSlug: 'elementalista' } },
+  },
+};
+
 const raio: Entry = {
   ...base,
   id: '4',
@@ -625,8 +709,10 @@ const fold = (s: string) =>
  * `stale`: serve the Quick Assembly Rules as an older seed wrote them (no Negative
  * Skills), as a browser can when it holds a cached response from before a re-seed.
  * `groups`: also serve the Creature Group "Fantasmas" and its two members.
- * `builder`: also serve three more Elementalista Skills (max NP 1, 5 and 5) and
- * the "PV or PM" Class Dançarino with one Skill, for the Character Builder.
+ * `builder`: also serve three more Elementalista Skills (max NP 1, 5 and 5),
+ * the "PV or PM" Class Dançarino with one Skill, and what grants Spells (Magia
+ * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
+ * supreme Heroic Skill Vulcão), for the Character Builder.
  */
 export function mockApi({
   stale = false,
@@ -644,7 +730,18 @@ export function mockApi({
   const extra: Entry[] = [
     ...(peculiarities ? [grilhoes, voo] : []),
     ...(builder
-      ? [magiaRitualistica, cataclismo, conjuracaoAstuta, dancarino, danca]
+      ? [
+          magiaElementalGranting,
+          magiaRitualistica,
+          cataclismo,
+          conjuracaoAstuta,
+          dancarino,
+          danca,
+          refugioElemental,
+          quimerista,
+          imitacaoMagica,
+          vulcao,
+        ]
       : []),
     ...(vol1 ? [dragaoArboreo] : []),
     ...(groups ? [fantasmas, espectro, aparicao] : []),

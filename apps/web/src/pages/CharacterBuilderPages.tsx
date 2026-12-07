@@ -16,6 +16,7 @@ import { ClassesTab } from '../components/character/ClassesTab';
 import { ExportButtons } from '../components/character/ExportButtons';
 import { OverviewTab } from '../components/character/OverviewTab';
 import { PinnedStrip } from '../components/character/PinnedStrip';
+import { SpellsTab } from '../components/character/SpellsTab';
 import {
   panelId,
   tabId,
@@ -253,7 +254,7 @@ function CharacterEditor({ id }: { id: string }) {
       </p>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <EditorTitle character={character} />
-        <ExportButtons character={character} stats={stats} />
+        <ExportButtons character={character} stats={stats} bySlug={bySlug} />
       </div>
       {saveFailed && (
         <p role="alert" className="mt-4 text-primary">
@@ -291,10 +292,22 @@ function CharacterEditor({ id }: { id: string }) {
             <BuilderTabs current={tab} onSelect={selectTab} />
             <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
               {tab === 'geral' && (
-                <OverviewTab character={character} update={update} />
+                <OverviewTab
+                  character={character}
+                  update={update}
+                  bySlug={bySlug}
+                />
               )}
               {tab === 'classes' && (
                 <ClassesTab
+                  character={character}
+                  update={update}
+                  entries={index.entries}
+                  bySlug={bySlug}
+                />
+              )}
+              {tab === 'feiticos' && (
+                <SpellsTab
                   character={character}
                   update={update}
                   entries={index.entries}

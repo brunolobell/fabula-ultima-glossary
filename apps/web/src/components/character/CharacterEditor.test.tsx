@@ -298,6 +298,7 @@ describe('Character Builder editor: tabs', () => {
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
       'Visão geral',
       'Classes e Poderes',
+      'Feitiços',
       'Laços',
     ]);
   });
@@ -342,6 +343,7 @@ describe('Character Builder editor: tabs', () => {
   it.each([
     ['Classes: nenhuma', 'Classes e Poderes'],
     ['Poderes Heroicos: 0', 'Classes e Poderes'],
+    ['Feitiços: 0', 'Feitiços'],
     ['Laços: 0 de 6', 'Laços'],
   ])(
     'moves focus to the tab after the summary link "%s"',
@@ -492,7 +494,7 @@ describe('Character Builder editor: Heroic Skills', () => {
         name: 'Poderes Heroicos (0 de 1)',
       }),
     ).toBeInTheDocument();
-    // Feitiço Poderoso also requires the Spell Raio, which slice 1 never holds.
+    // Feitiço Poderoso also requires the Spell Raio, which is not picked.
     expect(
       screen.getByRole('button', { name: 'Adicionar Feitiço Poderoso' }),
     ).toBeDisabled();
