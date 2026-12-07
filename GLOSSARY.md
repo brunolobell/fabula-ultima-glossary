@@ -43,12 +43,16 @@ The state of a character who has taken the tenth level in a Class: the Class is 
 _Avoid_: Maxing out, completing a Class (a Skill reaching its maximum Skill Level is not Mastery)
 
 **Heroic Skill Requirement**:
-What a Heroic Skill demands before it can be taken: nothing, Mastery of one specific Class, of any one of several Classes, of a number of Classes out of a set, optionally also holding a specific Skill. Shown to Readers as "requisitos".
+What a Heroic Skill demands before it can be taken: nothing, Mastery of one specific Class, of any one of several Classes, of a number of Classes out of a set, optionally also holding a specific Skill or knowing a specific Spell. Shown to Readers as "requisitos".
 _Avoid_: Prerequisite, unlock
 
 **Skill Level**:
 How many times a Skill has been taken, which strengthens it. Shown to Readers as "nível de poder (NP)".
 _Avoid_: Rank, power level
+
+**Known Spell**:
+A Spell a character has learned, through a Skill that teaches Spells or through a Heroic Skill. It can satisfy a Heroic Skill Requirement. A Spell imbued into a weapon (Forjar Feitiço) or held in a magisfera is not known. Shown to Readers as "feitiço conhecido".
+_Avoid_: Learned spell list, spellbook
 
 **Equipment**:
 An Entry for a weapon, armor, shield, accessory, or artifact (including a Piloto's vehicle modules).
