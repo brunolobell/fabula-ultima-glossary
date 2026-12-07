@@ -40,6 +40,11 @@ function full(id: string, now = T0): Character {
     heroicSkills: [{ slug: 'x', name: 'X' }],
     bonds: [{ name: 'Rei', emotions: ['admiracao', 'odio'] }],
     adjustments: [{ stat: 'pv', value: 5, note: 'item' }],
+    exp: 12,
+    fabulaPoints: 5,
+    zenit: 340,
+    current: { pv: 30, pm: null, pi: 2 },
+    affinities: { fire: 'RS', physical: 'AB' },
   };
 }
 
@@ -50,6 +55,21 @@ afterEach(() => {
 });
 
 describe('browser storage', () => {
+  it('loads a stored slice 1 record with the defaults', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ old: { name: 'Antigo', level: 3, updatedAt: T0 } }),
+    );
+    expect(loadCharacter('old')).toMatchObject({
+      name: 'Antigo',
+      exp: 0,
+      fabulaPoints: 3,
+      zenit: 0,
+      current: { pv: null, pm: null, pi: null },
+      affinities: {},
+    });
+  });
+
   it('saves and loads a character', () => {
     const ch = full('a');
     expect(saveCharacter(ch)).toBe(true);
@@ -191,6 +211,60 @@ describe('JSON file', () => {
       ok: true,
       character: { ...newCharacter('n', T1), name: 'Só nome', level: 7 },
     });
+  });
+
+  it('loads a slice 1 file without the new fields with their defaults', () => {
+    const slice1: Partial<Character> = full('a');
+    for (const key of [
+      'exp',
+      'fabulaPoints',
+      'zenit',
+      'current',
+      'affinities',
+    ] as const) {
+      delete slice1[key];
+    }
+    const text = JSON.stringify({
+      format: FILE_FORMAT,
+      version: 1,
+      character: slice1,
+    });
+    const r = parseFile(text, 'n', T1);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.character).toMatchObject({
+        exp: 0,
+        fabulaPoints: 3,
+        zenit: 0,
+        current: { pv: null, pm: null, pi: null },
+        affinities: {},
+      });
+    }
+  });
+
+  it('rejects an Affinity code, a damage type, a negative EXP or a bad current value', () => {
+    const bad = (patch: object) =>
+      parseFile(
+        JSON.stringify({
+          format: FILE_FORMAT,
+          version: 1,
+          character: { ...full('a'), ...patch },
+        }),
+        'n',
+        T1,
+      );
+    const NOT_OURS = {
+      ok: false,
+      error: 'Este arquivo não é um personagem do Códice do Cristal.',
+    };
+    expect(bad({ affinities: { fire: 'XX' } })).toEqual(NOT_OURS);
+    expect(bad({ affinities: { sound: 'RS' } })).toEqual(NOT_OURS);
+    expect(bad({ affinities: [] })).toEqual(NOT_OURS);
+    expect(bad({ exp: -1 })).toEqual(NOT_OURS);
+    expect(bad({ fabulaPoints: -1 })).toEqual(NOT_OURS);
+    expect(bad({ zenit: 1.5 })).toEqual(NOT_OURS);
+    expect(bad({ current: { pv: -1, pm: null, pi: null } })).toEqual(NOT_OURS);
+    expect(bad({ current: { pv: 'x' } })).toEqual(NOT_OURS);
   });
 
   it('rejects invalid JSON', () => {

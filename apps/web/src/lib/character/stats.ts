@@ -1,6 +1,5 @@
 import type { ClassDetails } from '../../api/types';
 import type { AdjustableStat, AttributeKey, Character, Die } from './model';
-import { classLevel } from './levels';
 
 export const ATTRIBUTE_LABEL: Record<AttributeKey, string> = {
   des: 'DES',
@@ -71,18 +70,17 @@ export interface Benefit {
   pv: number;
   pm: number;
   pi: number;
-  /** Names of `hpOrMp` Classes with a level whose choice is still open. */
+  /** Names of `hpOrMp` Classes whose choice is still open. */
   pending: string[];
 }
 
-/** Free benefits of the Classes the character has at least one level in. */
+/** Free benefits of every Class the character has, whatever its level. */
 export function classBenefits(
   ch: Character,
   classDetails: ClassLookup,
 ): Benefit {
   const total: Benefit = { pv: 0, pm: 0, pi: 0, pending: [] };
   for (const pick of ch.classes) {
-    if (classLevel(pick) < 1) continue;
     const details = classDetails(pick.slug);
     if (!details) continue;
     if (details.hpOrMp) {
@@ -127,4 +125,20 @@ export function computeStats(ch: Character, classDetails: ClassLookup): Stats {
     defesaMagica: dice.ast + adjusted(ch, 'defesaMagica'),
     iniciativa: adjusted(ch, 'iniciativa'),
   };
+}
+
+/** The stored current value kept within 0 and the maximum; the maximum when none is stored. */
+export function currentValue(
+  ch: Character,
+  stat: 'pv' | 'pm' | 'pi',
+  stats: Stats,
+): number {
+  const stored = ch.current[stat];
+  const max = stats[stat];
+  return stored === null ? max : Math.min(max, Math.max(0, stored));
+}
+
+/** Current PV at or below the Crisis value. */
+export function inCrisis(ch: Character, stats: Stats): boolean {
+  return currentValue(ch, 'pv', stats) <= stats.crise;
 }

@@ -1,3 +1,5 @@
+import type { DamageType } from '../../api/types';
+
 export type AttributeKey = 'des' | 'vig' | 'ast' | 'von';
 export type Die = 6 | 8 | 10 | 12;
 export type Emotion =
@@ -39,6 +41,9 @@ export interface Adjustment {
   note: string;
 }
 
+/** Resistente, Imune, Absorve, Vulnerável. */
+export type AffinityCode = 'RS' | 'IM' | 'AB' | 'VU';
+
 export interface Character {
   id: string;
   name: string;
@@ -54,6 +59,13 @@ export interface Character {
   heroicSkills: EntryRef[];
   bonds: Bond[];
   adjustments: Adjustment[];
+  exp: number;
+  fabulaPoints: number;
+  zenit: number;
+  /** The current PV, PM and PI; `null` means full. */
+  current: { pv: number | null; pm: number | null; pi: number | null };
+  /** A damage type with no entry has no Affinity. */
+  affinities: Partial<Record<DamageType, AffinityCode>>;
   /** ISO timestamp. */
   updatedAt: string;
 }
@@ -79,6 +91,11 @@ export function newCharacter(id: string, now: string): Character {
     heroicSkills: [],
     bonds: [],
     adjustments: [],
+    exp: 0,
+    fabulaPoints: 3,
+    zenit: 0,
+    current: { pv: null, pm: null, pi: null },
+    affinities: {},
     updatedAt: now,
   };
 }

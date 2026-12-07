@@ -9,8 +9,11 @@ import {
   classBenefits,
   computeStats,
   currentDice,
+  currentValue,
+  inCrisis,
   isAllowedBaseSet,
 } from './stats';
+import { addClass, removeClass } from './levels';
 
 const T = '2026-01-01T00:00:00.000Z';
 
@@ -132,13 +135,32 @@ describe('classBenefits', () => {
     });
   });
 
-  it('gives nothing for a Class at level 0', () => {
-    const ch = char({ classes: [pick('guardiao', 'Guardião', 0)] });
+  it('gives the benefits of a Class at level 0, and drops them when it is removed', () => {
+    const ch = addClass(char(), { slug: 'guardiao', name: 'Guardião' });
     expect(classBenefits(ch, lookup)).toEqual({
+      pv: 5,
+      pm: 0,
+      pi: 0,
+      pending: [],
+    });
+    expect(classBenefits(removeClass(ch, 'guardiao'), lookup)).toEqual({
       pv: 0,
       pm: 0,
       pi: 0,
       pending: [],
+    });
+  });
+
+  it('applies the hpOrMp choice made on adding, and goes pending without one', () => {
+    const dancer = { slug: 'dancarino', name: 'Dançarino' };
+    const chosen = addClass(char(), dancer, 'mp');
+    expect(classBenefits(chosen, lookup)).toMatchObject({ pv: 0, pm: 5 });
+    const gone = removeClass(chosen, 'dancarino');
+    expect(classBenefits(gone, lookup)).toMatchObject({ pm: 0, pending: [] });
+    const again = addClass(gone, dancer);
+    expect(classBenefits(again, lookup)).toMatchObject({
+      pm: 0,
+      pending: ['Dançarino'],
     });
   });
 
@@ -159,9 +181,9 @@ describe('classBenefits', () => {
     expect(classBenefits(hp, lookup)).toMatchObject({ pv: 5, pm: 0 });
   });
 
-  it('does not list a level 0 hpOrMp Class as pending', () => {
+  it('lists a level 0 hpOrMp Class as pending', () => {
     const ch = char({ classes: [pick('dancarino', 'Dançarino', 0)] });
-    expect(classBenefits(ch, lookup).pending).toEqual([]);
+    expect(classBenefits(ch, lookup).pending).toEqual(['Dançarino']);
   });
 
   it('adds +2 PI per ip Class and sums across Classes', () => {
@@ -259,5 +281,35 @@ describe('computeStats', () => {
   it('ignores a raise stored for a level not yet reached', () => {
     const ch = char({ level: 19, raises: { 20: 'vig', 40: null } });
     expect(computeStats(ch, lookup).pv).toBe(19 + 40);
+  });
+});
+
+describe('current values', () => {
+  const stats = computeStats(
+    char({ attributes: { des: 8, vig: 8, ast: 8, von: 8 } }),
+    lookup,
+  );
+
+  it('is the maximum while nothing is stored', () => {
+    expect(stats.pv).toBe(45);
+    expect(currentValue(char(), 'pv', stats)).toBe(45);
+    expect(currentValue(char(), 'pm', stats)).toBe(stats.pm);
+    expect(currentValue(char(), 'pi', stats)).toBe(6);
+  });
+
+  it('keeps a stored value in range without changing what is stored', () => {
+    const ch = char({ current: { pv: 50, pm: -3, pi: 4 } });
+    expect(currentValue(ch, 'pv', stats)).toBe(45);
+    expect(currentValue(ch, 'pm', stats)).toBe(0);
+    expect(currentValue(ch, 'pi', stats)).toBe(4);
+    expect(ch.current).toEqual({ pv: 50, pm: -3, pi: 4 });
+  });
+
+  it('is in Crisis at half the maximum PV or less', () => {
+    expect(stats.crise).toBe(22);
+    const at = (pv: number) => char({ current: { pv, pm: null, pi: null } });
+    expect(inCrisis(at(22), stats)).toBe(true);
+    expect(inCrisis(at(23), stats)).toBe(false);
+    expect(inCrisis(char(), stats)).toBe(false);
   });
 });

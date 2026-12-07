@@ -1,9 +1,12 @@
+import type { DamageType } from '../../api/types';
+import { DAMAGE_ORDER } from '../creatures';
 import {
   MAX_LEVEL,
   MIN_LEVEL,
   displayName,
   newCharacter,
   type AdjustableStat,
+  type AffinityCode,
   type AttributeKey,
   type Character,
   type ClassPick,
@@ -27,6 +30,7 @@ const EMOTIONS: Emotion[] = [
   'afeto',
   'odio',
 ];
+const AFFINITY_CODES: AffinityCode[] = ['RS', 'IM', 'AB', 'VU'];
 const STATS: AdjustableStat[] = [
   'pv',
   'pm',
@@ -72,6 +76,17 @@ function list<T>(v: unknown, item: (x: unknown) => T): T[] {
 
 function required(v: unknown): string {
   return typeof v === 'string' ? v : fail();
+}
+
+/** A count: missing gives the fallback, present must be an integer of 0 or more. */
+function count(v: unknown, fallback: number): number {
+  return v === undefined ? fallback : int(v, 0, Number.MAX_SAFE_INTEGER);
+}
+
+function currentValueOf(v: unknown): number | null {
+  return v === undefined || v === null
+    ? null
+    : int(v, 0, Number.MAX_SAFE_INTEGER);
 }
 
 function ref(v: unknown): EntryRef {
@@ -124,6 +139,28 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
     }
   }
 
+  let current = base.current;
+  if (raw.current !== undefined) {
+    if (!isObj(raw.current)) return fail();
+    const c = raw.current;
+    current = {
+      pv: currentValueOf(c.pv),
+      pm: currentValueOf(c.pm),
+      pi: currentValueOf(c.pi),
+    };
+  }
+
+  const affinities: Character['affinities'] = {};
+  if (raw.affinities !== undefined) {
+    if (!isObj(raw.affinities)) return fail();
+    for (const [type, code] of Object.entries(raw.affinities)) {
+      affinities[oneOf(type, DAMAGE_ORDER as readonly DamageType[])] = oneOf(
+        code,
+        AFFINITY_CODES,
+      );
+    }
+  }
+
   return {
     id,
     name: str(raw.name, base.name),
@@ -156,6 +193,11 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
         note: str(a.note, ''),
       };
     }),
+    exp: count(raw.exp, base.exp),
+    fabulaPoints: count(raw.fabulaPoints, base.fabulaPoints),
+    zenit: count(raw.zenit, base.zenit),
+    current,
+    affinities,
     updatedAt: str(raw.updatedAt, now),
   };
 }

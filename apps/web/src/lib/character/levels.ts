@@ -59,13 +59,18 @@ function mapClass(
   };
 }
 
-export function addClass(ch: Character, cls: EntryRef): Character {
+/** `benefit` is the PV or PM choice of a Class with `hpOrMp`. */
+export function addClass(
+  ch: Character,
+  cls: EntryRef,
+  benefit: ClassPick['benefit'] = null,
+): Character {
   if (!canAddClass(ch, cls.slug)) return ch;
   return {
     ...ch,
     classes: [
       ...ch.classes,
-      { slug: cls.slug, name: cls.name, skills: [], benefit: null },
+      { slug: cls.slug, name: cls.name, skills: [], benefit },
     ],
   };
 }

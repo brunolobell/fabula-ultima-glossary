@@ -7,7 +7,8 @@ import type {
 } from './model';
 import { classLevel } from './levels';
 import { displayName } from './model';
-import { ATTRIBUTE_LABEL } from './stats';
+import { ATTRIBUTE_LABEL, currentValue } from './stats';
+import { DAMAGE_LABEL, DAMAGE_ORDER } from '../creatures';
 import type { Stats } from './stats';
 
 const ATTRIBUTE_ORDER: AttributeKey[] = ['des', 'vig', 'ast', 'von'];
@@ -67,14 +68,20 @@ export function characterMarkdown(
   ];
 
   const numbers = [
-    `PV ${stats.pv}`,
-    `PM ${stats.pm}`,
-    `PI ${stats.pi}`,
+    `PV ${currentValue(ch, 'pv', stats)}/${stats.pv}`,
+    `PM ${currentValue(ch, 'pm', stats)}/${stats.pm}`,
+    `PI ${currentValue(ch, 'pi', stats)}/${stats.pi}`,
     `Crise ${stats.crise}`,
     `Defesa ${stats.defesa}`,
     `Def.M ${stats.defesaMagica}`,
     `Iniciativa ${stats.iniciativa}`,
   ].join(' · ');
+
+  const resources = `EXP ${ch.exp} · Pontos de Fabula ${ch.fabulaPoints} · ${ch.zenit} z`;
+
+  const affinities = DAMAGE_ORDER.filter((t) => ch.affinities[t])
+    .map((t) => `${ch.affinities[t]} ${DAMAGE_LABEL[t]}`)
+    .join(' · ');
 
   const classes = ch.classes.map((c) => {
     const skills = c.skills
@@ -98,7 +105,8 @@ export function characterMarkdown(
 
   const blocks: string[][] = [head];
   if (traits) blocks.push([traits]);
-  blocks.push(table, [numbers]);
+  blocks.push(table, [numbers], [resources]);
+  if (affinities) blocks.push([`**Afinidades:** ${affinities}`]);
 
   const sections = [
     ...section('Classes', classes),

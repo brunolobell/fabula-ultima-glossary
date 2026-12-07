@@ -37,6 +37,11 @@ const FULL: Character = {
   heroicSkills: [{ slug: 'feitico-poderoso', name: 'Feitiço Poderoso' }],
   bonds: [{ name: 'Safira', emotions: ['admiracao', 'lealdade'] }],
   adjustments: [{ stat: 'pv', value: 3, note: 'Fortaleza' }],
+  exp: 12,
+  fabulaPoints: 3,
+  zenit: 150,
+  current: { pv: 32, pm: null, pi: null },
+  affinities: { ice: 'VU', fire: 'RS' },
 };
 
 describe('characterMarkdown', () => {
@@ -52,7 +57,11 @@ describe('characterMarkdown', () => {
         '| --- | --- | --- | --- |',
         '| d8 | d10 | d8 | d6 |',
         '',
-        'PV 50 · PM 45 · PI 6 · Crise 25 · Defesa 8 · Def.M 8 · Iniciativa 0',
+        'PV 32/50 · PM 45/45 · PI 6/6 · Crise 25 · Defesa 8 · Def.M 8 · Iniciativa 0',
+        '',
+        'EXP 12 · Pontos de Fabula 3 · 150 z',
+        '',
+        '**Afinidades:** RS fogo · VU gelo',
         '',
         '## Classes',
         '- **Guardião** (nível 3): Fortaleza (NP 2), Duplo Escudeiro',
@@ -77,8 +86,20 @@ describe('characterMarkdown', () => {
         '| --- | --- | --- | --- |',
         '| d8 | d10 | d8 | d6 |',
         '',
-        'PV 50 · PM 45 · PI 6 · Crise 25 · Defesa 8 · Def.M 8 · Iniciativa 0',
+        'PV 50/50 · PM 45/45 · PI 6/6 · Crise 25 · Defesa 8 · Def.M 8 · Iniciativa 0',
+        '',
+        'EXP 0 · Pontos de Fabula 3 · 0 z',
       ].join('\n'),
+    );
+  });
+
+  it('clamps a stored current value to the maximum', () => {
+    const ch = {
+      ...newCharacter('c5', 'x'),
+      current: { pv: 99, pm: 0, pi: null },
+    };
+    expect(characterMarkdown(ch, STATS, DICE)).toContain(
+      'PV 50/50 · PM 0/45 · PI 6/6',
     );
   });
 

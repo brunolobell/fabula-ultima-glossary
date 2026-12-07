@@ -147,6 +147,15 @@ describe('updates', () => {
     ]);
   });
 
+  it('addClass stores the PV or PM choice', () => {
+    const next = addClass(
+      newCharacter('x', T),
+      { slug: 'dancarino', name: 'Dançarino' },
+      'hp',
+    );
+    expect(next.classes[0].benefit).toBe('hp');
+  });
+
   it('raiseSkill adds the pick at level 1, then raises it', () => {
     const ch = addClass(newCharacter('x', T), {
       slug: 'guardiao',
