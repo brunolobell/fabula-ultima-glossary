@@ -42,12 +42,12 @@
   /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
   --dmg-physical: #5a6b7a;
   --dmg-air: #1f7a8c;
-  --dmg-bolt: #3f4fd0;
+  --dmg-bolt: #9c8800;
   --dmg-dark: #8a3a86;
   --dmg-earth: #8a5a2b;
   --dmg-fire: #c0391b;
   --dmg-ice: #2f6fb0;
-  --dmg-light: #8a7000;
+  --dmg-light: #b5790a;
   --dmg-poison: #3f7d2a;
   /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
   --st-abalado: #7a4fa0;
@@ -102,12 +102,12 @@
   /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
   --dmg-physical: #a9b9c8;
   --dmg-air: #5fc6d8;
-  --dmg-bolt: #919cf5;
+  --dmg-bolt: #f5d547;
   --dmg-dark: #d68ad0;
   --dmg-earth: #d1a06b;
   --dmg-fire: #f2845c;
   --dmg-ice: #8cc0f0;
-  --dmg-light: #f5e17a;
+  --dmg-light: #f4f4ee;
   --dmg-poison: #8fd070;
   /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
   --st-abalado: #c39be8;
