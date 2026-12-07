@@ -19,17 +19,33 @@ const GROUPS: { title: string; text: string; slugs: string[] }[] = [
     ],
   },
   {
+    title: 'Testes',
+    text: 'Como rolar os dados, medir a dificuldade e aproveitar o resultado.',
+    slugs: [
+      'testes',
+      'nivel-de-dificuldade',
+      'oportunidades',
+      'evocando-tracos-e-lacos',
+      'testes-opostos',
+      'testes-em-grupo',
+      'testes-frequentes',
+    ],
+  },
+  {
     title: 'Recursos e combate',
-    text: 'Pontos para gastar, o que acontece quando eles acabam e como lançar feitiços.',
+    text: 'Pontos para gastar, o que acontece quando eles acabam e como usar magia.',
     slugs: [
       'pontos-de-fabula',
       'pontos-de-ultima',
       'pontos-de-vida',
       'pontos-de-mana',
+      'pontos-de-inventario',
       'crise',
       'zero-ponto-de-vida',
       'condicoes',
       'como-lancar-um-feitico',
+      'rituais',
+      'magia-e-rituais-atlas',
     ],
   },
   {
@@ -52,14 +68,26 @@ const GROUPS: { title: string; text: string; slugs: string[] }[] = [
     slugs: ['antes-de-comecar-sessao-zero', 'os-oito-pilares', 'projetos', 'relogios'],
   },
   {
-    title: 'Criar equipamento e viajar',
-    text: 'Armas, armaduras e escudos raros, serviços e transportes.',
+    title: 'Descanso e viagem',
+    text: 'Recuperar forças, cruzar o mapa e pagar por serviços e transportes.',
+    slugs: [
+      'descanso',
+      'atividades-de-acampamento',
+      'jornadas-e-viagens',
+      'servicos-e-transporte',
+      'servicos-e-transporte-viagem-espacial',
+    ],
+  },
+  {
+    title: 'Criar equipamento',
+    text: 'Armas personalizadas, itens raros, artefatos e qualidades extras.',
     slugs: [
       'armas-personalizadas',
       'criar-armas-raras',
       'criar-armaduras-e-escudos-raros',
-      'servicos-e-transporte',
-      'servicos-e-transporte-viagem-espacial',
+      'criar-acessorios-raros',
+      'artefatos',
+      'qualidades-de-recompensa',
     ],
   },
   {
@@ -74,6 +102,17 @@ const GROUPS: { title: string; text: string; slugs: string[] }[] = [
       'montagem-rapida-sentinela',
       'montagem-rapida-apoio',
       'feiticos-de-npc',
+    ],
+  },
+  {
+    title: 'Variantes de combate',
+    text: 'Regras opcionais e variantes para deixar os conflitos diferentes.',
+    slugs: [
+      'batalhas-em-escala-veicular',
+      'afinidades-por-categoria',
+      'pressao-e-desestabilizacao',
+      'trespassar-variante',
+      'acromorfose-maior-variante',
     ],
   },
 ];
