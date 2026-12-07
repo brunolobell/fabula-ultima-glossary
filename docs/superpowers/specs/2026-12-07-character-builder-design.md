@@ -43,6 +43,24 @@ Guide "Criar um personagem" (banner + the steps Classes, Atributos, Valores inic
 5. Foundry export (check the projectfu PC JSON first).
 6. Feature data, one kind per slice: the `feature` Entry Type (ADR 0006).
 
+## Slice 2 (Spells): decisions
+
+Where Spells come from in our data (every Spell Entry belongs to Elementalista, Entropista or Espiritualista):
+
+- **Magia Elemental, Magia Entrópica, Magia Espiritual** (Livro Básico p. 187, 191, 197): one Spell of that Class's list per Skill Level. These are *known* Spells.
+- **Imitação Mágica** (Quimerista, p. 219): up to Skill Level + 2 Spells copied from a fera, monstro or planta. There is no list to pick from, so the player types each one (name, PM, target, duration, offensive, the creature's Species). They are *known*. The Heroic Skill **Domínio Quimérico** (p. 235, taken up to twice) adds 2 to that limit per take.
+- **Forjar Feitiço** (Forjador de Almas, Codex Extra p. 53): one *offensive* Elementalista Spell per Skill Level. These are imbued, not learned, so they are not *known*.
+- **Feitiços Extras** (Heroic Skill, p. 237): two *known* Spells, both from the same list (Elementalista, Entropista or Espiritualista).
+- **Cometa, Esperança, Vulcão** (Heroic Skills, p. 236-241): each one *is* a supreme Spell of a Class. The tab lists them read-only; there is nothing to pick.
+- The Inventor's magisferas belong to the Magitech Character Feature and wait for slice 6.
+
+Rules:
+
+- A Skill's or Heroic Skill's `details.grants` holds this in data. The count is per granting Skill: perLevel × Skill Level (+ base), or per take for a Heroic Skill. The add button is disabled at the limit, a Spell already known in that group cannot be picked twice, and a lowered Skill Level shows "Remova N feitiços" without deleting anything. Spells whose granting Skill was removed show under "Feitiços sem Poder" with a remove button.
+- "Two from the same list": a pick is allowed while the sum, over lists, of ⌈picks from that list ÷ 2⌉ stays ≤ the number of takes.
+- *Known* Spells count for a Heroic Skill's `alsoRequires` (Drenar Espírito and Drenar Vigor are Spells).
+- Old saved characters and files have no `spells`: they load with none (the file `version` stays 1).
+
 ## Non-goals
 
 No server storage, accounts or write endpoints. No automation of Skill effects. No Forge weapons in the Equipment tab yet.
