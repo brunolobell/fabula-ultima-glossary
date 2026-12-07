@@ -283,7 +283,11 @@ function CharacterEditor({ id }: { id: string }) {
                 classDetails={classDetails}
               />
             </div>
-            <AttributesCard character={character} update={update} />
+            <AttributesCard
+              character={character}
+              update={update}
+              stats={stats}
+            />
             <AffinitiesCard character={character} update={update} />
           </div>
           <PinnedStrip target={firstCard} character={character} stats={stats} />

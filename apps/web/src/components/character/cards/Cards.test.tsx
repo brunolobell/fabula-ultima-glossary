@@ -228,59 +228,222 @@ describe('IdentityCard: large counts and the maximums', () => {
 });
 
 describe('AttributesCard', () => {
-  const attrs = (initial: Character) =>
+  const attrs = (initial: Character, onChange?: (c: Character) => void) =>
     render(
-      <Harness initial={initial}>{(p) => <AttributesCard {...p} />}</Harness>,
+      <Harness initial={initial} onChange={onChange}>
+        {(p) => (
+          <>
+            <IdentityCard {...p} />
+            <AttributesCard {...p} />
+          </>
+        )}
+      </Harness>,
     );
+  const card = () =>
+    within(screen.getByRole('region', { name: 'Atributos' }));
+  const die = (attr: string) =>
+    card().getByRole('combobox', { name: `${attr}: dado básico` });
+  const row = (attr: string) => die(attr).closest('li')!;
+  const button = (name: string) => card().getByRole('button', { name });
 
-  it('shows the four current dice', () => {
-    attrs(
-      base({
-        attributes: { des: 8, vig: 8, ast: 8, von: 8 },
-        increased: ['vig'],
-      }),
-    );
-    const items = screen.getAllByRole('listitem');
-    expect(items.map((i) => i.textContent)).toEqual([
-      'DES d8',
-      'AST d8',
-      'VIG d10',
-      'VON d8',
+  it('has a dropdown per Attribute, in the order of the sheet, and no "Editar"', () => {
+    attrs(base());
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    const selects = card().getAllByRole('combobox');
+    expect(selects.map((s) => s.getAttribute('aria-label'))).toEqual([
+      'DES: dado básico',
+      'AST: dado básico',
+      'VIG: dado básico',
+      'VON: dado básico',
     ]);
+    expect(
+      within(selects[0])
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['d6', 'd8', 'd10', 'd12']);
+    expect(card().queryByText(/→/)).toBeNull();
   });
 
-  it('opens the base set under "Editar"', () => {
-    attrs(base());
-    const toggle = screen.getByRole('button', { name: 'Editar' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('combobox')).toBeNull();
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(4);
-    // One visible "Atributos" heading; the fieldset keeps its name.
+  it('stores the base die, and Defesa follows', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    fireEvent.change(die('DES'), { target: { value: '10' } });
+    expect(last.attributes.des).toBe(10);
     expect(
-      screen.getByRole('group', { name: 'Atributos' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Atributos', { selector: 'legend' })).toHaveClass(
+      screen.getByRole('definition', { name: 'Defesa' }),
+    ).toHaveTextContent('10');
+  });
+
+  it('toggles a Condition, shows the current die and explains it', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    const lento = button('Lento');
+    expect(lento).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(lento);
+    expect(last.conditions).toEqual(['lento']);
+    expect(lento).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row('DES')).getByText('→ d6')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(within(row('DES')).getByText('dado atual d6')).toHaveClass(
       'sr-only',
     );
+    expect(die('DES')).toHaveValue('8');
+    expect(within(row('AST')).queryByText(/→/)).toBeNull();
+    expect(
+      card().getByText('Lento: Reduz o dado de Destreza em um.'),
+    ).toBeInTheDocument();
+    fireEvent.click(lento);
+    expect(last.conditions).toEqual([]);
+    expect(lento).toHaveAttribute('aria-pressed', 'false');
+    expect(within(row('DES')).queryByText(/→/)).toBeNull();
   });
 
-  it('sets the base die in the editor, with no raise pickers', () => {
-    attrs(
-      base({
-        level: 20,
-        attributes: { des: 8, vig: 10, ast: 8, von: 8 },
-      }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
-    expect(screen.getAllByRole('combobox')).toHaveLength(4);
-    // Raised dice are not a starting set, and that is not worth a warning.
-    expect(screen.queryByText(/três conjuntos iniciais/)).toBeNull();
-    fireEvent.change(screen.getByLabelText('VIG'), {
-      target: { value: '12' },
+  it('has Guarda and the six Conditions as toggles', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    const state = within(card().getByRole('group', { name: 'Estado' }));
+    expect(
+      state.getAllByRole('button').map((b) => b.getAttribute('aria-label')),
+    ).toEqual([
+      'Guarda',
+      'Abalado',
+      'Atordoado',
+      'Enfurecido',
+      'Envenenado',
+      'Fraco',
+      'Lento',
+    ]);
+    fireEvent.click(button('Guarda'));
+    expect(last.guard).toBe(true);
+    expect(button('Guarda')).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      card().getByText(
+        'Guarda: Resistente a todo dano e +2 em testes opostos, até o seu próximo turno.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(button('Guarda'));
+    expect(last.guard).toBe(false);
+  });
+
+  it('toggles the increase and the decrease of a die', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    const up = button('Aumentar o dado de VIG');
+    const down = button('Reduzir o dado de VIG');
+    fireEvent.click(up);
+    expect(last.increased).toEqual(['vig']);
+    expect(up).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row('VIG')).getByText('→ d10')).toBeInTheDocument();
+    fireEvent.click(down);
+    expect(last.decreased).toEqual(['vig']);
+    expect(down).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row('VIG')).queryByText(/→/)).toBeNull();
+    fireEvent.click(up);
+    expect(last.increased).toEqual([]);
+    expect(within(row('VIG')).getByText('→ d6')).toBeInTheDocument();
+    fireEvent.click(down);
+    expect(last.decreased).toEqual([]);
+  });
+
+  it('lights Crise by itself at half PV, and it is not a button', () => {
+    attrs(base());
+    const off = card().getByRole('img', { name: 'Crise: inativa' });
+    expect(off).toHaveAttribute('data-active', 'false');
+    expect(card().queryByRole('button', { name: /Crise/ })).toBeNull();
+    // level 5, VIG d8: PV 45, Crise at 22.
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '22' },
     });
-    expect(screen.getByRole('list')).toHaveTextContent('VIG d12');
+    const on = card().getByRole('img', { name: 'Crise: ativa' });
+    expect(on).toHaveAttribute('data-active', 'true');
+    expect(on).toHaveAttribute('tabindex', '0');
+    expect(on).not.toHaveAttribute('aria-pressed');
+    fireEvent.click(on);
+    expect(
+      card().getByText('Crise: PV atuais na metade do máximo ou menos.'),
+    ).toBeInTheDocument();
+  });
+
+  it('describes a toggle by its phrase and shows the tooltip on focus', () => {
+    attrs(base());
+    const lento = button('Lento');
+    const tip = document.getElementById(
+      lento.getAttribute('aria-describedby')!,
+    )!;
+    expect(tip).toHaveAttribute('role', 'tooltip');
+    expect(tip).not.toBeVisible();
+    fireEvent.focus(lento);
+    expect(tip).toBeVisible();
+    expect(tip).toHaveTextContent('Lento');
+    expect(lento).toHaveAccessibleDescription(
+      'Reduz o dado de Destreza em um.',
+    );
+    fireEvent.keyDown(lento, { key: 'Escape' });
+    expect(tip).not.toBeVisible();
+    fireEvent.blur(lento);
+    fireEvent.focus(lento);
+    expect(tip).toBeVisible();
+    fireEvent.blur(lento);
+    expect(tip).not.toBeVisible();
+  });
+
+  it('shows the tooltip on mouse hover, which Escape also hides', () => {
+    attrs(base());
+    const crisis = card().getByRole('img', { name: 'Crise: inativa' });
+    const tip = document.getElementById(
+      crisis.getAttribute('aria-describedby')!,
+    )!;
+    fireEvent.pointerEnter(crisis);
+    expect(tip).toBeVisible();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(tip).not.toBeVisible();
+    fireEvent.pointerLeave(crisis);
+    fireEvent.pointerEnter(crisis);
+    expect(tip).toBeVisible();
+    fireEvent.pointerLeave(crisis);
+    expect(tip).not.toBeVisible();
+  });
+
+  it('opens no tooltip for the focus a tap or click gives', () => {
+    attrs(base());
+    const lento = button('Lento');
+    const tip = document.getElementById(
+      lento.getAttribute('aria-describedby')!,
+    )!;
+    fireEvent.pointerDown(lento);
+    fireEvent.focus(lento);
+    fireEvent.click(lento);
+    expect(tip).not.toBeVisible();
+  });
+
+  it.each([
+    [
+      5,
+      { des: 12, vig: 8, ast: 6, von: 6 },
+      'Os dados não combinam com o nível. Os conjuntos iniciais são d8/d8/d8/d8, d10/d8/d8/d6 e d10/d10/d6/d6.',
+    ],
+    [
+      20,
+      { des: 8, vig: 8, ast: 8, von: 8 },
+      'Os dados não combinam com o nível. No nível 20 um dado básico sobe um passo; no 40, mais um.',
+    ],
+    [
+      40,
+      { des: 10, vig: 8, ast: 8, von: 8 },
+      'Os dados não combinam com o nível. No nível 20 um dado básico sobe um passo; no 40, mais um.',
+    ],
+  ] as const)('warns at level %i about dice that do not fit', (level, attributes, text) => {
+    attrs(base({ level, attributes }));
+    expect(card().getByText(text)).toBeInTheDocument();
+  });
+
+  it('does not warn about dice that fit the level', () => {
+    attrs(
+      base({ level: 20, attributes: { des: 8, vig: 10, ast: 8, von: 8 } }),
+    );
+    expect(card().queryByText(/não combinam/)).toBeNull();
   });
 });
 

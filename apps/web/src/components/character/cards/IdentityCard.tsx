@@ -12,7 +12,7 @@ import {
   type ClassLookup,
   type Stats,
 } from '../../../lib/character/stats';
-import { CRISIS_ICON } from '../../../lib/damageIcons';
+import { CRISIS } from '../../../lib/conditions';
 import { TextField } from '../../assembler/Fields';
 import { BenefitChooser } from '../BenefitChooser';
 import { NumberInput } from '../NumberInput';
@@ -72,7 +72,7 @@ export function IdentityCard({
   const count = (field: 'exp' | 'fabulaPoints' | 'zenit') => (n: number) =>
     update((c) => ({ ...c, [field]: n }));
   const crisis = inCrisis(character, stats);
-  const CrisisIcon = CRISIS_ICON;
+  const CrisisIcon = CRISIS.icon;
   const crisisAt = `Crise em ${stats.crise} PV`;
 
   const ids = useId();

@@ -461,6 +461,82 @@
   .suggest-option[aria-selected='true']::before {
     left: 5px;
   }
+  /* Character Builder state icons and die steps: square 44 px toggles. On is a
+     thicker outline, the tint and the apricot crystal, not colour alone. */
+  .state-toggle,
+  .state-light {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-control);
+    color: var(--ink);
+    background: var(--bg);
+  }
+  /* GiWeightLiftingDown (Fraco) ships full-canvas background squares that fill
+     it solid in react-icons; only its drawing is wanted. */
+  .state-toggle path[d='M0 0h512v512H0z'] {
+    display: none;
+  }
+  .state-toggle {
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .state-toggle:hover {
+    background: var(--tint-key);
+  }
+  .state-toggle[aria-pressed='true'] {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 2px var(--primary);
+    color: var(--primary);
+    background: linear-gradient(var(--tint-key), var(--tint-key)), var(--bg);
+  }
+  .state-toggle[aria-pressed='true']::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 6px;
+    height: 10px;
+    background: var(--accent);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+  /* Crise is an indicator, not a button: round, dashed and muted while off,
+     filled while on. */
+  .state-light {
+    border-radius: 50%;
+    border-style: dashed;
+    color: var(--ink-muted);
+  }
+  .state-light[data-active='true'] {
+    border: 2px solid var(--hp);
+    color: var(--on-stat);
+    background: var(--hp);
+  }
+  /* Tooltip of `Hint`: above its control (static top, moved up by its own
+     height) and horizontally inside the nearest positioned ancestor, so it
+     cannot make the page scroll sideways. */
+  .hint-tip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    width: fit-content;
+    max-width: min(100%, 20rem);
+    margin-inline: auto;
+    transform: translateY(-100%);
+    padding: 6px 10px;
+    border: 1px solid var(--line-control);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  }
+
   /* Select, number and text fields in forms (§6.8). */
   .field {
     min-height: 44px;

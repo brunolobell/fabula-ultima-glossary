@@ -259,9 +259,10 @@ describe('Character Builder editor: Classes and Skills', () => {
       target: { value: '3' },
     });
     expect(screen.getByText('Remova 2 níveis')).toBeInTheDocument();
-    for (const button of screen.getAllByRole('button', {
-      name: /^Aumentar /,
-    })) {
+    for (const button of within(screen.getByRole('tabpanel')).getAllByRole(
+      'button',
+      { name: /^Aumentar / },
+    )) {
       expect(button).toBeDisabled();
     }
     expect(loadCharacter('a')?.classes[0].skills[0].level).toBe(5);
@@ -669,12 +670,11 @@ describe('Character Builder editor: cards and header', () => {
   it('warns about a base set of Attributes the rules do not allow', async () => {
     await openEditor();
     const attributes = card('Atributos');
-    fireEvent.click(attributes.getByRole('button', { name: 'Editar' }));
-    fireEvent.change(attributes.getByLabelText('DES'), {
+    fireEvent.change(attributes.getByLabelText('DES: dado básico'), {
       target: { value: '10' },
     });
     expect(
-      attributes.getByText(/não é um dos três conjuntos/),
+      attributes.getByText(/Os dados não combinam com o nível\./),
     ).toBeInTheDocument();
     expect(stat('Defesa')).toBe('10');
   });

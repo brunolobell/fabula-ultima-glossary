@@ -1,6 +1,5 @@
 import type { IconType } from 'react-icons';
 import {
-  GiBrokenHeart,
   GiBroadsword,
   GiFlame,
   GiLightningFrequency,
@@ -25,6 +24,3 @@ export const DAMAGE_ICON: Record<DamageType, IconType> = {
   light: GiSun,
   poison: GiPoisonBottle,
 };
-
-/** Beside the PV of a character in Crisis. */
-export const CRISIS_ICON: IconType = GiBrokenHeart;
