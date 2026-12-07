@@ -3,9 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "A searchable glossary for the Fabula Ultima tabletop RPG.",
-  "workspaces": [
-    "apps/*"
-  ],
+  "workspaces": ["apps/*"],
   "scripts": {
     "dev": "concurrently -n web,api -c cyan,magenta \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "npm run dev --workspace @fug/web",
@@ -22,5 +20,23 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "@nestjs/cli": {
+      "glob": "^15.0.2"
+    },
+    "@jest/reporters": {
+      "glob": "^15.0.2"
+    },
+    "jest-config": {
+      "glob": "^15.0.2"
+    },
+    "jest-runtime": {
+      "glob": "^15.0.2"
+    },
+    "test-exclude": {
+      "glob": "^15.0.2",
+      "minimatch": "^11.0.11"
+    }
   }
 }
