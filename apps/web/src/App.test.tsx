@@ -1007,6 +1007,7 @@ describe('Creatures', () => {
       nav.getByRole('button', { name: 'Ferramentas' }).nextElementSibling as HTMLElement,
     ).getAllByRole('link');
     expect(tools.map((l) => l.textContent)).toEqual([
+      'Criador de Personagem',
       'Forja de Armaduras e Escudos',
       'Forja de Armas',
       'Laboratório Oroboros',
@@ -1031,13 +1032,14 @@ describe('Creatures', () => {
     );
   });
 
-  it('shows the three tools on Home', async () => {
+  it('shows the tools on Home', async () => {
     mockApi();
     renderAt('/');
     const main = within(screen.getByRole('main'));
     const section = await main.findByRole('heading', { level: 2, name: 'Ferramentas' });
     const links = within(section.parentElement as HTMLElement).getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/criador-de-personagem',
       '/forja-de-armaduras',
       '/forja-de-armas',
       '/laboratorio-oroboros',

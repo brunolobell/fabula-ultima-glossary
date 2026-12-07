@@ -1,0 +1,209 @@
+import { useState, type ChangeEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { classLevel } from '../lib/character/levels';
+import { newCharacter, type Character } from '../lib/character/model';
+import {
+  deleteCharacter,
+  duplicateCharacter,
+  listCharacters,
+  loadCharacter,
+  parseFile,
+  saveCharacter,
+} from '../lib/character/storage';
+import { BUILDER_PATH, characterPath } from '../lib/characterBuilder';
+import { useDocumentTitle } from '../lib/useDocumentTitle';
+
+const UNNAMED = 'Personagem sem nome';
+const NOT_SAVED =
+  'Não foi possível guardar no navegador. Baixe o arquivo do personagem para não perdê-lo.';
+
+function readText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+
+const displayName = (ch: Character) => ch.name.trim() || UNNAMED;
+
+/** "Nível 5 · Arcanista 3 / Atirador 2": the level, then each Class with its own. */
+function summary(ch: Character): string {
+  const classes = ch.classes
+    .map((c) => `${c.name} ${classLevel(c)}`)
+    .join(' / ');
+  return classes ? `Nível ${ch.level} · ${classes}` : `Nível ${ch.level}`;
+}
+
+/** The saved characters, with the ways to start another: new, or from a file. */
+export function CharacterListPage() {
+  useDocumentTitle('Criador de Personagem');
+  const navigate = useNavigate();
+  const [characters, setCharacters] = useState(listCharacters);
+  const [error, setError] = useState<string | null>(null);
+  const refresh = () => setCharacters(listCharacters());
+
+  const create = () => {
+    const ch = newCharacter(crypto.randomUUID(), new Date().toISOString());
+    if (!saveCharacter(ch)) return setError(NOT_SAVED);
+    navigate(characterPath(ch.id));
+  };
+
+  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    let text: string;
+    try {
+      text = await readText(file);
+    } catch {
+      setError('Não foi possível ler o arquivo.');
+      return;
+    } finally {
+      input.value = '';
+    }
+    const result = parseFile(
+      text,
+      crypto.randomUUID(),
+      new Date().toISOString(),
+    );
+    if (!result.ok) return setError(result.error);
+    if (!saveCharacter(result.character)) return setError(NOT_SAVED);
+    navigate(characterPath(result.character.id));
+  };
+
+  const duplicate = (ch: Character) => {
+    const copy = duplicateCharacter(
+      ch.id,
+      crypto.randomUUID(),
+      new Date().toISOString(),
+    );
+    if (!copy) return setError(NOT_SAVED);
+    setError(null);
+    refresh();
+  };
+
+  const remove = (ch: Character) => {
+    if (
+      !window.confirm(
+        `Excluir "${displayName(ch)}"? Isso não pode ser desfeito.`,
+      )
+    )
+      return;
+    deleteCharacter(ch.id);
+    setError(null);
+    refresh();
+  };
+
+  return (
+    <div>
+      <h1 className="h-main">Criador de Personagem</h1>
+      <p className="mt-4">
+        Monte a ficha de um personagem de qualquer nível. Os personagens ficam
+        guardados neste navegador; para levar um para outro lugar, baixe o
+        arquivo dele e importe aqui.
+      </p>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" className="chip" onClick={create}>
+          Novo personagem
+        </button>
+        <label className="chip focus-within:outline focus-within:outline-2 focus-within:outline-primary">
+          Importar arquivo
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            onChange={importFile}
+          />
+        </label>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-4 text-primary">
+          {error}
+        </p>
+      )}
+
+      {characters.length === 0 ? (
+        <p className="mt-8">Nenhum personagem salvo ainda.</p>
+      ) : (
+        <ul className="mt-8 divide-y divide-line border-y border-line">
+          {characters.map((ch) => (
+            <li
+              key={ch.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+            >
+              <div className="min-w-0">
+                <p className="font-bold">{displayName(ch)}</p>
+                <p className="text-meta">{summary(ch)}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  to={characterPath(ch.id)}
+                  className="chip"
+                  aria-label={`Abrir ${displayName(ch)}`}
+                >
+                  Abrir
+                </Link>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`Duplicar ${displayName(ch)}`}
+                  onClick={() => duplicate(ch)}
+                >
+                  Duplicar
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`Excluir ${displayName(ch)}`}
+                  onClick={() => remove(ch)}
+                >
+                  Excluir
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The editor of one saved character (the sheet itself comes in the next task). */
+export function CharacterEditPage() {
+  const { id = '' } = useParams();
+  const [character] = useState(() => loadCharacter(id));
+  useDocumentTitle(
+    character ? displayName(character) : 'Personagem não encontrado',
+  );
+
+  if (!character) {
+    return (
+      <div>
+        <h1 className="h-main">Personagem não encontrado</h1>
+        <p className="mt-4">
+          Este personagem não está guardado neste navegador.
+        </p>
+        <p className="mt-4">
+          <Link to={BUILDER_PATH} className="tap underline text-primary">
+            ← Meus personagens
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p>
+        <Link to={BUILDER_PATH} className="tap">
+          ← Meus personagens
+        </Link>
+      </p>
+      <h1 className="h-main">{displayName(character)}</h1>
+    </div>
+  );
+}

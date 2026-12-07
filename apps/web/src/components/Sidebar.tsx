@@ -17,6 +17,7 @@ import {
   GiHouse,
   GiMagicSwirl,
   GiOpenTreasureChest,
+  GiQuillInk,
   GiRelicBlade,
   GiRing,
   GiSparkles,
@@ -33,7 +34,7 @@ import {
   equipmentPath,
   kindFromParam,
 } from '../lib/equipmentKinds';
-import { TOOLS, type ToolId } from '../lib/tools';
+import { TOOLS, isUnder, type ToolId } from '../lib/tools';
 import { sortedGuides } from '../lib/guides';
 import {
   TRAVEL_TYPES,
@@ -78,6 +79,7 @@ const TOOL_ICONS: Record<ToolId, IconType> = {
   'armor-forge': GiAnvilImpact,
   'weapon-forge': GiAnvil,
   laboratory: GiChemicalDrop,
+  'character-builder': GiQuillInk,
 };
 
 interface MenuItem {
@@ -202,7 +204,7 @@ export function Sidebar({ open, onClose }: Props) {
   }
 
   const isActive = (item: MenuItem) => {
-    if (item.page) return pathname === item.to;
+    if (item.page) return isUnder(pathname, item.to);
     if (!currentType || !item.types.includes(currentType)) return false;
     if (item.kind === undefined) return true;
     if (item.kind === null) return onList && currentKind === null;
@@ -215,7 +217,7 @@ export function Sidebar({ open, onClose }: Props) {
   const currentGroup = GROUPS.find((group) =>
     group.items.some((item) =>
       item.page
-        ? pathname === item.to
+        ? isUnder(pathname, item.to)
         : currentType && item.types.includes(currentType),
     ),
   )?.id;

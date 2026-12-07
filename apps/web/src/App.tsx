@@ -4,6 +4,10 @@ import { DraftProvider } from './components/DraftProvider';
 import { NotFoundState } from './components/States';
 import { CreatureLab } from './pages/CreatureLab';
 import { EntryPage } from './pages/EntryPage';
+import {
+  CharacterEditPage,
+  CharacterListPage,
+} from './pages/CharacterBuilderPages';
 import { ArmorForgePage, WeaponForgePage } from './pages/ForgePages';
 import { GuidePage } from './pages/GuidePage';
 import { Home } from './pages/Home';
@@ -21,6 +25,11 @@ export function App() {
           <Route path="laboratorio-oroboros" element={<CreatureLab />} />
           <Route path="forja-de-armas" element={<WeaponForgePage />} />
           <Route path="forja-de-armaduras" element={<ArmorForgePage />} />
+          <Route path="criador-de-personagem" element={<CharacterListPage />} />
+          <Route
+            path="criador-de-personagem/:id"
+            element={<CharacterEditPage />}
+          />
           <Route path=":tipo" element={<TypeList />} />
           <Route path=":tipo/:slug" element={<EntryPage />} />
           <Route path="*" element={<NotFoundState />} />
