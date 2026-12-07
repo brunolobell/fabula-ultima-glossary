@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { isCharacterPath } from '../lib/characterBuilder';
 import { FORGE_PATHS } from '../lib/tools';
 import { SearchIcon } from './Icons';
 
@@ -11,7 +12,8 @@ const SHOW_AFTER = 1.2;
  * deep in a long page it is a long swipe back. This pill, in the thumb zone,
  * jumps to the top and puts the cursor in the search box. It shows only below
  * `lg` (where the menu becomes a drawer) and after a screen or so of scrolling.
- * The forges keep the bottom edge for their result strip.
+ * The forges keep the bottom edge for their result strip, and in the character
+ * editor it would cover the right-aligned buttons.
  */
 export function SearchShortcut() {
   const { pathname } = useLocation();
@@ -33,7 +35,8 @@ export function SearchShortcut() {
     };
   }, []);
 
-  if (!visible || FORGE_PATHS.includes(pathname)) return null;
+  const hidden = FORGE_PATHS.includes(pathname) || isCharacterPath(pathname);
+  if (!visible || hidden) return null;
 
   return (
     <button

@@ -11,7 +11,7 @@ import { classLevel } from './levels';
 import { displayName } from './model';
 import { ATTRIBUTE_LABEL, currentValue } from './stats';
 import { DAMAGE_LABEL, DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
-import type { SpellGroup } from './spells';
+import { costOnly, type SpellGroup } from './spells';
 import type { Stats } from './stats';
 
 const ATTRIBUTE_ORDER: AttributeKey[] = ['des', 'vig', 'ast', 'von'];
@@ -45,8 +45,9 @@ function section(title: string, lines: string[]): string[] {
 /** A Spell Entry reads as its name; a typed Spell adds what was written. */
 function spellText({ name, typed }: SpellPick): string {
   if (!typed) return name;
+  const cost = costOnly(typed.mpCost);
   const facts = [
-    typed.mpCost.trim() && `${typed.mpCost.trim()} PM`,
+    cost && `${cost} PM`,
     typed.offensive && 'ofensivo',
     typed.species && SPECIES_LABEL[typed.species].toLowerCase(),
   ]
@@ -115,7 +116,9 @@ export function characterMarkdown(
     .map((g) => `- **${g.label}:** ${g.picks.map(spellText).join(', ')}`);
   if (spells && spells.supreme.length > 0) {
     const names = spells.supreme.map((s) => s.name).join(', ');
-    spellLines.push(`- **Feitiço supremo:** ${names}`);
+    const label =
+      spells.supreme.length > 1 ? 'Feitiços supremos' : 'Feitiço supremo';
+    spellLines.push(`- **${label}:** ${names}`);
   }
 
   const bonds = ch.bonds.map((b) => {

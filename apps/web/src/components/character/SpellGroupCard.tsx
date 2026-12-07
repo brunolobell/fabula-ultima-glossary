@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { EntrySummary, SpellDetails } from '../../api/types';
 import type { Character, TypedSpell } from '../../lib/character/model';
 import {
@@ -6,10 +6,11 @@ import {
   addTypedSpell,
   canAddSpell,
   candidates,
+  copyableSpecies,
   spellGroups,
   type SpellGroup,
 } from '../../lib/character/spells';
-import { LABEL, type Edit } from './shared';
+import { LABEL, pickKey, type Edit } from './shared';
 import { SpellRow } from './SpellRow';
 import { TypedSpellForm } from './TypedSpellForm';
 
@@ -71,6 +72,7 @@ function SpellPicker({ group, character, update, entries, bySlug }: Props) {
         <span className={LABEL}>Adicionar feitiço</span>
         <select
           className="field"
+          aria-label={`Adicionar feitiço a ${group.label}`}
           value={chosen ? picked : ''}
           onChange={(event) => setPicked(event.target.value)}
         >
@@ -106,8 +108,9 @@ function SpellPicker({ group, character, update, entries, bySlug }: Props) {
  * picked, and a way to add another (from its lists, or typed in).
  */
 export function SpellGroupCard(props: Props) {
-  const { group, update, bySlug } = props;
+  const { group, character, update, bySlug } = props;
   const headingId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const { over, picks, size } = group;
 
   const addTyped = (name: string, typed: TypedSpell) =>
@@ -118,8 +121,9 @@ export function SpellGroupCard(props: Props) {
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="h-tertiary">
-        {group.label} · {picks.length} de {size} feitiços
+      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary">
+        {group.label} · {picks.length} de {size}{' '}
+        {size === 1 ? 'feitiço' : 'feitiços'}
       </h2>
       {over > 0 && (
         <p className="text-primary">
@@ -128,8 +132,14 @@ export function SpellGroupCard(props: Props) {
       )}
       {picks.length > 0 && (
         <ul className="divide-y divide-line border-b border-line">
-          {picks.map((pick, i) => (
-            <SpellRow key={i} pick={pick} bySlug={bySlug} update={update} />
+          {picks.map((pick) => (
+            <SpellRow
+              key={pickKey(pick)}
+              pick={pick}
+              bySlug={bySlug}
+              update={update}
+              onRemoved={() => heading.current?.focus()}
+            />
           ))}
         </ul>
       )}
@@ -137,6 +147,7 @@ export function SpellGroupCard(props: Props) {
         <TypedSpellForm
           groupLabel={group.label}
           full={picks.length >= size}
+          species={copyableSpecies(character)}
           onAdd={addTyped}
         />
       ) : (

@@ -4,6 +4,7 @@ import type {
   Entry,
   EntryWithChildren,
   Role,
+  SpellDetails,
 } from '../api/types';
 import { npcSpells } from '../../../api/src/database/seed-data/npc-spells-data';
 import {
@@ -674,6 +675,51 @@ const DETAILS: Record<string, Entry | EntryWithChildren> = Object.fromEntries(
   ].map((e) => [e.slug, 'children' in e ? e : { ...e, children: [] }]),
 );
 
+/** Feitiços Extras and the two other Spell lists it picks from. */
+const spellListClass = (id: string, slug: string, name: string): Entry => ({
+  ...quimerista,
+  id,
+  slug,
+  name,
+});
+const spellOfList = (
+  id: string,
+  slug: string,
+  name: string,
+  classSlug: string,
+): Entry => ({
+  ...refugioElemental,
+  id,
+  slug,
+  name,
+  details: { ...(refugioElemental.details as SpellDetails), classSlug },
+});
+const feiticosExtras: Entry = {
+  ...pvExtras,
+  id: '69',
+  slug: 'feiticos-extras',
+  name: 'Feitiços Extras',
+  details: {
+    requirements: { classes: [], required: 0, alsoRequires: [], note: null },
+    repeatable: false,
+    grants: {
+      spells: {
+        lists: ['elementalista', 'entropista', 'espiritualista'],
+        perLevel: 2,
+        sameList: true,
+        known: true,
+      },
+    },
+  },
+};
+const spellListEntries: Entry[] = [
+  feiticosExtras,
+  spellListClass('70', 'entropista', 'Entropista'),
+  spellListClass('71', 'espiritualista', 'Espiritualista'),
+  spellOfList('72', 'acelerar', 'Acelerar', 'entropista'),
+  spellOfList('73', 'aura', 'Aura', 'espiritualista'),
+];
+
 const HEAVY_FORGES = ['quick-assembly', 'quick-assembly-role', 'npc-spells'];
 
 const summaryOf = ({
@@ -713,6 +759,8 @@ const fold = (s: string) =>
  * the "PV or PM" Class Dançarino with one Skill, and what grants Spells (Magia
  * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
  * supreme Heroic Skill Vulcão), for the Character Builder.
+ * `spellLists`: also serve Feitiços Extras, with the Entropista and
+ * Espiritualista Classes and one Spell of each.
  */
 export function mockApi({
   stale = false,
@@ -720,12 +768,14 @@ export function mockApi({
   vol1 = false,
   peculiarities = false,
   builder = false,
+  spellLists = false,
 }: {
   stale?: boolean;
   groups?: boolean;
   vol1?: boolean;
   peculiarities?: boolean;
   builder?: boolean;
+  spellLists?: boolean;
 } = {}) {
   const extra: Entry[] = [
     ...(peculiarities ? [grilhoes, voo] : []),
@@ -743,6 +793,7 @@ export function mockApi({
           vulcao,
         ]
       : []),
+    ...(spellLists ? spellListEntries : []),
     ...(vol1 ? [dragaoArboreo] : []),
     ...(groups ? [fantasmas, espectro, aparicao] : []),
   ];

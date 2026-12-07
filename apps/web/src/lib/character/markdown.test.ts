@@ -171,6 +171,25 @@ describe('characterMarkdown', () => {
     );
   });
 
+  it('writes "Feitiços supremos" for more than one', () => {
+    const md = characterMarkdown(newCharacter('c7', 'x'), STATS, DICE, {
+      groups: [],
+      supreme: [
+        { slug: 'cometa', name: 'Cometa' },
+        { slug: 'vulcao', name: 'Vulcão' },
+      ],
+    });
+    expect(md).toContain('- **Feitiços supremos:** Cometa, Vulcão');
+  });
+
+  it('does not double the unit of an imported cost', () => {
+    const md = characterMarkdown(newCharacter('c8', 'x'), STATS, DICE, {
+      groups: [group('Imitação Mágica', [typed('Uivo', { mpCost: '10 PM' })])],
+      supreme: [],
+    });
+    expect(md).toContain('- **Imitação Mágica:** Uivo (10 PM)');
+  });
+
   it('leaves out the Spells section when nothing is picked', () => {
     const md = characterMarkdown(FULL, STATS, DICE, {
       groups: [group('Magia Elemental', [])],

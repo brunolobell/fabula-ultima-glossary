@@ -1,14 +1,15 @@
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import type { EntrySummary } from '../../api/types';
+import type { EntrySummary, SkillDetails } from '../../api/types';
 import type { Character } from '../../lib/character/model';
 import {
   orphanSpells,
   spellGroups,
   supremeSpells,
+  type Lookup,
 } from '../../lib/character/spells';
 import { entryPath } from '../../lib/entryTypes';
-import type { Edit } from './shared';
+import { pickKey, type Edit } from './shared';
 import { SpellGroupCard } from './SpellGroupCard';
 import { SpellRow } from './SpellRow';
 
@@ -31,7 +32,7 @@ function NoSpells() {
           {i === 0 ? '' : i === last ? ' e ' : ', '}
           <Link
             to={entryPath({ type: 'skill', slug })}
-            className="tap text-primary underline"
+            className="text-primary underline"
           >
             {name}
           </Link>
@@ -40,6 +41,22 @@ function NoSpells() {
       concedem.
     </p>
   );
+}
+
+/**
+ * A database not seeded since Skills say what they grant: the character has a
+ * Skill that should grant Spells and its entry does not say so.
+ */
+function lacksGrants(ch: Character, lookup: Lookup): boolean {
+  return ch.classes
+    .flatMap((c) => c.skills)
+    .some(({ slug }) => {
+      if (!GRANTING_SKILLS.some(([granting]) => granting === slug)) {
+        return false;
+      }
+      const entry = lookup(slug);
+      return !!entry && !(entry.details as SkillDetails).grants;
+    });
 }
 
 /**
@@ -63,11 +80,26 @@ export function SpellsTab({
   const groups = spellGroups(character, lookup);
   const supreme = supremeSpells(character, lookup);
   const orphans = orphanSpells(character, lookup);
+  const stale = lacksGrants(character, lookup);
+  const empty = !groups.length && !supreme.length && !orphans.length;
+  const root = useRef<HTMLDivElement>(null);
+  const orphanHeading = useRef<HTMLHeadingElement>(null);
 
-  if (!groups.length && !supreme.length && !orphans.length) return <NoSpells />;
+  // The last orphan takes its section with it; the tab itself stays.
+  const leaveOrphan = () =>
+    (orphans.length > 1 ? orphanHeading : root).current?.focus();
 
   return (
-    <div>
+    <div ref={root} tabIndex={-1}>
+      {stale ? (
+        <p className="mt-4">
+          Os dados dos feitiços deste site estão desatualizados. Os feitiços
+          escolhidos continuam salvos.
+        </p>
+      ) : (
+        empty && <NoSpells />
+      )}
+
       {groups.map((group) => (
         <SpellGroupCard
           key={group.source}
@@ -101,12 +133,23 @@ export function SpellsTab({
 
       {orphans.length > 0 && (
         <section aria-labelledby="feiticos-sem-poder">
-          <h2 id="feiticos-sem-poder" className="h-tertiary">
+          <h2
+            id="feiticos-sem-poder"
+            ref={orphanHeading}
+            tabIndex={-1}
+            className="h-tertiary"
+          >
             Feitiços sem Poder
           </h2>
           <ul className="divide-y divide-line">
-            {orphans.map((pick, i) => (
-              <SpellRow key={i} pick={pick} bySlug={bySlug} update={update} />
+            {orphans.map((pick) => (
+              <SpellRow
+                key={pickKey(pick)}
+                pick={pick}
+                bySlug={bySlug}
+                update={update}
+                onRemoved={leaveOrphan}
+              />
             ))}
           </ul>
         </section>

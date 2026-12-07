@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { EntrySummary, SpellDetails } from '../../api/types';
 import type { SpellPick } from '../../lib/character/model';
-import { removeSpell } from '../../lib/character/spells';
+import { costOnly, removeSpell } from '../../lib/character/spells';
 import { SPECIES_LABEL } from '../../lib/creatures';
 import { entryPath } from '../../lib/entryTypes';
 import { MissingEntry } from './ClassCard';
@@ -15,13 +15,19 @@ export function SpellRow({
   pick,
   bySlug,
   update,
+  onRemoved,
 }: {
   /** The same object as in `Character.spells`, which is how it is removed. */
   pick: SpellPick;
   bySlug: ReadonlyMap<string, EntrySummary>;
   update: Edit;
+  /** Moves focus off the row, which is about to go. */
+  onRemoved: () => void;
 }) {
-  const remove = () => update((c) => removeSpell(c, c.spells.indexOf(pick)));
+  const remove = () => {
+    update((c) => removeSpell(c, c.spells.indexOf(pick)));
+    onRemoved();
+  };
   const found = pick.slug ? bySlug.get(pick.slug) : undefined;
   const entry = found?.type === 'spell' ? found : undefined;
   const spell = pick.typed ?? (entry?.details as SpellDetails | undefined);
@@ -36,8 +42,9 @@ export function SpellRow({
 
   const name = entry?.name ?? pick.name;
   const species = pick.typed?.species;
+  const cost = costOnly(spell.mpCost);
   const facts = [
-    spell.mpCost && `PM ${spell.mpCost}`,
+    cost && `PM ${cost}`,
     spell.target && `Alvo: ${spell.target}`,
     spell.duration && `Duração: ${spell.duration}`,
     spell.offensive && 'ofensivo',

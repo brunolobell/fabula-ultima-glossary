@@ -1,7 +1,20 @@
-import type { Character } from '../../lib/character/model';
+import type { Character, SpellPick } from '../../lib/character/model';
 
 /** Applies a change to the character being edited (see `useCharacter`). */
 export type Edit = (fn: (c: Character) => Character) => void;
 
 /** The Antonio uppercase label of a field. */
 export const LABEL = 'font-heading text-label uppercase tracking-wider';
+
+const pickIds = new WeakMap<SpellPick, number>();
+let lastPickId = 0;
+
+/**
+ * A list key that stays with the pick object. A position would hand a removed
+ * row's focused "Remover" to the next Spell, and a second Enter would delete it.
+ */
+export function pickKey(pick: SpellPick): number {
+  let id = pickIds.get(pick);
+  if (id === undefined) pickIds.set(pick, (id = ++lastPickId));
+  return id;
+}

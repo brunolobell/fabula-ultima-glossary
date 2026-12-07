@@ -58,6 +58,9 @@ describe('SearchShortcut', () => {
     Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
     await act(async () => {
       window.dispatchEvent(new Event('scroll'));
+      // The shortcut updates on the next frame: without waiting for it, "no
+      // button" would pass before the button could ever appear.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
     });
   };
   const page = (path = '/classes') =>
@@ -91,6 +94,22 @@ describe('SearchShortcut', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^Buscar/ })).toBeNull(),
     );
+  });
+
+  it('stays off the character editor, whose buttons it would cover', async () => {
+    vi.stubGlobal('innerHeight', 800);
+    page('/criador-de-personagem/abc');
+    await scrolledTo(2000);
+    expect(screen.queryByRole('button', { name: /^Buscar/ })).toBeNull();
+  });
+
+  it('stays on the list of saved characters', async () => {
+    vi.stubGlobal('innerHeight', 800);
+    page('/criador-de-personagem');
+    await scrolledTo(2000);
+    expect(
+      await screen.findByRole('button', { name: /^Buscar/ }),
+    ).toBeInTheDocument();
   });
 
   it('stays off the forge pages, which use the bottom edge', async () => {

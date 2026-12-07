@@ -43,7 +43,7 @@ export function AffinitiesCard({
       <p className="mb-3 text-meta">
         {CODES.map((c) => `${c} ${CODE_NAME[c]}`).join(' · ')}
       </p>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-9 lg:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-9 lg:grid-cols-2 xl:grid-cols-3">
         {DAMAGE_ORDER.map((type) => {
           const Icon = DAMAGE_ICON[type];
           const name = DAMAGE_LABEL[type];

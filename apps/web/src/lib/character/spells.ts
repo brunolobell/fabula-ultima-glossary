@@ -2,11 +2,32 @@ import type {
   EntrySummary,
   Grants,
   SkillSpellGrant,
+  Species,
   SpellDetails,
 } from '../../api/types';
 import type { Character, EntryRef, SpellPick, TypedSpell } from './model';
 
 export type Lookup = (slug: string) => EntrySummary | undefined;
+
+/**
+ * A PM cost without the "PM" after it: whoever shows the cost writes the unit,
+ * and a typed or imported "10 PM" must not print it twice.
+ */
+export function costOnly(text: string): string {
+  return text.trim().replace(/(\s*(?<!\p{L})PM\.?)+$/iu, '');
+}
+
+/**
+ * The Species whose Spells Imitação Mágica can copy (Livro Básico p. 219);
+ * Domínio Quimérico adds four (p. 235). Never humanoid. Which two of the four
+ * each take chose is not recorded, so all four are allowed.
+ */
+export function copyableSpecies(ch: Character): Species[] {
+  const base: Species[] = ['beast', 'monster', 'plant'];
+  return ch.heroicSkills.some((h) => h.slug === 'dominio-quimerico')
+    ? [...base, 'construct', 'demon', 'elemental', 'undead']
+    : base;
+}
 
 /** The Spells one Skill or Heroic Skill grants, and the ones picked for it. */
 export interface SpellGroup {

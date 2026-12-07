@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Species } from '../../api/types';
 import type { TypedSpell } from '../../lib/character/model';
+import { costOnly } from '../../lib/character/spells';
 import { SPECIES_LABEL } from '../../lib/creatures';
 import { CheckField, SelectField, TextField } from '../assembler/Fields';
 
@@ -13,22 +14,16 @@ const EMPTY: TypedSpell & { name: string } = {
   species: null,
 };
 
-const SPECIES_OPTIONS = [
-  { value: '', label: '—' },
-  ...Object.entries(SPECIES_LABEL).map(([value, label]) => ({ value, label })),
-];
-
-/** The PM field takes the cost only: the "PM" after it is written for it. */
-const costOnly = (text: string) =>
-  text.trim().replace(/(\s*(?<!\p{L})PM\.?)+$/iu, '');
-
 /** Writes in a Spell copied from a creature (Imitação Mágica). */
 export function TypedSpellForm({
   groupLabel,
   full,
+  species,
   onAdd,
 }: {
   groupLabel: string;
+  /** The Species a Spell can be copied from. */
+  species: readonly Species[];
   /** The group has all its Spells. */
   full: boolean;
   onAdd: (name: string, typed: TypedSpell) => void;
@@ -38,12 +33,20 @@ export function TypedSpellForm({
     setDraft((d) => ({ ...d, ...patch }));
 
   const name = draft.name.trim();
+  const chosen =
+    draft.species && species.includes(draft.species) ? draft.species : null;
+  const speciesOptions = [
+    { value: '', label: '—' },
+    ...Object.entries(SPECIES_LABEL)
+      .filter(([value]) => species.includes(value as Species))
+      .map(([value, label]) => ({ value, label })),
+  ];
   const typed: TypedSpell = {
     mpCost: costOnly(draft.mpCost),
     target: draft.target.trim(),
     duration: draft.duration.trim(),
     offensive: draft.offensive,
-    species: draft.species,
+    species: chosen,
   };
   const ready =
     !full && !!(name && typed.mpCost && typed.target && typed.duration);
@@ -80,8 +83,8 @@ export function TypedSpellForm({
       />
       <SelectField
         label="Espécie"
-        value={draft.species ?? ''}
-        options={SPECIES_OPTIONS}
+        value={chosen ?? ''}
+        options={speciesOptions}
         onChange={(value) =>
           set({ species: (value || null) as Species | null })
         }
