@@ -57,21 +57,29 @@ const elementalistAt = (level: number) => ({
   skills: [{ slug: 'magia-elemental', name: 'Magia Elemental', level }],
 });
 
-async function openEditor(patch: Partial<Character> = {}) {
+/** Opens the editor once the entries are in, on the tab of `query`. */
+async function openEditor(
+  patch: Partial<Character> = {},
+  query = '?aba=classes',
+) {
   mockApi({ builder: true });
   seed(patch);
-  const view = renderAt('/criador-de-personagem/a');
-  await screen.findByRole('heading', { level: 2, name: 'Classes' });
+  const view = renderAt(`/criador-de-personagem/a${query}`);
+  await screen.findByRole('region', { name: 'Personagem' });
   return view;
 }
 
-const panel = () =>
-  within(screen.getByRole('complementary', { name: 'Ficha do personagem' }));
-
-const stat = (label: string) =>
-  panel().getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
-
 const card = (name: string) => within(screen.getByRole('region', { name }));
+
+/** Card 1. */
+const identity = () => card('Personagem');
+
+/** A maximum of Card 1 ("PV" → "45" from "/ 45"), or a derived number. */
+const stat = (label: string) => {
+  const vital = screen.queryByRole('group', { name: label });
+  if (vital) return within(vital).getByText(/^\/ /).textContent?.slice(2);
+  return screen.getByRole('definition', { name: label }).textContent;
+};
 
 const addClass = (slug: string) => {
   fireEvent.change(screen.getByLabelText('Classe'), {
@@ -145,7 +153,7 @@ describe('Character Builder editor: Classes and Skills', () => {
 
   it('warns when the level drops below the assigned levels and disables every +', async () => {
     await openEditor({ classes: [elementalistAt(5)] });
-    fireEvent.change(panel().getByLabelText('Nível'), {
+    fireEvent.change(identity().getByLabelText('Nv'), {
       target: { value: '3' },
     });
     expect(screen.getByText('Remova 2 níveis')).toBeInTheDocument();
@@ -159,7 +167,7 @@ describe('Character Builder editor: Classes and Skills', () => {
 
   it('keeps the last valid level when the field is emptied', async () => {
     await openEditor();
-    const level = panel().getByLabelText('Nível');
+    const level = identity().getByLabelText('Nv');
     fireEvent.change(level, { target: { value: '' } });
     expect(loadCharacter('a')?.level).toBe(5);
     expect(screen.getByText('Níveis: 0 de 5')).toBeInTheDocument();
@@ -178,15 +186,133 @@ describe('Character Builder editor: Classes and Skills', () => {
 });
 
 describe('Character Builder editor: tabs', () => {
-  it('opens Classes e Poderes by default and for an unknown ?aba=', async () => {
+  it('opens Visão geral by default and for an unknown ?aba=', async () => {
     mockApi({ builder: true });
     seed();
     renderAt('/criador-de-personagem/a?aba=desconhecida');
-    const tab = await screen.findByRole('tab', { name: 'Classes e Poderes' });
+    const tab = await screen.findByRole('tab', { name: 'Visão geral' });
     expect(tab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveAccessibleName(
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Visão geral');
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Visão geral',
       'Classes e Poderes',
+      'Laços',
+    ]);
+  });
+
+  it('edits the Traits on Visão geral and sums up the Classes', async () => {
+    await openEditor(
+      {
+        classes: [elementalistAt(2)],
+        heroicSkills: [{ slug: 'pv-extras', name: 'PV Extras' }],
+      },
+      '',
     );
+    const overview = within(screen.getByRole('tabpanel'));
+    fireEvent.change(overview.getByLabelText('Identidade'), {
+      target: { value: 'Maga errante' },
+    });
+    fireEvent.change(overview.getByLabelText('Tema'), {
+      target: { value: 'Esperança' },
+    });
+    fireEvent.change(overview.getByLabelText('Origem'), {
+      target: { value: 'Vale Cinzento' },
+    });
+    expect(loadCharacter('a')).toMatchObject({
+      identity: 'Maga errante',
+      theme: 'Esperança',
+      origin: 'Vale Cinzento',
+    });
+    expect(
+      overview.getByRole('link', { name: 'Poderes Heroicos: 1' }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      overview.getByRole('link', { name: 'Classes: Elementalista 2' }),
+    );
+    expect(
+      screen.getByRole('tab', { name: 'Classes e Poderes' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Classes' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the Laços form on ?aba=lacos and saves a new Laço', async () => {
+    await openEditor({}, '?aba=lacos');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Laços');
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar laço' }));
+    fireEvent.change(screen.getByLabelText('Laço 1'), {
+      target: { value: 'Mestra Ilse' },
+    });
+    expect(loadCharacter('a')?.bonds).toEqual([
+      { name: 'Mestra Ilse', emotions: [] },
+    ]);
+  });
+});
+
+describe('Character Builder editor: layout', () => {
+  it('puts Copiar Markdown and Exportar arquivo in the header, before the cards', async () => {
+    await openEditor();
+    const first = screen.getByRole('region', { name: 'Personagem' });
+    for (const name of ['Copiar Markdown', 'Exportar arquivo']) {
+      const button = screen.getByRole('button', { name });
+      expect(
+        button.compareDocumentPosition(first) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(
+      screen
+        .getByRole('heading', { level: 1, name: 'Lyra' })
+        .compareDocumentPosition(
+          screen.getByRole('button', { name: 'Copiar Markdown' }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shows the three cards and no side panel', async () => {
+    await openEditor();
+    for (const name of ['Personagem', 'Atributos', 'Afinidades']) {
+      expect(screen.getByRole('region', { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByLabelText('Ficha do personagem')).toBeNull();
+    expect(
+      screen.queryByRole('complementary', { name: 'Ficha do personagem' }),
+    ).toBeNull();
+  });
+
+  it('has no pinned strip without IntersectionObserver', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    await openEditor();
+    expect(screen.queryByText(/^Nv 5 · PV/)).toBeNull();
+  });
+
+  it('pins a strip of the numbers once Card 1 scrolls away', async () => {
+    class ScrolledPast {
+      constructor(private readonly callback: IntersectionObserverCallback) {}
+      observe(target: Element) {
+        this.callback(
+          [
+            {
+              target,
+              isIntersecting: false,
+              boundingClientRect: { top: -300 } as DOMRectReadOnly,
+            } as IntersectionObserverEntry,
+          ],
+          this as unknown as IntersectionObserver,
+        );
+      }
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', ScrolledPast);
+    await openEditor();
+    const strip = await screen.findByText(/^Nv 5 · PV/);
+    expect(strip).toHaveTextContent('Nv 5 · PV 45/45 · PM 45/45 · PI 6/6');
+    expect(strip.closest('.lg\\:hidden')).not.toBeNull();
   });
 });
 
@@ -236,7 +362,7 @@ describe('Character Builder editor: Heroic Skills', () => {
 
   it('disables every Adicionar when the level drops below the assigned levels', async () => {
     await openEditor({ level: 10, classes: [elementalistAt(10)] });
-    fireEvent.change(panel().getByLabelText('Nível'), {
+    fireEvent.change(identity().getByLabelText('Nv'), {
       target: { value: '8' },
     });
     expect(screen.getByText('Remova 2 níveis')).toBeInTheDocument();
@@ -328,31 +454,10 @@ describe('Character Builder editor: entries the data no longer has', () => {
   });
 });
 
-describe('Character Builder editor: the panel', () => {
-  it('folds to a one-line summary of the numbers', async () => {
-    await openEditor();
-    const line = panel().getByText(/^Nv 5/);
-    expect(line).toHaveTextContent(
-      'Nv 5 · PV 45 · PM 45 · Def 8 · Def.M 8 · Ini 0',
-    );
-    // One line: cut with an ellipsis rather than wrapped.
-    expect(line).toHaveClass('truncate');
-    expect(line.closest('summary')).not.toBeNull();
-    expect(line.closest('details')).toHaveClass('panel-fold');
-  });
-
-  it('shares its parent with the tabs, so sticky has room to move', async () => {
-    await openEditor();
-    const aside = screen.getByRole('complementary', {
-      name: 'Ficha do personagem',
-    });
-    expect(aside).toHaveClass('sticky');
-    expect(aside.parentElement).toContainElement(screen.getByRole('tablist'));
-  });
-
+describe('Character Builder editor: cards and header', () => {
   it('saves every change, so the page shows it again after a reload', async () => {
     const view = await openEditor();
-    fireEvent.change(panel().getByLabelText('Nome'), {
+    fireEvent.change(identity().getByLabelText('Nome'), {
       target: { value: 'Lyra Vento' },
     });
     expect(
@@ -371,7 +476,7 @@ describe('Character Builder editor: the panel', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('full');
     });
-    fireEvent.change(panel().getByLabelText('Nome'), {
+    fireEvent.change(identity().getByLabelText('Nome'), {
       target: { value: 'Lyra Vento' },
     });
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -396,7 +501,7 @@ describe('Character Builder editor: the panel', () => {
     expect(stat('PV')).toBe('45');
     expect(stat('PM')).toBe('45');
     const choice = within(
-      panel().getByRole('group', { name: 'Dançarino: +5 PV ou PM' }),
+      identity().getByRole('group', { name: 'Dançarino: +5 PV ou PM' }),
     );
     fireEvent.click(choice.getByRole('radio', { name: 'PM' }));
     expect(stat('PM')).toBe('50');
@@ -405,34 +510,36 @@ describe('Character Builder editor: the panel', () => {
 
   it('warns about a base set of Attributes the rules do not allow', async () => {
     await openEditor();
-    fireEvent.change(panel().getByLabelText('DES'), {
+    const attributes = card('Atributos');
+    fireEvent.click(attributes.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(attributes.getByLabelText('DES'), {
       target: { value: '10' },
     });
     expect(
-      panel().getByText(/não é um dos três conjuntos/),
+      attributes.getByText(/não é um dos três conjuntos/),
     ).toBeInTheDocument();
     expect(stat('Defesa')).toBe('10');
   });
 
   it('adds a manual adjustment to a number', async () => {
-    await openEditor();
-    fireEvent.click(panel().getByRole('button', { name: 'Adicionar ajuste' }));
-    fireEvent.change(panel().getByLabelText('Valor do ajuste 1'), {
+    await openEditor({}, '');
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar ajuste' }));
+    fireEvent.change(screen.getByLabelText('Valor do ajuste 1'), {
       target: { value: '3' },
     });
     expect(stat('PV')).toBe('48');
   });
 
   it('keeps up to six Bonds, with one emotion of each pair', async () => {
-    await openEditor();
-    const add = panel().getByRole('button', { name: 'Adicionar laço' });
+    await openEditor({}, '?aba=lacos');
+    const add = screen.getByRole('button', { name: 'Adicionar laço' });
     for (let i = 0; i < 6; i++) fireEvent.click(add);
     expect(add).toBeDisabled();
-    fireEvent.change(panel().getByLabelText('Laço 1'), {
+    fireEvent.change(screen.getByLabelText('Laço 1'), {
       target: { value: 'Mestra Ilse' },
     });
     const pair = within(
-      panel().getByRole('radiogroup', {
+      screen.getByRole('radiogroup', {
         name: 'Laço 1: Admiração ou Inferioridade',
       }),
     );
@@ -452,7 +559,7 @@ describe('Character Builder editor: the panel', () => {
       configurable: true,
     });
     await openEditor();
-    fireEvent.click(panel().getByRole('button', { name: 'Copiar Markdown' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar Markdown' }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(String(writeText.mock.calls[0][0])).toMatch(/^# Lyra/);
   });
@@ -468,7 +575,7 @@ describe('Character Builder editor: the panel', () => {
       download = this.download;
     });
     await openEditor({ name: 'Lyra Vento' });
-    fireEvent.click(panel().getByRole('button', { name: 'Exportar arquivo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar arquivo' }));
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(download).toBe('lyra-vento.json');
   });
@@ -492,7 +599,7 @@ describe('Character Builder editor: another tab', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Lyra da Outra Aba' }),
     ).toBeInTheDocument();
-    fireEvent.change(panel().getByLabelText('Pronomes'), {
+    fireEvent.change(identity().getByLabelText('Pronomes'), {
       target: { value: 'ela' },
     });
     expect(loadCharacter('a')).toMatchObject({
@@ -518,7 +625,7 @@ describe('Character Builder editor: another tab', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Este personagem foi excluído em outra aba',
     );
-    fireEvent.change(panel().getByLabelText('Nome'), {
+    fireEvent.change(identity().getByLabelText('Nome'), {
       target: { value: 'Lyra Vento' },
     });
     expect(loadCharacter('a')).toBeNull();

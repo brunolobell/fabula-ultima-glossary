@@ -8,7 +8,7 @@ export function BuilderTabs({
   onSelect: (tab: TabId) => void;
 }) {
   return (
-    <div role="tablist" aria-label="Partes da ficha" className="flex gap-2">
+    <div role="tablist" aria-label="Partes da ficha" className="flex flex-wrap gap-2">
       {TABS.map((t) => (
         <button
           key={t.id}

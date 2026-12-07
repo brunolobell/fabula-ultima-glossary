@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { classLevel, setLevel } from '../../../lib/character/levels';
 import {
   MAX_LEVEL,
@@ -72,6 +73,7 @@ export function IdentityCard({
   const crisis = inCrisis(character, stats);
   const CrisisIcon = CRISIS_ICON;
 
+  const ids = useId();
   const derived: [string, number][] = [
     ['Defesa', stats.defesa],
     ['Def.M', stats.defesaMagica],
@@ -86,7 +88,9 @@ export function IdentityCard({
       <h2 id="card-identidade" className="h-minor mt-0">
         Personagem
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* Full width below lg; a third of the row from lg, so the inner grids
+          fold back to fewer columns there. */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <TextField
           label="Nome"
           value={character.name}
@@ -98,7 +102,7 @@ export function IdentityCard({
           onChange={text('pronouns')}
         />
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-4 lg:grid-cols-2">
         <label className="flex flex-col gap-1">
           <span className={LABEL}>Nv</span>
           <NumberInput
@@ -128,7 +132,7 @@ export function IdentityCard({
         />
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
         {VITALS.map(({ stat, label, tone }) => (
           <div
             key={stat}
@@ -144,37 +148,57 @@ export function IdentityCard({
             }`}
           >
             <span className={LABEL}>{label}</span>
-            {stat === 'pv' && crisis && (
-              <CrisisIcon
-                role="img"
-                aria-label="Em Crise"
-                title="Em Crise"
-                size={24}
-              />
-            )}
+            {/* On every row, so the fields line up and PV's does not move
+                when the icon appears. */}
+            <span
+              data-crisis-slot={stat === 'pv' ? '' : undefined}
+              className="inline-flex h-6 w-6 shrink-0"
+            >
+              {stat === 'pv' && crisis && (
+                <CrisisIcon
+                  role="img"
+                  aria-label="Em Crise"
+                  title="Em Crise"
+                  size={24}
+                />
+              )}
+            </span>
             <NumberInput
               aria-label={`${label} atual`}
               min={0}
               max={stats[stat]}
-              className="w-20"
+              className="w-20 min-w-0"
               value={currentValue(character, stat, stats)}
-              onChange={(n) =>
+              onChange={(n) => {
+                // The maximum is stored as "full" (null), so it follows the
+                // maximum when that changes.
+                const value = Math.trunc(n);
                 update((c) => ({
                   ...c,
-                  current: { ...c.current, [stat]: Math.trunc(n) },
-                }))
-              }
+                  current: {
+                    ...c.current,
+                    [stat]: value >= stats[stat] ? null : value,
+                  },
+                }));
+              }}
             />
             <span className="font-bold tabular-nums">/ {stats[stat]}</span>
           </div>
         ))}
       </div>
 
-      <dl className="mt-4 grid grid-cols-3 gap-3">
-        {derived.map(([label, value]) => (
+      <dl className="mt-4 grid grid-cols-3 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+        {derived.map(([label, value], i) => (
           <div key={label} className="flex flex-col">
-            <dt className={LABEL}>{label}</dt>
-            <dd className="text-xl font-bold tabular-nums">{value}</dd>
+            <dt id={`${ids}-${i}`} className={LABEL}>
+              {label}
+            </dt>
+            <dd
+              aria-labelledby={`${ids}-${i}`}
+              className="text-xl font-bold tabular-nums"
+            >
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

@@ -716,16 +716,8 @@
     display: none;
   }
   /* A flex summary loses the native triangle, so draw one: points right when
-     closed, down when open (no transition, per DESIGN.md §10). The phone
-     strip of the Character Builder panel (.panel-fold) shares it. */
-  .panel-fold > summary::-webkit-details-marker {
-    display: none;
-  }
-  .panel-fold > summary::before {
-    flex-shrink: 0;
-  }
-  .disclosure > summary::before,
-  .panel-fold > summary::before {
+     closed, down when open (no transition, per DESIGN.md §10). */
+  .disclosure > summary::before {
     content: '';
     width: 7px;
     height: 7px;
@@ -734,8 +726,7 @@
     border-bottom: 2px solid currentColor;
     transform: rotate(-45deg);
   }
-  .disclosure[open] > summary::before,
-  .panel-fold[open] > summary::before {
+  .disclosure[open] > summary::before {
     transform: rotate(45deg);
   }
   .disclosure > summary:hover {

@@ -18,7 +18,7 @@ function setPair(bond: Bond, pair: Emotion[], value: Emotion | null): Bond {
   return { ...bond, emotions: value ? [...rest, value] : rest };
 }
 
-/** The Bonds, folded by default: up to six, each with three emotion pairs. */
+/** The Bonds: up to six, each with three emotion pairs. */
 export function BondsFields({
   character,
   update,
@@ -34,13 +34,7 @@ export function BondsFields({
     }));
 
   return (
-    <details className="disclosure">
-      <summary>
-        Laços{' '}
-        <span>
-          ({bonds.length} de {MAX_BONDS})
-        </span>
-      </summary>
+    <>
       <ol className="grid gap-4">
         {bonds.map((bond, i) => {
           const n = i + 1;
@@ -123,6 +117,6 @@ export function BondsFields({
       >
         Adicionar laço
       </button>
-    </details>
+    </>
   );
 }

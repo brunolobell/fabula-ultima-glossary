@@ -1,10 +1,18 @@
 import { useSearchParams } from 'react-router-dom';
 
-/** Slice 1 has one tab; Feitiços, Características and Equipamento come later. */
-export const TABS = [{ id: 'classes', label: 'Classes e Poderes' }] as const;
+/** Feitiços, Características and Equipamento come in later slices. */
+export const TABS = [
+  { id: 'geral', label: 'Visão geral' },
+  { id: 'classes', label: 'Classes e Poderes' },
+  { id: 'lacos', label: 'Laços' },
+] as const;
 export type TabId = (typeof TABS)[number]['id'];
 
-const DEFAULT_TAB: TabId = 'classes';
+const DEFAULT_TAB: TabId = 'geral';
+
+/** The search part of a link that opens `tab` (`?aba=…`, none for the default). */
+export const tabSearch = (tab: TabId) =>
+  tab === DEFAULT_TAB ? '' : `?aba=${tab}`;
 
 /** The open tab, from `?aba=`; an unknown value opens the first. */
 export function useBuilderTab(): [TabId, (tab: TabId) => void] {

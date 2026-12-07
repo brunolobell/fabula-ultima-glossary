@@ -1,14 +1,26 @@
-import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ClassDetails } from '../api/types';
+import { BondsTab } from '../components/character/BondsTab';
 import { BuilderTabs } from '../components/character/BuilderTabs';
+import { AffinitiesCard } from '../components/character/cards/AffinitiesCard';
+import { AttributesCard } from '../components/character/cards/AttributesCard';
+import { IdentityCard } from '../components/character/cards/IdentityCard';
+import { ClassesTab } from '../components/character/ClassesTab';
+import { ExportButtons } from '../components/character/ExportButtons';
+import { OverviewTab } from '../components/character/OverviewTab';
+import { PinnedStrip } from '../components/character/PinnedStrip';
 import {
   panelId,
   tabId,
   useBuilderTab,
 } from '../components/character/tabs';
-import { CharacterPanel } from '../components/character/CharacterPanel';
-import { ClassesTab } from '../components/character/ClassesTab';
 import { ErrorState, PageSkeleton } from '../components/States';
 import { useCharacter } from '../hooks/useCharacter';
 import { useEntryIndex } from '../hooks/useEntryIndex';
@@ -27,6 +39,7 @@ import {
   saveCharacter,
   STORAGE_KEY,
 } from '../lib/character/storage';
+import { computeStats } from '../lib/character/stats';
 import { BUILDER_PATH, characterPath } from '../lib/characterBuilder';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -209,11 +222,16 @@ function EditorTitle({ character }: { character: Character }) {
   return <h1 className="h-main">{displayName(character)}</h1>;
 }
 
-/** The editor: the always-visible panel beside the tabs. */
+/**
+ * The editor: a header with the name and the export buttons, the three cards
+ * (side by side from lg, stacked below), then the tabs. On a phone a pinned
+ * strip keeps the numbers of Card 1 in sight once it scrolls away.
+ */
 function CharacterEditor({ id }: { id: string }) {
   const { character, update, saveFailed, deleted } = useCharacter(id);
   const index = useEntryIndex();
   const [tab, selectTab] = useBuilderTab();
+  const firstCard = useRef<HTMLDivElement>(null);
   const { bySlug } = index;
   const classDetails = useCallback(
     (slug: string) => {
@@ -223,6 +241,8 @@ function CharacterEditor({ id }: { id: string }) {
     [bySlug],
   );
   if (!character) return <NotFound />;
+  const ready = !index.isPending && !index.isError;
+  const stats = ready ? computeStats(character, classDetails) : null;
 
   return (
     <div>
@@ -231,7 +251,16 @@ function CharacterEditor({ id }: { id: string }) {
           ← Meus personagens
         </Link>
       </p>
-      <EditorTitle character={character} />
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <EditorTitle character={character} />
+        <ExportButtons character={character} stats={stats} />
+      </div>
+      {saveFailed && (
+        <p role="alert" className="mt-4 text-primary">
+          Não foi possível salvar neste navegador. As mudanças ficam só nesta
+          aba: use "Exportar arquivo" para não perdê-las.
+        </p>
+      )}
       {deleted && (
         <p role="alert" className="mt-4 text-primary">
           Este personagem foi excluído em outra aba. As mudanças daqui não são
@@ -240,30 +269,44 @@ function CharacterEditor({ id }: { id: string }) {
       )}
       {index.isPending ? (
         <PageSkeleton />
-      ) : index.isError ? (
+      ) : index.isError || !stats ? (
         <ErrorState onRetry={() => index.refetch()} />
       ) : (
-        <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-8">
-          {/* A direct grid item: sticky moves only inside its parent's box, which
-              here is the grid that also holds the tabs. */}
-          <CharacterPanel
-            character={character}
-            update={update}
-            saveFailed={saveFailed}
-            classDetails={classDetails}
-          />
-          <div className="mt-6 min-w-0 lg:col-start-1 lg:row-start-1 lg:mt-0">
-            <BuilderTabs current={tab} onSelect={selectTab} />
-            <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
-              <ClassesTab
+        <>
+          <div className="mt-6 grid gap-4 lg:grid-cols-3">
+            <div ref={firstCard} className="grid min-w-0">
+              <IdentityCard
                 character={character}
                 update={update}
-                entries={index.entries}
-                bySlug={bySlug}
+                stats={stats}
+                classDetails={classDetails}
               />
             </div>
+            <AttributesCard character={character} update={update} />
+            <AffinitiesCard character={character} update={update} />
           </div>
-        </div>
+          <PinnedStrip target={firstCard} character={character} stats={stats} />
+
+          <div className="mt-8">
+            <BuilderTabs current={tab} onSelect={selectTab} />
+            <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+              {tab === 'geral' && (
+                <OverviewTab character={character} update={update} />
+              )}
+              {tab === 'classes' && (
+                <ClassesTab
+                  character={character}
+                  update={update}
+                  entries={index.entries}
+                  bySlug={bySlug}
+                />
+              )}
+              {tab === 'lacos' && (
+                <BondsTab character={character} update={update} />
+              )}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

@@ -68,8 +68,15 @@ describe('IdentityCard', () => {
       'mp',
     );
     expect(screen.getByLabelText('PI atual')).toHaveValue(6);
-    expect(screen.getByText('Defesa').nextSibling).toHaveTextContent('8');
-    expect(screen.getByText('Def.M').nextSibling).toHaveTextContent('8');
+    expect(
+      screen.getByRole('definition', { name: 'Defesa' }),
+    ).toHaveTextContent('8');
+    expect(screen.getByRole('definition', { name: 'Def.M' })).toHaveTextContent(
+      '8',
+    );
+    expect(
+      screen.getByRole('definition', { name: 'Iniciativa' }),
+    ).toHaveTextContent('0');
     expect(screen.getByLabelText('Pontos de Fabula')).toHaveValue(3);
     expect(screen.getByLabelText('Zênites')).toHaveValue(0);
     expect(screen.getByLabelText('EXP')).toHaveValue(0);
@@ -105,13 +112,43 @@ describe('IdentityCard', () => {
     fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '12' } });
     expect(last.exp).toBe(12);
     fireEvent.change(screen.getByLabelText('PV atual'), {
-      target: { value: '99' },
+      target: { value: '30' },
     });
-    expect(last.current.pv).toBe(45);
+    expect(last.current.pv).toBe(30);
     fireEvent.change(screen.getByLabelText('PV atual'), {
       target: { value: '-3' },
     });
-    expect(last.current.pv).toBe(45);
+    expect(last.current.pv).toBe(30);
+    // At or above the maximum it is "full" again, so it follows the maximum.
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '99' },
+    });
+    expect(last.current.pv).toBeNull();
+    expect(screen.getByLabelText('PV atual')).toHaveValue(45);
+  });
+
+  it('stores a current value typed equal to the maximum as full', () => {
+    let last = base({ current: { pv: 20, pm: 10, pi: null } });
+    identity(last, { onChange: (c) => (last = c) });
+    fireEvent.change(screen.getByLabelText('PM atual'), {
+      target: { value: '45' },
+    });
+    expect(last.current).toEqual({ pv: 20, pm: null, pi: null });
+  });
+
+  it('keeps a slot for the Crise icon, so the PV field does not move', () => {
+    let last = base();
+    identity(last, { onChange: (c) => (last = c) });
+    const pv = screen.getByRole('group', { name: 'PV' });
+    const slot = pv.querySelector('[data-crisis-slot]');
+    expect(slot).not.toBeNull();
+    expect(slot).toBeEmptyDOMElement();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '10' },
+    });
+    expect(slot).toContainElement(
+      screen.getByRole('img', { name: 'Em Crise' }),
+    );
   });
 
   it('edits the level within its bounds', () => {
@@ -179,6 +216,13 @@ describe('AttributesCard', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('combobox').length).toBeGreaterThanOrEqual(4);
+    // One visible "Atributos" heading; the fieldset keeps its name.
+    expect(
+      screen.getByRole('group', { name: 'Atributos' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Atributos', { selector: 'legend' })).toHaveClass(
+      'sr-only',
+    );
   });
 
   it('applies a level 20 raise chosen in the editor', () => {
@@ -209,6 +253,9 @@ describe('AffinitiesCard', () => {
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['–', 'RS', 'IM', 'AB', 'VU']);
+    expect(
+      screen.getByText('RS Resistente · IM Imune · AB Absorve · VU Vulnerável'),
+    ).toHaveClass('text-meta');
   });
 
   it('stores a chosen Affinity, names the cell, and removes the key on –', () => {
