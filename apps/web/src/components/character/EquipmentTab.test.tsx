@@ -150,7 +150,7 @@ describe('Equipamento tab', () => {
       equipment: equipment(['cota-de-placas'], { armor: 0 }),
     });
     expect(
-      region('Equipado').getByText('Nenhuma classe permite este item marcial'),
+      region('Equipado').getByText('Nenhuma classe permite este item marcial.'),
     ).toBeInTheDocument();
     expect(derived('Defesa')).toBe('12');
   });

@@ -848,8 +848,7 @@ const fold = (s: string) =>
  * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
  * supreme Heroic Skill Vulcão), two armors, a shield, a one-handed weapon, a
  * rare accessory, the Guardião with Duplo Escudeiro and the two
- * Peculiarities, for the Character
- * Builder.
+ * Peculiarities, for the Character Builder.
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
  */

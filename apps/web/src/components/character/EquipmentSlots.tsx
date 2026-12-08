@@ -51,7 +51,7 @@ function slotWarnings(
         : 'Este item não cabe neste espaço e não conta nos números.',
     );
   }
-  if (state.martial) out.push('Nenhuma classe permite este item marcial');
+  if (state.martial) out.push('Nenhuma classe permite este item marcial.');
   if (state.unreadable) {
     out.push(
       'Não foi possível ler um valor deste item: esse valor não conta nos números.',

@@ -348,10 +348,21 @@ export function loadCharacter(id: string): Character | null {
   return readAll().get(id) ?? null;
 }
 
+/**
+ * Writes over the stored record, so a field added by a later version survives a
+ * save from a tab still running this one. `raises` is the exception: it is
+ * folded into the dice on load, and keeping it would raise them again.
+ */
 export function saveCharacter(ch: Character): boolean {
   try {
     const all = readRaw();
-    all.set(ch.id, ch);
+    const previous = all.get(ch.id);
+    const record: Record<string, unknown> = {
+      ...(isObj(previous) ? previous : {}),
+      ...ch,
+    };
+    delete record.raises;
+    all.set(ch.id, record);
     writeRaw(all);
     return true;
   } catch {
