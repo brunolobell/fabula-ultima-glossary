@@ -27,6 +27,12 @@ import {
   CLASS_TRAITS,
   isCreatureGroup,
   CREATURE_FLAGS,
+  FEATURE_KIND_CLASS,
+  FEATURE_KINDS,
+  FeatureDetails,
+  FeatureGrant,
+  FeatureKind,
+  TIERED_KINDS,
 } from '../entries/entry-types';
 import { SeedEntry } from './seed-data/types';
 
@@ -487,6 +493,92 @@ function validateGrants(
   if (supremeSpell) expectClass(supremeSpell.classSlug);
 }
 
+/**
+ * A Character Feature: a known kind, the Class that gives it and, for the
+ * tiered kinds, one Entry per tier (`tiers` holds the ones already seen).
+ */
+function validateFeature(
+  { kind, classSlug, tier }: FeatureDetails,
+  fail: Fail,
+  expectClass: (slug: string) => void,
+  projectClasses: Set<string>,
+  tiers: Set<string>,
+) {
+  if (!FEATURE_KINDS.includes(kind)) {
+    fail(`unknown details.kind "${kind}"`);
+    return;
+  }
+  const owner = FEATURE_KIND_CLASS[kind];
+  if (owner === null) {
+    if (classSlug !== null) fail(`details.classSlug must be null for ${kind}`);
+  } else if (classSlug === null) {
+    fail(`details.classSlug is required for ${kind}`);
+  } else {
+    expectClass(classSlug);
+    if (owner === 'projects') {
+      if (!projectClasses.has(classSlug))
+        fail(`details.classSlug of a ${kind} needs the "projects" trait`);
+    } else if (classSlug !== owner) {
+      fail(`details.classSlug of a ${kind} must be "${owner}"`);
+    }
+  }
+  if (!TIERED_KINDS.includes(kind)) {
+    if (tier !== undefined) fail('only a tiered kind has details.tier');
+  } else if (tier !== 1 && tier !== 2 && tier !== 3) {
+    fail('details.tier must be 1, 2 or 3');
+  } else if (tiers.has(`${kind} ${tier}`)) {
+    fail(`${kind} tier ${tier} is repeated`);
+  } else {
+    tiers.add(`${kind} ${tier}`);
+  }
+}
+
+/**
+ * The pools of Character Features a Skill gives. A kind belongs to one pool in
+ * the whole seed (`granted`), so a character's features need no source.
+ */
+function validateFeatureGrants(
+  features: FeatureGrant[],
+  classSlug: string,
+  fail: Fail,
+  kindsWithEntries: Set<FeatureKind>,
+  granted: Set<FeatureKind>,
+) {
+  for (const grant of features) {
+    const { kinds, perLevel, base, atLeastOne, repeatable, tiered } = grant;
+    if (kinds.length === 0) fail('grants.features.kinds must not be empty');
+    for (const kind of kinds) {
+      if (!kindsWithEntries.has(kind))
+        fail(`grants.features.kinds "${kind}" has no feature entries`);
+      if (FEATURE_KIND_CLASS[kind] !== classSlug)
+        fail(`grants.features.kinds "${kind}" is not a kind of ${classSlug}`);
+      if (granted.has(kind))
+        fail(`grants.features.kinds "${kind}" is already granted`);
+      granted.add(kind);
+    }
+    if (!(Number.isInteger(perLevel) && perLevel >= 0))
+      fail('grants.features.perLevel must be an integer of 0 or more');
+    if (base !== undefined && !isPositive(base))
+      fail('grants.features.base must be a positive integer');
+    // What the first Skill Level gives.
+    const first = perLevel + (base ?? 0);
+    if (first < 1) fail('grants.features gives no picks');
+    for (const [field, subset] of [
+      ['atLeastOne', atLeastOne],
+      ['repeatable', repeatable],
+    ] as const) {
+      for (const kind of subset ?? []) {
+        if (!kinds.includes(kind))
+          fail(`grants.features.${field} "${kind}" is not in kinds`);
+      }
+    }
+    if ((atLeastOne?.length ?? 0) > first)
+      fail('grants.features.atLeastOne needs more picks than one level gives');
+    if (tiered && !kinds.every((kind) => TIERED_KINDS.includes(kind)))
+      fail('grants.features.tiered needs tiered kinds');
+  }
+}
+
 /** Returns every problem found in the seed data; empty means it is valid. */
 export function validateSeed(entries: SeedEntry[]): string[] {
   const errors: string[] = [];
@@ -534,6 +626,20 @@ export function validateSeed(entries: SeedEntry[]): string[] {
         : [],
     ),
   );
+
+  // What the Character Features and their grants are checked against.
+  const kindsWithEntries = new Set(
+    entries.flatMap((e) => (e.type === 'feature' ? [e.details.kind] : [])),
+  );
+  const projectClasses = new Set(
+    entries.flatMap((e) =>
+      e.type === 'class' && e.details.traits?.includes('projects')
+        ? [resolveSlug(e)]
+        : [],
+    ),
+  );
+  const tiers = new Set<string>();
+  const grantedKinds = new Set<FeatureKind>();
 
   const expectType = (from: string, slug: string, type: EntryType) => {
     if (typeBySlug.get(slug) !== type) {
@@ -649,6 +755,15 @@ export function validateSeed(entries: SeedEntry[]): string[] {
           fail('details.maxLevel must be a positive integer');
         }
         checkGrants(entry.details.grants);
+        if (entry.details.grants?.features) {
+          validateFeatureGrants(
+            entry.details.grants.features,
+            classSlug,
+            fail,
+            kindsWithEntries,
+            grantedKinds,
+          );
+        }
         break;
       }
       case 'heroic-skill': {
@@ -676,6 +791,18 @@ export function validateSeed(entries: SeedEntry[]): string[] {
         if (typeof repeatable !== 'boolean')
           fail('details.repeatable must be a boolean');
         checkGrants(entry.details.grants);
+        if (entry.details.grants?.features)
+          fail('only a Skill grants features');
+        break;
+      }
+      case 'feature': {
+        validateFeature(
+          entry.details,
+          fail,
+          (target) => expectType(slug, target, 'class'),
+          projectClasses,
+          tiers,
+        );
         break;
       }
       case 'peculiarity': {

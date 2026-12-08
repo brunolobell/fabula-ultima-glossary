@@ -2,13 +2,14 @@ import {
   ClassTrait,
   CreatureDetails,
   EntrySource,
+  FeatureKind,
   Grants,
   Medium,
 } from '../../entries/entry-types';
 import { slugify } from '../../entries/slug';
 import { SeedEntry } from './types';
 
-type Of<T extends SeedEntry['type']> = Extract<SeedEntry, { type: T }>;
+export type Of<T extends SeedEntry['type']> = Extract<SeedEntry, { type: T }>;
 
 export const rule = (
   name: string,
@@ -143,6 +144,85 @@ export const peculiarity = ({
   details: { requirement: requirement ?? null },
   ...rest,
 });
+
+/** How the tags (and so the search) name each kind of Character Feature. */
+const FEATURE_TAG: Record<FeatureKind, string> = {
+  dance: 'dança',
+  verse: 'verso',
+  key: 'escala',
+  tone: 'tom',
+  symbol: 'símbolo',
+  arcanum: 'arcano',
+  therioform: 'terioforma',
+  magiseed: 'magissemente',
+  garden: 'jardim',
+  'psychic-gift': 'dom',
+  alchemy: 'alquimia',
+  infusion: 'infusão',
+  magitech: 'tecnomagia',
+  project: 'projeto',
+  'armor-module': 'módulo de armadura',
+  'weapon-module': 'módulo de arma',
+  'support-module': 'módulo de suporte',
+  vehicle: 'estrutura',
+  cookbook: 'receita',
+  ingredient: 'ingrediente',
+  invocation: 'invocação',
+  'camp-activity': 'atividade de acampamento',
+  misc: 'habilidade diversa',
+};
+
+export interface FeatureInput {
+  name: string;
+  /** Set it only to resolve a slug collision. */
+  slug?: string;
+  page: number;
+  /** Plain text: it is also the effect column of the Class table. */
+  summary: string;
+  body: string;
+  /** Only when the Class file's own book is not this one's. */
+  source?: EntrySource;
+  /** Tiered kinds only. */
+  tier?: 1 | 2 | 3;
+}
+
+/** A Character Feature of `kind`; `className` null only for kinds that belong to no Class. */
+export const feature = (
+  kind: FeatureKind,
+  className: string | null,
+  { tier, ...rest }: FeatureInput,
+): Of<'feature'> => ({
+  type: 'feature',
+  tags: [
+    'característica',
+    FEATURE_TAG[kind],
+    ...(className ? [className.toLowerCase()] : []),
+  ],
+  details: {
+    kind,
+    classSlug: className ? slugify(className) : null,
+    ...(tier !== undefined && { tier }),
+  },
+  ...rest,
+});
+
+/** A Markdown table whose first column links each Entry ([[slug]]); `cells` gives the other columns. */
+export const featureTable = <T>(
+  headers: string[],
+  rows: T[],
+  entryOf: (row: T) => Of<'feature'>,
+  cells: (row: T) => string[],
+): string => {
+  const line = (columns: string[]) => `| ${columns.join(' | ')} |`;
+  return [
+    line(headers),
+    line(headers.map(() => '---')),
+    ...rows.map((row) => {
+      const { name, slug } = entryOf(row);
+      return line([`[[${slug ?? slugify(name)}]]`, ...cells(row)]);
+    }),
+  ].join('\n');
+};
 
 export interface SpellInput {
   name: string;
