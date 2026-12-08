@@ -85,6 +85,22 @@ Rules:
 - **Affinities show only the damage icon**, with the code as a small badge; clicking it opens a menu (–, RS, IM, AB, VU) whose entries explain each one.
 - PV, PM and PI get an icon beside the label. Conditions, Guarda and increases/decreases are saved with the character and appear in the Markdown copy.
 
+## Slice 3 (Equipment): decisions (2026-12-08)
+
+- **Owned items and slots.** The character owns a list of items (the same item may be owned twice). "Equipado" has four slots: mão principal, mão secundária, armadura, acessório; "Mochila" is every owned item not in a slot. Artefatos stay in the Mochila.
+- **Slot rules.** A one-handed weapon goes in either hand; a two-handed weapon goes in the main hand and keeps the off hand empty (what was there returns to the Mochila); a shield goes in the off hand, and in the main hand only with the Skill Duplo Escudeiro; armor and accessory each have their slot.
+- **Numbers.** Armor "Dado de DES +N" / "Dado de AST +N" use the **current** die plus N; a plain number replaces the die. Shields add their "+N" to Defesa and Def.M (both shields with two). Armor Iniciativa is added. Manual adjustments still add on top. An unreadable value is ignored with a warning.
+- **Martial items** only warn: melee weapon, ranged weapon, armor and shield need the matching Class free benefit.
+- **Budget:** 500 z up to level 5, 500 + 50 × level above; "gasto" is the sum of the cost of every owned item (no price counts 0); over budget only warns. The zênites field stays the money the character carries.
+- **Catalog:** basic items and the Atlas custom weapon examples at any level; rare items only above level 5 (owned ones stay if the level drops).
+
+## Slice 4 (Features, free text): decisions (2026-12-08)
+
+- The Características tab starts empty; "Adicionar característica" opens a dialog of kinds: those the character's Classes give, plus Peculiaridade, Atividade de acampamento and Habilidade diversa; "Mostrar todos" lists every kind.
+- Every kind is typed in (nome, descrição) except Peculiaridade, which is picked from its Entries; a character has at most one.
+- No counts or limits until slice 6. Removing a Class keeps its features. A feature can be edited and removed.
+- Kinds and the Class that gives each: Alquimia, Infusão, Tecnomagia (Inventor); Projeto (Classes with Projetos); Arcano (Arcanista); Veículo, Módulo de armadura, Módulo de arma, Módulo de suporte (Piloto); Receita, Ingrediente (Gourmet); Dança (Dançarino); Jardim, Magissemente (Floralista); Invocação (Invocador); Escala, Tom, Verso (Virtuoso); Dom (Esper); Símbolo (Simbolista); Terioforma (Mutante).
+
 ## Non-goals
 
 No server storage, accounts or write endpoints. No automation of Skill effects. No Forge weapons in the Equipment tab yet.
