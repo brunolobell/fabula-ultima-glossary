@@ -3,6 +3,7 @@ import type {
   CreatureDetails,
   Entry,
   EntryWithChildren,
+  EquipmentDetails,
   Role,
   SpellDetails,
 } from '../api/types';
@@ -720,6 +721,93 @@ const spellListEntries: Entry[] = [
   spellOfList('73', 'aura', 'Aura', 'espiritualista'),
 ];
 
+/** The Character Builder's Equipamento tab (Katana and Anel are always served). */
+const item = (
+  id: string,
+  slug: string,
+  name: string,
+  details: EquipmentDetails,
+): Entry => ({
+  ...katana,
+  id,
+  slug,
+  name,
+  summary: `${name}.`,
+  tags: ['equipamento'],
+  details,
+});
+const equipmentEntries: Entry[] = [
+  item('80', 'camisa-de-seda', 'Camisa de seda', {
+    kind: 'armor',
+    rarity: 'basic',
+    martial: false,
+    cost: 100,
+    defense: 'Dado de DES +1',
+    magicDefense: 'dado de AST +2',
+    initiative: -1,
+  }),
+  item('81', 'cota-de-placas', 'Cota de placas', {
+    kind: 'armor',
+    rarity: 'basic',
+    martial: true,
+    cost: 400,
+    defense: '12',
+    magicDefense: 'Dado de AST',
+    initiative: -4,
+  }),
+  item('82', 'escudo-de-bronze', 'Escudo de bronze', {
+    kind: 'shield',
+    rarity: 'basic',
+    martial: false,
+    cost: 100,
+    defense: '+2',
+  }),
+  item('83', 'adaga-de-aco', 'Adaga de aço', {
+    kind: 'weapon',
+    rarity: 'basic',
+    martial: false,
+    cost: 150,
+    category: 'Adagas',
+    accuracy: 'DES + AST',
+    accuracyBonus: 1,
+    damage: 4,
+    damageType: 'físico',
+    hands: 1,
+    range: 'melee',
+  }),
+  item('84', 'anel-de-fogo', 'Anel de Fogo', {
+    kind: 'accessory',
+    rarity: 'rare',
+    martial: false,
+    cost: 800,
+  }),
+];
+
+/** The Class and Skill that put a shield in the main hand. */
+const guardiao: Entry = {
+  ...quimerista,
+  id: '85',
+  slug: 'guardiao',
+  name: 'Guardião',
+  summary: 'Protetor de armadura.',
+  page: 202,
+  details: {
+    otherNames: [],
+    quote: null,
+    freeBenefits: ['Pode equipar armaduras e escudos marciais.'],
+    traits: ['hp', 'armor', 'shield'],
+  },
+};
+const duploEscudeiro: Entry = {
+  ...magiaElemental,
+  id: '86',
+  slug: 'duplo-escudeiro',
+  name: 'Duplo Escudeiro',
+  summary: 'Um escudo também na mão dominante.',
+  page: 203,
+  details: { classSlug: 'guardiao', maxLevel: 1 },
+};
+
 const HEAVY_FORGES = ['quick-assembly', 'quick-assembly-role', 'npc-spells'];
 
 const summaryOf = ({
@@ -758,7 +846,9 @@ const fold = (s: string) =>
  * `builder`: also serve three more Elementalista Skills (max NP 1, 5 and 5),
  * the "PV or PM" Class Dançarino with one Skill, and what grants Spells (Magia
  * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
- * supreme Heroic Skill Vulcão), for the Character Builder.
+ * supreme Heroic Skill Vulcão), two armors, a shield, a one-handed weapon, a
+ * rare accessory and the Guardião with Duplo Escudeiro, for the Character
+ * Builder.
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
  */
@@ -791,6 +881,9 @@ export function mockApi({
           quimerista,
           imitacaoMagica,
           vulcao,
+          ...equipmentEntries,
+          guardiao,
+          duploEscudeiro,
         ]
       : []),
     ...(spellLists ? spellListEntries : []),

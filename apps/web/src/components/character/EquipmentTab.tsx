@@ -1,0 +1,112 @@
+import { useId, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import type { EntrySummary } from '../../api/types';
+import {
+  budget,
+  detailsOf,
+  removeItem,
+  spent,
+} from '../../lib/character/equipment';
+import type { Character, OwnedItem } from '../../lib/character/model';
+import { entryPath } from '../../lib/entryTypes';
+import { equipmentPrice } from '../../lib/statCells';
+import { MissingEntry } from './ClassCard';
+import { EquipmentCatalog } from './EquipmentCatalog';
+import { EquipmentSlots } from './EquipmentSlots';
+import type { Edit } from './shared';
+
+const zenit = (n: number) => `${n.toLocaleString('pt-BR')} z`;
+
+interface Props {
+  character: Character;
+  update: Edit;
+  bySlug: ReadonlyMap<string, EntrySummary>;
+}
+
+/** "Mochila": every owned item that is not in a slot. */
+function Backpack({ character, update, bySlug }: Props) {
+  const headingId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { items, slots } = character.equipment;
+  const worn = new Set(Object.values(slots));
+  const bag = items.filter((i) => !worn.has(i.id));
+
+  const remove = (item: OwnedItem) => {
+    update((c) => removeItem(c, item.id));
+    heading.current?.focus();
+  };
+
+  return (
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary">
+        Mochila
+      </h2>
+      {bag.length === 0 ? (
+        <p>A Mochila está vazia.</p>
+      ) : (
+        <ul className="divide-y divide-line border-b border-line">
+          {bag.map((item) => {
+            const entry = bySlug.get(item.slug);
+            const details = detailsOf(item.slug, (s) => bySlug.get(s));
+            return (
+              <li key={item.id} className="py-2">
+                {!entry || !details ? (
+                  <MissingEntry
+                    name={item.name}
+                    onRemove={() => remove(item)}
+                  />
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <Link to={entryPath(entry)} className="tap">
+                        {entry.name}
+                      </Link>
+                      <p className="text-meta">{equipmentPrice(details)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-label={`Remover ${item.name}`}
+                      onClick={() => remove(item)}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** The "Equipamento" tab: the budget, the four slots, the Mochila and the shop. */
+export function EquipmentTab({
+  entries,
+  ...props
+}: Props & {
+  /** The whole entry index. */
+  entries: EntrySummary[];
+}) {
+  const { character, update, bySlug } = props;
+  const total = spent(character, (slug) => bySlug.get(slug));
+  const limit = budget(character.level);
+
+  return (
+    <div>
+      <p className="mt-4 font-bold tabular-nums">
+        Gasto {zenit(total)} de {zenit(limit)}
+      </p>
+      {total > limit && <p className="text-primary">Acima do orçamento</p>}
+      <EquipmentSlots {...props} />
+      <Backpack {...props} />
+      <EquipmentCatalog
+        character={character}
+        update={update}
+        entries={entries}
+      />
+    </div>
+  );
+}

@@ -30,10 +30,13 @@ export function OverviewTab({
     (sum, g) => sum + g.picks.length,
     supremeSpells(character, lookup).length,
   );
+  const owned = character.equipment.items.length;
+  const ownedText = `${owned} ${owned === 1 ? 'item' : 'itens'}`;
   const summary: [string, TabId][] = [
     [`Classes: ${classes}`, 'classes'],
     [`Poderes Heroicos: ${character.heroicSkills.length}`, 'classes'],
     [`Feitiços: ${spells}`, 'feiticos'],
+    [`Equipamento: ${ownedText}`, 'equipamento'],
     [`Laços: ${character.bonds.length} de ${MAX_BONDS}`, 'lacos'],
   ];
 

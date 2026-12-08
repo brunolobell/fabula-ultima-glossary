@@ -300,6 +300,7 @@ describe('Character Builder editor: tabs', () => {
       'Visão geral',
       'Classes e Poderes',
       'Feitiços',
+      'Equipamento',
       'Laços',
     ]);
   });
@@ -345,6 +346,7 @@ describe('Character Builder editor: tabs', () => {
     ['Classes: nenhuma', 'Classes e Poderes'],
     ['Poderes Heroicos: 0', 'Classes e Poderes'],
     ['Feitiços: 0', 'Feitiços'],
+    ['Equipamento: 0 itens', 'Equipamento'],
     ['Laços: 0 de 6', 'Laços'],
   ])(
     'moves focus to the tab after the summary link "%s"',

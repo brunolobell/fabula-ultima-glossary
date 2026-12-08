@@ -13,6 +13,7 @@ import { AffinitiesCard } from '../components/character/cards/AffinitiesCard';
 import { AttributesCard } from '../components/character/cards/AttributesCard';
 import { IdentityCard } from '../components/character/cards/IdentityCard';
 import { ClassesTab } from '../components/character/ClassesTab';
+import { EquipmentTab } from '../components/character/EquipmentTab';
 import { ExportButtons } from '../components/character/ExportButtons';
 import { OverviewTab } from '../components/character/OverviewTab';
 import { PinnedStrip } from '../components/character/PinnedStrip';
@@ -243,7 +244,9 @@ function CharacterEditor({ id }: { id: string }) {
   );
   if (!character) return <NotFound />;
   const ready = !index.isPending && !index.isError;
-  const stats = ready ? computeStats(character, classDetails) : null;
+  const stats = ready
+    ? computeStats(character, classDetails, (slug) => bySlug.get(slug))
+    : null;
 
   return (
     <div>
@@ -312,6 +315,14 @@ function CharacterEditor({ id }: { id: string }) {
               )}
               {tab === 'feiticos' && (
                 <SpellsTab
+                  character={character}
+                  update={update}
+                  entries={index.entries}
+                  bySlug={bySlug}
+                />
+              )}
+              {tab === 'equipamento' && (
+                <EquipmentTab
                   character={character}
                   update={update}
                   entries={index.entries}

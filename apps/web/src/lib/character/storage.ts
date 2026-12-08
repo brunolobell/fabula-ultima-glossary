@@ -191,8 +191,9 @@ function equipment(v: unknown): CharacterEquipment {
   if (!isObj(v.slots)) return fail();
   const free = new Set(out.items.map((i) => i.id));
   for (const slot of SLOT_IDS) {
-    const id = v.slots[slot] ?? null;
-    if (id !== null && free.delete(required(id))) out.slots[slot] = required(id);
+    if ((v.slots[slot] ?? null) === null) continue;
+    const id = required(v.slots[slot]);
+    if (free.delete(id)) out.slots[slot] = id;
   }
   return out;
 }
