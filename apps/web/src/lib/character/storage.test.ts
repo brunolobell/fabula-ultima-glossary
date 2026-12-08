@@ -313,7 +313,13 @@ describe('JSON file', () => {
     const r = parseFile(text, 'n', T1);
     expect(r).toEqual({
       ok: true,
-      character: { ...newCharacter('n', T1), name: 'Só nome', level: 7 },
+      // A file without zênites predates the field: no money appears.
+      character: {
+        ...newCharacter('n', T1),
+        name: 'Só nome',
+        level: 7,
+        zenit: 0,
+      },
     });
   });
 

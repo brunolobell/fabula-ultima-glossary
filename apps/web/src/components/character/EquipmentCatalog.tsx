@@ -63,9 +63,10 @@ export function EquipmentCatalog({
       fold(e.name).includes(query),
   );
 
-  const add = ({ slug, name }: EntrySummary) => {
+  const add = ({ slug, name, details }: EntrySummary) => {
     const id = newId();
-    update((c) => addItem(c, { slug, name }, id));
+    const price = (details as EquipmentDetails).cost ?? 0;
+    update((c) => addItem(c, { slug, name }, id, price));
     setStatus(`Adicionado à Mochila: ${name}.`);
   };
 
@@ -118,7 +119,9 @@ export function EquipmentCatalog({
             const missing = missingTrait(d, traits);
             const why = missing
               ? `Nenhuma classe selecionada permite ${CLASS_TRAIT_LABEL[missing].toLowerCase()}.`
-              : '';
+              : (d.cost ?? 0) > character.zenit
+                ? `Zênites insuficientes: custa ${d.cost!.toLocaleString('pt-BR')} z.`
+                : '';
             return (
               <li
                 key={entry.slug}
@@ -134,10 +137,13 @@ export function EquipmentCatalog({
                     {d.martial && ' · marcial'}
                   </p>
                 </div>
-                {missing ? (
+                {why ? (
                   // `aria-disabled`, not `disabled`: the button must still be
                   // hovered and focused for its tooltip.
-                  <Hint label="Item marcial" phrase={why}>
+                  <Hint
+                    label={missing ? 'Item marcial' : 'Sem zênites'}
+                    phrase={why}
+                  >
                     {(describedBy) => (
                       <button
                         type="button"
@@ -161,7 +167,7 @@ export function EquipmentCatalog({
                     Adicionar
                   </button>
                 )}
-                {missing && explained === entry.slug && (
+                {why && explained === entry.slug && (
                   <p role="status" className="basis-full text-meta text-primary">
                     {why}
                   </p>

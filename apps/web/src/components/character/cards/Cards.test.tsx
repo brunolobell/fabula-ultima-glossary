@@ -88,7 +88,7 @@ describe('IdentityCard', () => {
       screen.getByRole('definition', { name: 'Iniciativa' }),
     ).toHaveTextContent('0');
     expect(screen.getByLabelText('Pontos de Fabula')).toHaveValue(3);
-    expect(screen.getByLabelText('Zênites')).toHaveValue(0);
+    expect(screen.getByLabelText('Zênites')).toHaveValue(500);
     expect(screen.getByLabelText('EXP')).toHaveValue(0);
   });
 

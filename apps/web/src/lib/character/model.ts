@@ -54,6 +54,8 @@ export interface OwnedItem {
   id: string;
   slug: string;
   name: string;
+  /** Zênites taken when it was bought; absent = nothing to give back. */
+  paid?: number;
 }
 
 export type SlotId = 'mainHand' | 'offHand' | 'armor' | 'accessory';
@@ -161,7 +163,8 @@ export function newCharacter(id: string, now: string): Character {
     adjustments: [],
     exp: 0,
     fabulaPoints: 3,
-    zenit: 0,
+    // The book's starting money for equipment.
+    zenit: 500,
     current: { pv: null, pm: null, pi: null },
     affinities: {},
     updatedAt: now,

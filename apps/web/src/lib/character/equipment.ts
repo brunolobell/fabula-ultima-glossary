@@ -5,6 +5,7 @@ import type {
 } from '../../api/types';
 import { classTraitsOf } from '../classTraits';
 import {
+  MAX_COUNT,
   SLOT_IDS,
   type AttributeKey,
   type Character,
@@ -25,7 +26,7 @@ export const SLOT_LABEL: Record<SlotId, string> = {
 const DUAL_SHIELD = 'duplo-escudeiro';
 const BASE_BUDGET = 500;
 const BUDGET_PER_LEVEL = 50;
-/** Above this level the budget grows and rare items are offered. */
+/** Above this level the book's starting money grows and rare items are offered. */
 const STARTING_LEVEL = 5;
 
 /** The Equipment data of an owned item; undefined when the data has none. */
@@ -56,18 +57,11 @@ export function offHandTaken(ch: Character, lookup: Lookup): boolean {
   return main?.kind === 'weapon' && main.hands === 2;
 }
 
+/** The starting money the book suggests for a character created at `level`. */
 export function budget(level: number): number {
   return level <= STARTING_LEVEL
     ? BASE_BUDGET
     : BASE_BUDGET + BUDGET_PER_LEVEL * level;
-}
-
-/** The price of every owned item; one with no price or no Entry counts 0. */
-export function spent(ch: Character, lookup: Lookup): number {
-  return ch.equipment.items.reduce(
-    (sum, i) => sum + (detailsOf(i.slug, lookup)?.cost ?? 0),
-    0,
-  );
 }
 
 /** What can be bought at `level`: rare items only above the starting level. */
@@ -160,22 +154,37 @@ export function unequip(ch: Character, slot: SlotId): Character {
   return withSlots(ch, { ...ch.equipment.slots, [slot]: null });
 }
 
-export function addItem(ch: Character, ref: EntryRef, id: string): Character {
-  const item = { id, slug: ref.slug, name: ref.name };
+/** Buys the item with the character's Zênites; no-op when they are not enough. */
+export function addItem(
+  ch: Character,
+  ref: EntryRef,
+  id: string,
+  price = 0,
+): Character {
+  if (price > ch.zenit) return ch;
+  const item = {
+    id,
+    slug: ref.slug,
+    name: ref.name,
+    ...(price > 0 ? { paid: price } : {}),
+  };
   return {
     ...ch,
+    zenit: ch.zenit - price,
     equipment: { ...ch.equipment, items: [...ch.equipment.items, item] },
   };
 }
 
-/** Drops the item and empties the slot that had it. */
+/** Drops the item, empties the slot that had it and gives back what was paid. */
 export function removeItem(ch: Character, itemId: string): Character {
   const slots = { ...ch.equipment.slots };
   for (const slot of SLOT_IDS) {
     if (slots[slot] === itemId) slots[slot] = null;
   }
   const items = ch.equipment.items.filter((i) => i.id !== itemId);
-  return { ...ch, equipment: { items, slots } };
+  const paid = ch.equipment.items.find((i) => i.id === itemId)?.paid ?? 0;
+  const zenit = Math.min(MAX_COUNT, ch.zenit + paid);
+  return { ...ch, zenit, equipment: { items, slots } };
 }
 
 /** "Dado de DES +1" (the die plus the bonus) or a plain number. */

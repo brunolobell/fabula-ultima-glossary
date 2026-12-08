@@ -10,7 +10,6 @@ import {
   fitsSlot,
   martialWarnings,
   removeItem,
-  spent,
   unequip,
 } from './equipment';
 import { newCharacter, type Character, type SlotId } from './model';
@@ -102,7 +101,7 @@ const withDualShield = (ch: Character): Character => ({
   ],
 });
 
-describe('budget and spending', () => {
+describe('starting money suggested by the book', () => {
   it.each([
     [1, 500],
     [5, 500],
@@ -112,17 +111,30 @@ describe('budget and spending', () => {
     expect(budget(level)).toBe(z);
   });
 
-  it('sums every owned item; no price and no Entry count 0', () => {
-    expect(spent(owning(), lookup)).toBe(0);
-    expect(spent(owning('adaga', 'anel', 'reliquia', 'sumiu'), lookup)).toBe(
-      650,
-    );
-    const twice = addItem(
-      owning('adaga'),
-      { slug: 'adaga', name: 'adaga' },
-      'outra',
-    );
-    expect(spent(twice, lookup)).toBe(300);
+});
+
+describe('buying with Zênites', () => {
+  const ref = { slug: 'adaga', name: 'adaga' };
+
+  it('starts a new character with 500 z', () => {
+    expect(newCharacter('a', '').zenit).toBe(500);
+  });
+
+  it('takes the price and remembers what was paid', () => {
+    const ch = addItem(newCharacter('a', ''), ref, 'x', 150);
+    expect(ch.zenit).toBe(350);
+    expect(ch.equipment.items).toEqual([{ id: 'x', ...ref, paid: 150 }]);
+    expect(removeItem(ch, 'x').zenit).toBe(500);
+  });
+
+  it('refuses a price above the Zênites', () => {
+    const ch = newCharacter('a', '');
+    expect(addItem(ch, ref, 'x', 501)).toBe(ch);
+  });
+
+  it('gives nothing back for an item with no record of payment', () => {
+    const ch = addItem(newCharacter('a', ''), ref, 'x');
+    expect(removeItem(ch, 'x').zenit).toBe(500);
   });
 });
 

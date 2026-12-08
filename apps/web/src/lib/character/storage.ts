@@ -177,7 +177,11 @@ function spellPick(v: unknown): SpellPick {
 
 function ownedItem(v: unknown): OwnedItem {
   if (!isObj(v)) return fail();
-  return { id: required(v.id), ...ref(v) };
+  return {
+    id: required(v.id),
+    ...ref(v),
+    ...(v.paid === undefined ? {} : { paid: count(v.paid, 0) }),
+  };
 }
 
 /**
@@ -296,7 +300,7 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
     }),
     exp: count(raw.exp, base.exp),
     fabulaPoints: count(raw.fabulaPoints, base.fabulaPoints),
-    zenit: count(raw.zenit, base.zenit),
+    zenit: count(raw.zenit, 0),
     current,
     affinities,
     updatedAt: str(raw.updatedAt, now),

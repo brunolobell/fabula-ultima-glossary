@@ -5,7 +5,6 @@ import {
   budget,
   detailsOf,
   removeItem,
-  spent,
 } from '../../lib/character/equipment';
 import type { Character, OwnedItem } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
@@ -82,7 +81,7 @@ function Backpack({ character, update, bySlug }: Props) {
   );
 }
 
-/** The "Equipamento" tab: the budget, the four slots, the Mochila and the shop. */
+/** The "Equipamento" tab: the money, the four slots, the Mochila and the shop. */
 export function EquipmentTab({
   entries,
   ...props
@@ -90,16 +89,20 @@ export function EquipmentTab({
   /** The whole entry index. */
   entries: EntrySummary[];
 }) {
-  const { character, update, bySlug } = props;
-  const total = spent(character, (slug) => bySlug.get(slug));
-  const limit = budget(character.level);
+  const { character, update } = props;
 
   return (
     <div>
-      <p className="mt-4 font-bold tabular-nums">
-        Gasto {zenit(total)} de {zenit(limit)}
+      <p data-testid="zenites" className="mt-4 font-bold tabular-nums">
+        Zênites: {zenit(character.zenit)}
       </p>
-      {total > limit && <p className="text-primary">Acima do orçamento</p>}
+      {character.level > 5 && (
+        <p className="text-meta">
+          Criando acima do nível 5, o livro sugere{' '}
+          {zenit(budget(character.level))} de dinheiro inicial: ajuste o campo
+          Zênites.
+        </p>
+      )}
       <EquipmentSlots {...props} />
       <Backpack {...props} />
       <EquipmentCatalog

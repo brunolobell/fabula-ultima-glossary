@@ -227,7 +227,6 @@ describe('Equipamento tab', () => {
       region('Equipado').getByText(missing, { selector: 'p' }),
     ).toBeInTheDocument();
     expect(region('Mochila').getByText(missing)).toBeInTheDocument();
-    expect(screen.getByText('Gasto 0 z de 500 z')).toBeInTheDocument();
     expect(derived('Defesa')).toBe('8');
     for (const where of ['Equipado', 'Mochila']) {
       fireEvent.click(
@@ -239,13 +238,40 @@ describe('Equipamento tab', () => {
     expect(saved()).toEqual(equipment([]));
   });
 
-  it('sums the owned items and warns above the budget', async () => {
-    await openTab({ equipment: equipment(['cota-de-placas']) });
-    expect(screen.getByText('Gasto 400 z de 500 z')).toBeInTheDocument();
-    expect(screen.queryByText('Acima do orçamento')).toBeNull();
+  const wallet = () => screen.getByTestId('zenites').textContent;
+
+  it('takes the price from the Zênites and gives it back on removal', async () => {
+    await openTab();
+    expect(wallet()).toBe('Zênites: 500 z');
     add('Adaga de aço');
-    expect(screen.getByText('Gasto 550 z de 500 z')).toBeInTheDocument();
-    expect(screen.getByText('Acima do orçamento')).toBeInTheDocument();
+    expect(wallet()).toBe('Zênites: 350 z');
+    expect(loadCharacter('a')!.zenit).toBe(350);
+    fireEvent.click(
+      region('Mochila').getByRole('button', { name: 'Remover Adaga de aço' }),
+    );
+    expect(wallet()).toBe('Zênites: 500 z');
+  });
+
+  it('gives nothing back for an item that was never paid for', async () => {
+    await openTab({ equipment: equipment(['adaga-de-aco']) });
+    fireEvent.click(
+      region('Mochila').getByRole('button', { name: 'Remover Adaga de aço' }),
+    );
+    expect(wallet()).toBe('Zênites: 500 z');
+  });
+
+  it('disables "Adicionar" when the Zênites are not enough, and says why', async () => {
+    await openTab({ zenit: 100 });
+    const button = region('Adicionar item').getByRole('button', {
+      name: 'Adicionar Adaga de aço',
+    });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(
+      'Zênites insuficientes: custa 150 z.',
+    );
+    fireEvent.click(button);
+    expect(saved().items).toHaveLength(0);
+    expect(loadCharacter('a')!.zenit).toBe(100);
   });
 
   it('does not offer a rare item at level 5, and keeps an owned one', async () => {
@@ -261,7 +287,9 @@ describe('Equipamento tab', () => {
   it('offers a rare item from level 6', async () => {
     await openTab({ level: 6 });
     expect(offered('Anel de Fogo')).toBeInTheDocument();
-    expect(screen.getByText('Gasto 0 z de 800 z')).toBeInTheDocument();
+    expect(
+      screen.getByText(/o livro sugere 800 z de dinheiro inicial/),
+    ).toBeInTheDocument();
   });
 
   it('filters the catalog by kind and by name, ignoring accents', async () => {

@@ -129,7 +129,7 @@ describe('characterMarkdown', () => {
         '',
         'PV 50/50 · PM 45/45 · PI 6/6 · Crise 25 · Defesa 8 · Def.M 8 · Iniciativa 0',
         '',
-        'EXP 0 · Pontos de Fabula 3 · 0 z',
+        'EXP 0 · Pontos de Fabula 3 · 500 z',
       ].join('\n'),
     );
   });
@@ -171,7 +171,7 @@ describe('characterMarkdown', () => {
     };
     expect(characterMarkdown(ch, STATS, ch.attributes)).toContain(
       [
-        'EXP 0 · Pontos de Fabula 3 · 0 z',
+        'EXP 0 · Pontos de Fabula 3 · 500 z',
         '',
         '**Estado:** VIG ▲ · AST ▲ · DES ▼ · VON ▼',
       ].join('\n'),
