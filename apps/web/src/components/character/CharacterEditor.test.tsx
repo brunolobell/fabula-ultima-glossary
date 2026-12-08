@@ -801,3 +801,34 @@ describe('Character Builder editor: another tab', () => {
     expect(loadCharacter('a')).toBeNull();
   });
 });
+
+describe('Character editor: at least 2 Classes', () => {
+  const warning = () => screen.queryByText(/Escolha pelo menos 2 classes/);
+  const hint = () => screen.queryByText(/remova um nível de um Poder/i);
+
+  it('warns until a second Class is chosen', async () => {
+    await openEditor();
+    expect(warning()).toBeInTheDocument();
+    addClass('elementalista');
+    expect(warning()).toBeInTheDocument();
+    addClass('quimerista');
+    expect(warning()).not.toBeInTheDocument();
+  });
+
+  it('says how to make room when one Class holds every level', async () => {
+    await openEditor({ classes: [elementalistAt(5)] });
+    expect(warning()).toBeInTheDocument();
+    expect(hint()).toBeInTheDocument();
+  });
+
+  it('does not ask for room while a level is free', async () => {
+    await openEditor({ classes: [elementalistAt(2)] });
+    expect(warning()).toBeInTheDocument();
+    expect(hint()).not.toBeInTheDocument();
+  });
+
+  it('warns on the Visão geral tab too', async () => {
+    await openEditor({ classes: [elementalistAt(2)] }, '');
+    expect(warning()).toBeInTheDocument();
+  });
+});

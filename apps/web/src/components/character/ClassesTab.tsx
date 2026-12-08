@@ -20,6 +20,7 @@ import {
 import { SOURCE_LABEL } from '../../lib/sources';
 import { BenefitChooser } from './BenefitChooser';
 import { ClassCard } from './ClassCard';
+import { ClassCountWarning } from './ClassCountWarning';
 import { HeroicSkillsSection } from './HeroicSkillsSection';
 import { LABEL, type Edit } from './shared';
 
@@ -109,6 +110,7 @@ export function ClassesTab({
             Remova {-free} {free === -1 ? 'nível' : 'níveis'}
           </p>
         )}
+        <ClassCountWarning character={character} />
 
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1">

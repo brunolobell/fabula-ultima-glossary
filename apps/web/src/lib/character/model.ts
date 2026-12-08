@@ -100,6 +100,7 @@ export interface Character {
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 50;
 export const MAX_CLASS_LEVEL = 10;
+export const MIN_CLASSES = 2;
 export const MAX_OPEN_CLASSES = 3;
 export const MAX_BONDS = 6;
 /** The largest EXP, Pontos de Fabula, Zênites or current PV, PM and PI. */

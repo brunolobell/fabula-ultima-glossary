@@ -5,6 +5,7 @@ import { MAX_BONDS, type Character } from '../../lib/character/model';
 import { spellGroups, supremeSpells } from '../../lib/character/spells';
 import { TextField } from '../assembler/Fields';
 import { AdjustmentsFields } from './AdjustmentsFields';
+import { ClassCountWarning } from './ClassCountWarning';
 import type { Edit } from './shared';
 import { tabId, tabSearch, type TabId } from './tabs';
 
@@ -60,6 +61,7 @@ export function OverviewTab({
       <AdjustmentsFields character={character} update={update} />
 
       <h2 className="h-minor">Resumo</h2>
+      <ClassCountWarning character={character} />
       <ul className="grid gap-1">
         {summary.map(([label, tab]) => (
           <li key={label}>
