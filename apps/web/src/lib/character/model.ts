@@ -1,5 +1,6 @@
 import type { DamageType, Species } from '../../api/types';
 import type { ConditionId } from '../conditions';
+import type { CharacterFeature } from '../features';
 
 export type AttributeKey = 'des' | 'vig' | 'ast' | 'von';
 export type Die = 6 | 8 | 10 | 12;
@@ -115,6 +116,7 @@ export interface Character {
   spells: SpellPick[];
   equipment: CharacterEquipment;
   bonds: Bond[];
+  features: CharacterFeature[];
   adjustments: Adjustment[];
   exp: number;
   fabulaPoints: number;
@@ -155,6 +157,7 @@ export function newCharacter(id: string, now: string): Character {
     spells: [],
     equipment: emptyEquipment(),
     bonds: [],
+    features: [],
     adjustments: [],
     exp: 0,
     fabulaPoints: 3,

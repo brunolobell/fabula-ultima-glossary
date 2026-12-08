@@ -1,6 +1,7 @@
 import type { DamageType, Species } from '../../api/types';
 import { CONDITIONS } from '../conditions';
 import { DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
+import { FEATURE_KINDS, type CharacterFeature } from '../features';
 import {
   MAX_COUNT,
   MAX_LEVEL,
@@ -41,6 +42,7 @@ const EMOTIONS: Emotion[] = [
 ];
 const AFFINITY_CODES: AffinityCode[] = ['RS', 'IM', 'AB', 'VU'];
 const SPECIES = Object.keys(SPECIES_LABEL) as Species[];
+const FEATURE_KIND_IDS = FEATURE_KINDS.map((k) => k.id);
 const STATS: AdjustableStat[] = [
   'pv',
   'pm',
@@ -198,6 +200,21 @@ function equipment(v: unknown): CharacterEquipment {
   return out;
 }
 
+function feature(v: unknown): CharacterFeature {
+  if (!isObj(v)) return fail();
+  const kind = oneOf(v.kind, FEATURE_KIND_IDS);
+  const slug = v.slug === null ? null : required(v.slug);
+  // Only a Peculiaridade is an Entry.
+  if ((kind === 'peculiarity') !== (slug !== null)) return fail();
+  return {
+    id: required(v.id),
+    kind,
+    name: required(v.name),
+    description: str(v.description, ''),
+    slug,
+  };
+}
+
 /**
  * Checks `raw` field by field and fills what is missing from `newCharacter`.
  * Throws `Invalid` when a present field has the wrong shape.
@@ -266,6 +283,7 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
         emotions: list(b.emotions, (e) => oneOf(e, EMOTIONS)),
       };
     }),
+    features: list(raw.features, feature),
     adjustments: list(raw.adjustments, (a) => {
       if (!isObj(a)) return fail();
       if (typeof a.value !== 'number' || !Number.isFinite(a.value))

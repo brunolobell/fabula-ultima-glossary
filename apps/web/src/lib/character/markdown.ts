@@ -13,6 +13,7 @@ import { displayName, SLOT_IDS } from './model';
 import { ATTRIBUTE_LABEL, currentValue } from './stats';
 import { CONDITIONS, GUARD } from '../conditions';
 import { DAMAGE_LABEL, DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
+import { groupFeatures } from '../features';
 import { costOnly, type SpellGroup } from './spells';
 import type { Stats } from './stats';
 
@@ -161,6 +162,14 @@ export function characterMarkdown(
     spellLines.push(`- **${label}:** ${names}`);
   }
 
+  const features = groupFeatures(ch.features).flatMap((g) =>
+    g.features.map((f) => {
+      const line = `- **${g.kind.label}:** ${f.name}`;
+      const text = f.description.trim().replace(/\s*[\r\n]\s*/g, ' ');
+      return text ? `${line} (${text})` : line;
+    }),
+  );
+
   const bonds = ch.bonds.map((b) => {
     const emotions = b.emotions.map((e) => EMOTION_LABEL[e]).join(', ');
     return emotions ? `- ${b.name}: ${emotions}` : `- ${b.name}`;
@@ -182,6 +191,7 @@ export function characterMarkdown(
     ...section('Classes', classes),
     ...section('Poderes Heroicos', heroic),
     ...section('Feitiços', spellLines),
+    ...section('Características', features),
     ...section('Equipamento', equipmentLines(ch)),
     ...section('Laços', bonds),
     ...section('Ajustes', adjustments),

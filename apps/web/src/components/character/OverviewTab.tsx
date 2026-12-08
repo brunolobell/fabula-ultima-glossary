@@ -36,6 +36,7 @@ export function OverviewTab({
     [`Classes: ${classes}`, 'classes'],
     [`Poderes Heroicos: ${character.heroicSkills.length}`, 'classes'],
     [`Feitiços: ${spells}`, 'feiticos'],
+    [`Características: ${character.features.length}`, 'caracteristicas'],
     [`Equipamento: ${ownedText}`, 'equipamento'],
     [`Laços: ${character.bonds.length} de ${MAX_BONDS}`, 'lacos'],
   ];

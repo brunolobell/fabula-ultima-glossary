@@ -847,7 +847,8 @@ const fold = (s: string) =>
  * the "PV or PM" Class Dançarino with one Skill, and what grants Spells (Magia
  * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
  * supreme Heroic Skill Vulcão), two armors, a shield, a one-handed weapon, a
- * rare accessory and the Guardião with Duplo Escudeiro, for the Character
+ * rare accessory, the Guardião with Duplo Escudeiro and the two
+ * Peculiarities, for the Character
  * Builder.
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
@@ -868,7 +869,7 @@ export function mockApi({
   spellLists?: boolean;
 } = {}) {
   const extra: Entry[] = [
-    ...(peculiarities ? [grilhoes, voo] : []),
+    ...(peculiarities || builder ? [grilhoes, voo] : []),
     ...(builder
       ? [
           magiaElementalGranting,
