@@ -511,12 +511,17 @@ describe('validateSeed', () => {
 
     it('marks exactly the Skills and Heroic Skills that grant Spells', () => {
       expect(validateSeed(seedEntries)).toEqual([]);
+      // Feature grants are pinned by each kind's own spec, under `features/`.
       const granting = Object.fromEntries(
-        seedEntries.flatMap((e) =>
-          (e.type === 'skill' || e.type === 'heroic-skill') && e.details.grants
-            ? [[resolveSlug(e), e.details.grants]]
-            : [],
-        ),
+        seedEntries.flatMap((e) => {
+          if (e.type !== 'skill' && e.type !== 'heroic-skill') return [];
+          const spells = Object.entries(e.details.grants ?? {}).filter(
+            ([key]) => key !== 'features',
+          );
+          return spells.length > 0
+            ? [[resolveSlug(e), Object.fromEntries(spells)]]
+            : [];
+        }),
       );
       const listOf = (classSlug: string) => ({
         spells: { lists: [classSlug], perLevel: 1, known: true },
