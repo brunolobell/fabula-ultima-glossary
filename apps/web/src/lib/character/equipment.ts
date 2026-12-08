@@ -3,6 +3,7 @@ import type {
   EntrySummary,
   EquipmentDetails,
 } from '../../api/types';
+import { classTraitsOf } from '../classTraits';
 import {
   SLOT_IDS,
   type AttributeKey,
@@ -252,6 +253,23 @@ export function equippedNumbers(
   return out;
 }
 
+/** The free benefits of the character's Classes. */
+export function characterTraits(ch: Character, lookup: Lookup): ClassTrait[] {
+  return ch.classes.flatMap((c) => {
+    const entry = lookup(c.slug);
+    return entry?.type === 'class' ? classTraitsOf(entry) : [];
+  });
+}
+
+/** The benefit a martial item needs and no Class gives; null when it may be used. */
+export function missingTrait(
+  d: EquipmentDetails,
+  classTraits: readonly ClassTrait[],
+): ClassTrait | null {
+  const trait = neededTrait(d);
+  return trait && !classTraits.includes(trait) ? trait : null;
+}
+
 /** The Class free benefit a martial item needs. */
 function neededTrait(d: EquipmentDetails): ClassTrait | null {
   if (!d.martial) return null;
@@ -269,8 +287,7 @@ export function martialWarnings(
 ): Record<SlotId, boolean> {
   const warns = (slot: SlotId) => {
     const d = detailsIn(ch, slot, lookup);
-    const trait = d && neededTrait(d);
-    return !!trait && !classTraits.includes(trait);
+    return !!d && !!missingTrait(d, classTraits);
   };
   return {
     mainHand: warns('mainHand'),

@@ -5,12 +5,19 @@ import type {
   EquipmentDetails,
   EquipmentKind,
 } from '../../api/types';
-import { addItem, catalog } from '../../lib/character/equipment';
+import {
+  addItem,
+  catalog,
+  characterTraits,
+  missingTrait,
+} from '../../lib/character/equipment';
 import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
+import { CLASS_TRAIT_LABEL } from '../../lib/classTraits';
 import { entryPath } from '../../lib/entryTypes';
 import { EQUIPMENT_KIND_FILTERS } from '../../lib/equipmentKinds';
 import { equipmentPrice } from '../../lib/statCells';
+import { Hint } from './Hint';
 import { LABEL, type Edit } from './shared';
 
 /** The results shown at first, and added by each "Mostrar mais". */
@@ -38,10 +45,17 @@ export function EquipmentCatalog({
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE);
   const [status, setStatus] = useState('');
+  // The blocked item last clicked or tapped: a phone has no hover.
+  const [explained, setExplained] = useState('');
   const items = useMemo(
     () => catalog(entries, character.level),
     [entries, character.level],
   );
+  const bySlug = useMemo(
+    () => new Map(entries.map((e) => [e.slug, e])),
+    [entries],
+  );
+  const traits = characterTraits(character, (slug) => bySlug.get(slug));
   const query = fold(search.trim());
   const found = items.filter(
     (e) =>
@@ -101,6 +115,10 @@ export function EquipmentCatalog({
         <ul className="divide-y divide-line border-y border-line">
           {found.slice(0, limit).map((entry) => {
             const d = entry.details as EquipmentDetails;
+            const missing = missingTrait(d, traits);
+            const why = missing
+              ? `Nenhuma classe selecionada permite ${CLASS_TRAIT_LABEL[missing].toLowerCase()}.`
+              : '';
             return (
               <li
                 key={entry.slug}
@@ -116,14 +134,38 @@ export function EquipmentCatalog({
                     {d.martial && ' · marcial'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="chip"
-                  aria-label={`Adicionar ${entry.name}`}
-                  onClick={() => add(entry)}
-                >
-                  Adicionar
-                </button>
+                {missing ? (
+                  // `aria-disabled`, not `disabled`: the button must still be
+                  // hovered and focused for its tooltip.
+                  <Hint label="Item marcial" phrase={why}>
+                    {(describedBy) => (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-label={`Adicionar ${entry.name}`}
+                        aria-disabled="true"
+                        aria-describedby={describedBy}
+                        onClick={() => setExplained(entry.slug)}
+                      >
+                        Adicionar
+                      </button>
+                    )}
+                  </Hint>
+                ) : (
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-label={`Adicionar ${entry.name}`}
+                    onClick={() => add(entry)}
+                  >
+                    Adicionar
+                  </button>
+                )}
+                {missing && explained === entry.slug && (
+                  <p role="status" className="basis-full text-meta text-primary">
+                    {why}
+                  </p>
+                )}
               </li>
             );
           })}

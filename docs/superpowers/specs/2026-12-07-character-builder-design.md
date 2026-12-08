@@ -90,7 +90,7 @@ Rules:
 - **Owned items and slots.** The character owns a list of items (the same item may be owned twice). "Equipado" has four slots: mão principal, mão secundária, armadura, acessório; "Mochila" is every owned item not in a slot. Artefatos stay in the Mochila.
 - **Slot rules.** A one-handed weapon goes in either hand; a two-handed weapon goes in the main hand and keeps the off hand empty (what was there returns to the Mochila); a shield goes in the off hand, and in the main hand only with the Skill Duplo Escudeiro; armor and accessory each have their slot.
 - **Numbers.** Armor "Dado de DES +N" / "Dado de AST +N" use the **current** die plus N; a plain number replaces the die. Shields add their "+N" to Defesa and Def.M (both shields with two). Armor Iniciativa is added. Manual adjustments still add on top. An unreadable value is ignored with a warning.
-- **Martial items** only warn: melee weapon, ranged weapon, armor and shield need the matching Class free benefit.
+- **Martial items:** melee weapon, ranged weapon, armor and shield need the matching Class free benefit. Without it the shop's "Adicionar" is disabled, with a tooltip saying why (changed 2026-12-08; before, it only warned). Items already owned stay and their slot warns.
 - **Budget:** 500 z up to level 5, 500 + 50 × level above; "gasto" is the sum of the cost of every owned item (no price counts 0); over budget only warns. The zênites field stays the money the character carries.
 - **Catalog:** basic items and the Atlas custom weapon examples at any level; rare items only above level 5 (owned ones stay if the level drops).
 

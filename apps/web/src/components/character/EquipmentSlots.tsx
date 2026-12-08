@@ -2,7 +2,6 @@ import { useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntrySummary, EquipmentDetails } from '../../api/types';
 import { decorateChecks } from '../../lib/check';
-import { classTraitsOf } from '../../lib/classTraits';
 import {
   canEquip,
   detailsOf,
@@ -10,6 +9,7 @@ import {
   equippedNumbers,
   fitsSlot,
   itemIn,
+  characterTraits,
   martialWarnings,
   offHandTaken,
   removeItem,
@@ -77,10 +77,7 @@ export function EquipmentSlots({
   const ids = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const lookup = (slug: string) => bySlug.get(slug);
-  const traits = character.classes.flatMap((c) => {
-    const entry = bySlug.get(c.slug);
-    return entry?.type === 'class' ? classTraitsOf(entry) : [];
-  });
+  const traits = characterTraits(character, lookup);
   const martial = martialWarnings(character, lookup, traits);
   const { unreadable } = equippedNumbers(
     character,

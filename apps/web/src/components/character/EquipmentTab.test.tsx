@@ -327,3 +327,48 @@ describe('Equipamento catalog', () => {
     expect(screen.queryByRole('button', { name: /Mostrar mais/ })).toBeNull();
   });
 });
+
+describe('Equipamento tab: martial items in the shop', () => {
+  const shop = () => region('Adicionar item');
+  const button = (name: string) =>
+    shop().getByRole('button', { name: `Adicionar ${name}` });
+  const WHY = 'Nenhuma classe selecionada permite armaduras marciais.';
+
+  it('disables "Adicionar" when no Class allows the item, and says why', async () => {
+    await openTab();
+    const add = button('Cota de placas');
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(add).toHaveAccessibleDescription(WHY);
+    fireEvent.click(add);
+    expect(saved().items).toHaveLength(0);
+  });
+
+  it('shows the reason on mouse hover, and under the item after a tap', async () => {
+    await openTab();
+    const add = button('Cota de placas');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.pointerEnter(add.parentElement!, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(WHY);
+    fireEvent.pointerLeave(add.parentElement!);
+    fireEvent.click(add);
+    const row = add.closest('li')!;
+    expect(within(row).getByRole('status')).toHaveTextContent(WHY);
+  });
+
+  it('leaves it enabled with the matching Class', async () => {
+    await openTab({
+      classes: [
+        { slug: 'guardiao', name: 'Guardião', benefit: null, skills: [] },
+      ],
+    });
+    const add = button('Cota de placas');
+    expect(add).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(add);
+    expect(saved().items).toHaveLength(1);
+  });
+
+  it('never blocks an item that is not martial', async () => {
+    await openTab();
+    expect(button('Camisa de seda')).not.toHaveAttribute('aria-disabled');
+  });
+});

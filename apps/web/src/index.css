@@ -447,13 +447,14 @@
     font-size: 1rem;
     cursor: pointer;
   }
-  .chip:hover:not(:disabled) {
+  .chip:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--tint-key);
   }
   /* A rule-enforcing button that cannot act now (Adicionar classe at three
      open Classes, a Skill + with no free level): muted text and a dashed
      outline, so it does not depend on colour alone, and no hover tint. */
-  .chip:disabled {
+  .chip:disabled,
+  .chip[aria-disabled='true'] {
     color: var(--ink-muted);
     border-color: var(--line);
     border-style: dashed;
