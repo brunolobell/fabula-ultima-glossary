@@ -208,8 +208,8 @@ function feature(v: unknown): CharacterFeature {
   if (!isObj(v)) return fail();
   const kind = oneOf(v.kind, FEATURE_KIND_IDS);
   const slug = v.slug === null ? null : required(v.slug);
-  // Only a Peculiaridade is an Entry.
-  if ((kind === 'peculiarity') !== (slug !== null)) return fail();
+  // A Peculiaridade is always an Entry; another kind may be typed in.
+  if (kind === 'peculiarity' && slug === null) return fail();
   return {
     id: required(v.id),
     kind,

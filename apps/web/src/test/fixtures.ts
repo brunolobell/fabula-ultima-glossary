@@ -4,6 +4,7 @@ import type {
   Entry,
   EntryWithChildren,
   EquipmentDetails,
+  FeatureKind,
   Role,
   SpellDetails,
 } from '../api/types';
@@ -849,6 +850,77 @@ const duploEscudeiro: Entry = {
   details: { classSlug: 'guardiao', maxLevel: 1 },
 };
 
+/** The Character Builder's Características tab: what is picked, and who grants it. */
+const option = (
+  id: string,
+  slug: string,
+  name: string,
+  kind: FeatureKind,
+  classSlug: string | null,
+): Entry => ({
+  ...dancaDoAnjo,
+  id,
+  slug,
+  name,
+  summary: `${name}, em resumo.`,
+  details: { kind, classSlug },
+});
+const virtuoso: Entry = {
+  ...dancarino,
+  id: '92',
+  slug: 'virtuoso',
+  name: 'Virtuoso',
+  summary: 'Músico mágico.',
+  page: 148,
+  details: {
+    otherNames: [],
+    quote: null,
+    freeBenefits: ['Aumenta permanentemente seus PM máximos em 5.'],
+    traits: ['mp'],
+  },
+};
+const magicanto: Entry = {
+  ...danca,
+  id: '93',
+  slug: 'magicanto',
+  name: 'Magicanto',
+  page: 149,
+  details: {
+    classSlug: 'virtuoso',
+    maxLevel: 10,
+    grants: {
+      features: [
+        {
+          kinds: ['key', 'tone'],
+          perLevel: 1,
+          base: 1,
+          atLeastOne: ['key', 'tone'],
+        },
+      ],
+    },
+  },
+};
+const irmaozao: Entry = {
+  ...voo,
+  id: '94',
+  slug: 'irmaozao',
+  name: 'Irmãozão',
+  summary: 'Cuida do grupo no acampamento.',
+  page: 125,
+};
+const featureEntries: Entry[] = [
+  option('95', 'danca-do-unicornio', 'Dança do Unicórnio', 'dance', 'dancarino'),
+  virtuoso,
+  magicanto,
+  option('96', 'escala-da-chama', 'Escala da Chama', 'key', 'virtuoso'),
+  option('97', 'escala-da-geada', 'Escala da Geada', 'key', 'virtuoso'),
+  option('98', 'tom-agitado', 'Tom Agitado', 'tone', 'virtuoso'),
+  irmaozao,
+  option('99', 'colheita', 'Colheita', 'camp-activity', null),
+  option('100', 'porcao-dupla', 'Porção Dupla', 'camp-activity', null),
+  option('101', 'sono-profundo', 'Sono Profundo', 'camp-activity', null),
+];
+
 const HEAVY_FORGES = ['quick-assembly', 'quick-assembly-role', 'npc-spells'];
 
 const summaryOf = ({
@@ -889,7 +961,9 @@ const fold = (s: string) =>
  * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
  * supreme Heroic Skill Vulcão), two armors, a shield, a one-handed weapon, a
  * rare accessory, the Guardião with Duplo Escudeiro and the two
- * Peculiarities, for the Character Builder.
+ * Peculiarities, for the Character Builder. Also what its Características tab
+ * picks: a third Dança, the Virtuoso with Magicanto (two Escalas, one Tom),
+ * the Peculiaridade Irmãozão and three camp activities.
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
  */
@@ -925,6 +999,7 @@ export function mockApi({
           ...equipmentEntries,
           guardiao,
           duploEscudeiro,
+          ...featureEntries,
         ]
       : []),
     ...(spellLists ? spellListEntries : []),

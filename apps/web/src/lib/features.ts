@@ -1,4 +1,5 @@
 import type { FeatureKind as EntryFeatureKind } from '../api/types';
+import type { Character } from './character/model';
 
 /**
  * Character Features: the options a character takes from a Class sub-system,
@@ -10,6 +11,8 @@ export type FeatureKind = EntryFeatureKind | 'peculiarity';
 export interface FeatureKindInfo {
   id: FeatureKind;
   label: string;
+  /** Agrees with the label, for "Escolha uma dança". */
+  article: 'um' | 'uma';
   /**
    * Slugs of the Classes that give it; empty = always offered. `project` is the
    * exception: it follows the `projects` trait of any Class.
@@ -20,35 +23,44 @@ export interface FeatureKindInfo {
 const kind = (
   id: FeatureKind,
   label: string,
+  article: FeatureKindInfo['article'],
   ...classes: string[]
-): FeatureKindInfo => ({ id, label, classes });
+): FeatureKindInfo => ({ id, label, article, classes });
 
 export const FEATURE_KINDS: readonly FeatureKindInfo[] = [
-  kind('alchemy', 'Alquimia', 'inventor'),
-  kind('infusion', 'Infusão', 'inventor'),
-  kind('magitech', 'Tecnomagia', 'inventor'),
-  kind('project', 'Projeto'),
-  kind('arcanum', 'Arcano', 'arcanista'),
-  kind('vehicle', 'Veículo', 'piloto'),
-  kind('armor-module', 'Módulo de armadura', 'piloto'),
-  kind('weapon-module', 'Módulo de arma', 'piloto'),
-  kind('support-module', 'Módulo de suporte', 'piloto'),
-  kind('cookbook', 'Receita', 'gourmet'),
-  kind('ingredient', 'Ingrediente', 'gourmet'),
-  kind('dance', 'Dança', 'dancarino'),
-  kind('garden', 'Jardim', 'floralista'),
-  kind('magiseed', 'Magissemente', 'floralista'),
-  kind('invocation', 'Invocação', 'invocador'),
-  kind('key', 'Escala', 'virtuoso'),
-  kind('tone', 'Tom', 'virtuoso'),
-  kind('verse', 'Verso', 'virtuoso'),
-  kind('psychic-gift', 'Dom', 'esper'),
-  kind('symbol', 'Símbolo', 'simbolista'),
-  kind('therioform', 'Terioforma', 'mutante'),
-  kind('camp-activity', 'Atividade de acampamento'),
-  kind('misc', 'Habilidade diversa'),
-  kind('peculiarity', 'Peculiaridade'),
+  kind('alchemy', 'Alquimia', 'uma', 'inventor'),
+  kind('infusion', 'Infusão', 'uma', 'inventor'),
+  kind('magitech', 'Tecnomagia', 'uma', 'inventor'),
+  kind('project', 'Projeto', 'um'),
+  kind('arcanum', 'Arcano', 'um', 'arcanista'),
+  kind('vehicle', 'Veículo', 'um', 'piloto'),
+  kind('armor-module', 'Módulo de armadura', 'um', 'piloto'),
+  kind('weapon-module', 'Módulo de arma', 'um', 'piloto'),
+  kind('support-module', 'Módulo de suporte', 'um', 'piloto'),
+  kind('cookbook', 'Receita', 'uma', 'gourmet'),
+  kind('ingredient', 'Ingrediente', 'um', 'gourmet'),
+  kind('dance', 'Dança', 'uma', 'dancarino'),
+  kind('garden', 'Jardim', 'um', 'floralista'),
+  kind('magiseed', 'Magissemente', 'uma', 'floralista'),
+  kind('invocation', 'Invocação', 'uma', 'invocador'),
+  kind('key', 'Escala', 'uma', 'virtuoso'),
+  kind('tone', 'Tom', 'um', 'virtuoso'),
+  kind('verse', 'Verso', 'um', 'virtuoso'),
+  kind('psychic-gift', 'Dom', 'um', 'esper'),
+  kind('symbol', 'Símbolo', 'um', 'simbolista'),
+  kind('therioform', 'Terioforma', 'uma', 'mutante'),
+  kind('camp-activity', 'Atividade de acampamento', 'uma'),
+  kind('misc', 'Habilidade diversa', 'uma'),
+  kind('peculiarity', 'Peculiaridade', 'uma'),
 ];
+
+export const kindInfo = (id: FeatureKind): FeatureKindInfo =>
+  FEATURE_KINDS.find((k) => k.id === id)!;
+
+/** The camp activities a character knows: 2, or 3 with the Peculiaridade Irmãozão. */
+export function campActivityLimit(ch: Character): number {
+  return ch.features.some((f) => f.slug === 'irmaozao') ? 3 : 2;
+}
 
 /** The kinds a character with these Classes is offered, in table order. */
 export function offeredKinds(

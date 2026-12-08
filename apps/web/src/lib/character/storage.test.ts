@@ -630,3 +630,46 @@ describe('equipment', () => {
     expect(typeof parsed({ equipment })).toBe('string');
   });
 });
+
+describe('Character Features and their Entries', () => {
+  beforeEach(() => localStorage.clear());
+
+  const TYPED = {
+    id: 'f1',
+    kind: 'dance' as const,
+    name: 'Dança do Anjo',
+    description: 'Escrita à mão.',
+    slug: null,
+  };
+  const LINKED = { ...TYPED, id: 'f2', description: '', slug: 'danca-do-anjo' };
+  const withFeatures = (features: Character['features']): Character => ({
+    ...newCharacter('a', T0),
+    features,
+  });
+
+  it('keeps a typed dance from before the Entries as it was', () => {
+    saveCharacter(withFeatures([TYPED]));
+    const loaded = loadCharacter('a')!;
+    expect(loaded.features).toEqual([TYPED]);
+    saveCharacter(loaded);
+    expect(loadCharacter('a')!.features).toEqual([TYPED]);
+    expect(JSON.parse(exportFile(loaded)).character.features).toEqual([TYPED]);
+  });
+
+  it('round-trips a linked dance through storage and the file', () => {
+    const ch = withFeatures([LINKED]);
+    saveCharacter(ch);
+    expect(loadCharacter('a')!.features).toEqual([LINKED]);
+    const result = parseFile(exportFile(ch), 'b', T1);
+    expect(result.ok && result.character.features).toEqual([LINKED]);
+    expect(JSON.parse(exportFile(ch)).version).toBe(1);
+  });
+
+  it('still refuses a Peculiaridade without its Entry', () => {
+    const ch = withFeatures([{ ...TYPED, kind: 'peculiarity' }]);
+    expect(parseFile(exportFile(ch), 'b', T1)).toEqual({
+      ok: false,
+      error: 'Este arquivo não é um personagem do Códice do Cristal.',
+    });
+  });
+});

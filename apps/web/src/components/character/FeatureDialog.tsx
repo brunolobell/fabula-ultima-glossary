@@ -2,9 +2,20 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import type { EntrySummary, PeculiarityDetails } from '../../api/types';
+import {
+  canAddFeature,
+  featureCandidates,
+  featurePools,
+  kindsWithEntries,
+  poolOf,
+  remainingFor,
+  type AddCheck,
+} from '../../lib/character/featurePools';
+import type { Character } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
 import {
   FEATURE_KINDS,
+  kindInfo,
   type CharacterFeature,
   type FeatureKind,
 } from '../../lib/features';
@@ -19,8 +30,6 @@ function enabled(root: HTMLElement, selector: string): HTMLElement[] {
     (el) => !el.matches(':disabled'),
   );
 }
-
-const kindInfo = (id: FeatureKind) => FEATURE_KINDS.find((k) => k.id === id)!;
 
 /** Where the book lists the options of a kind; null when it lists none. */
 function whereListed(
@@ -48,16 +57,35 @@ function whereListed(
   }
 }
 
+const OK: AddCheck = { ok: true };
+
+/** A new tab, so reading keeps what was typed. */
+function NewTabLink({ to, label }: { to: string; label: string }) {
+  return (
+    <p>
+      <Link
+        to={to}
+        target="_blank"
+        rel="noreferrer"
+        className="tap text-primary underline"
+      >
+        {label} (abre em outra aba)
+      </Link>
+    </p>
+  );
+}
+
 /**
- * Adds a Character Feature in two steps (the kind, then its text), or edits one
- * in the second. A modal: focus moves in, stays in, and `returnFocus` gives it
- * back on close. Every opening starts clean.
+ * Adds a Character Feature in two steps (the kind, then what it is), or edits
+ * one in the second. A kind with `feature` Entries is picked from a list, or
+ * written by hand; a pool limits both. A modal: focus moves in, stays in, and
+ * `returnFocus` gives it back on close. Every opening starts clean.
  */
 export function FeatureDialog({
   editing,
   offered,
-  hasPeculiarity,
-  peculiarities,
+  character,
+  entries,
   bySlug,
   onSave,
   onClose,
@@ -66,8 +94,8 @@ export function FeatureDialog({
   editing: CharacterFeature | null;
   /** The kinds the character's Classes give, and those of everyone. */
   offered: FeatureKind[];
-  hasPeculiarity: boolean;
-  peculiarities: EntrySummary[];
+  character: Character;
+  entries: EntrySummary[];
   bySlug: ReadonlyMap<string, EntrySummary>;
   onSave: (draft: FeatureDraft) => void;
   onClose: () => void;
@@ -79,11 +107,13 @@ export function FeatureDialog({
   const [name, setName] = useState(editing?.name ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [slug, setSlug] = useState(editing?.slug ?? '');
+  const [writing, setWriting] = useState(editing?.slug === null);
   const panel = useRef<HTMLDivElement>(null);
   const left = useRef<FeatureKind | null>(null);
   const id = useId();
   const titleId = `${id}-titulo`;
   const noteId = `${id}-nota`;
+  const reasonId = `${id}-motivo`;
 
   const latest = useRef({ onClose, returnFocus });
   latest.current = { onClose, returnFocus };
@@ -137,13 +167,46 @@ export function FeatureDialog({
     (target ?? root).focus();
   }, [kind]);
 
-  const picking = kind === 'peculiarity';
-  const chosen = picking
-    ? peculiarities.find((p) => p.slug === slug)
-    : undefined;
-  const requirement = (chosen?.details as PeculiarityDetails | undefined)
-    ?.requirement;
-  const ready = picking ? !!chosen : !!name.trim();
+  // Editing adds nothing: limits and lists leave out the one being edited.
+  const others = editing
+    ? {
+        ...character,
+        features: character.features.filter((f) => f.id !== editing.id),
+      }
+    : character;
+  const pools = featurePools(others, (s) => bySlug.get(s), entries);
+  const hasPeculiarity = others.features.some((f) => f.kind === 'peculiarity');
+
+  const peculiar = kind === 'peculiarity';
+  const fromList = !!kind && !peculiar && kindsWithEntries(entries).has(kind);
+  const picking = peculiar || (fromList && !writing);
+  const pool = kind && !peculiar ? poolOf(kind, pools) : null;
+
+  let choices: EntrySummary[] = [];
+  if (peculiar) {
+    choices = entries
+      .filter((e) => e.type === 'peculiarity')
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  } else if (kind && fromList) {
+    choices = featureCandidates(others, kind, entries, pool);
+    // What the feature already is stays choosable.
+    const current = editing?.slug ? bySlug.get(editing.slug) : undefined;
+    if (current && !choices.some((c) => c.slug === current.slug)) {
+      choices = [current, ...choices];
+    }
+  }
+  const chosen = picking ? choices.find((c) => c.slug === slug) : undefined;
+  const requirement = peculiar
+    ? (chosen?.details as PeculiarityDetails | undefined)?.requirement
+    : null;
+  // Under a list, a note already written stays in sight.
+  const showNote = picking && !!editing?.description;
+
+  const check =
+    !editing && kind && !peculiar
+      ? canAddFeature(others, kind, chosen ?? null, pool)
+      : OK;
+  const ready = (picking ? !!chosen : !!name.trim()) && check.ok;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -151,7 +214,7 @@ export function FeatureDialog({
     onSave({
       kind,
       name: chosen ? chosen.name : name.trim(),
-      description: picking ? (editing?.description ?? '') : description.trim(),
+      description: picking && !showNote ? '' : description.trim(),
       slug: chosen ? chosen.slug : null,
     });
     onClose();
@@ -161,9 +224,33 @@ export function FeatureDialog({
     ? `${editing ? 'Editar' : 'Adicionar'}: ${kindInfo(kind).label}`
     : 'Adicionar característica';
   const link = kind && whereListed(kind, bySlug);
-  const kinds = showAll
-    ? FEATURE_KINDS
-    : FEATURE_KINDS.filter((k) => offered.includes(k.id));
+  const kinds = (
+    showAll
+      ? FEATURE_KINDS
+      : FEATURE_KINDS.filter((k) => offered.includes(k.id))
+  ).map((k) => {
+    const limit = k.id === 'peculiarity' ? null : poolOf(k.id, pools);
+    const added = limit ? canAddFeature(others, k.id, null, limit) : OK;
+    return {
+      ...k,
+      remaining: limit ? remainingFor(k.id, limit) : null,
+      reason: added.ok ? null : added.reason,
+    };
+  });
+  // Two kinds of one full pool share its reason.
+  const reasons = [...new Set(kinds.flatMap((k) => k.reason ?? []))];
+
+  const descriptionField = (
+    <label className="flex flex-col gap-1">
+      <span className={LABEL}>Descrição</span>
+      <textarea
+        className="field"
+        rows={4}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+      />
+    </label>
+  );
 
   return createPortal(
     <div
@@ -195,21 +282,41 @@ export function FeatureDialog({
             <div className="mt-4 flex flex-wrap gap-2">
               {kinds.map((k) => {
                 const taken = k.id === 'peculiarity' && hasPeculiarity;
+                const describedBy = taken
+                  ? noteId
+                  : k.reason
+                    ? `${reasonId}-${reasons.indexOf(k.reason)}`
+                    : undefined;
                 return (
                   <button
                     key={k.id}
                     type="button"
                     className="chip"
                     data-kind={k.id}
-                    disabled={taken}
-                    aria-describedby={taken ? noteId : undefined}
-                    onClick={() => setKind(k.id)}
+                    disabled={taken || !!k.reason}
+                    aria-describedby={describedBy}
+                    onClick={() => {
+                      // Another kind starts on its list again.
+                      if (left.current !== k.id) setWriting(false);
+                      setKind(k.id);
+                    }}
                   >
                     {k.label}
+                    {k.remaining !== null &&
+                      ` (${k.remaining} ${k.remaining === 1 ? 'restante' : 'restantes'})`}
                   </button>
                 );
               })}
             </div>
+            {reasons.map((reason, i) => (
+              <p
+                key={reason}
+                id={`${reasonId}-${i}`}
+                className="mt-2 text-meta"
+              >
+                {reason}
+              </p>
+            ))}
             {hasPeculiarity && (
               <p id={noteId} className="mt-2 text-meta">
                 O personagem já tem uma Peculiaridade.
@@ -228,27 +335,45 @@ export function FeatureDialog({
           </>
         ) : (
           <form className="mt-4 grid gap-3" onSubmit={submit}>
+            {kind === 'arcanum' && (
+              <p className="text-meta">
+                Um Arcano na criação; os outros vêm da história.
+              </p>
+            )}
             {picking ? (
               <>
                 <label className="flex flex-col gap-1">
-                  <span className={LABEL}>Peculiaridade</span>
+                  <span className={LABEL}>{kindInfo(kind).label}</span>
                   <select
                     className="field min-w-0"
                     value={chosen?.slug ?? ''}
                     onChange={(event) => setSlug(event.target.value)}
                   >
-                    <option value="">Escolha uma peculiaridade</option>
-                    {peculiarities.map((p) => (
-                      <option key={p.slug} value={p.slug}>
-                        {p.name}
+                    <option value="">
+                      Escolha {kindInfo(kind).article}{' '}
+                      {kindInfo(kind).label.toLowerCase()}
+                    </option>
+                    {choices.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name}
                       </option>
                     ))}
                   </select>
                 </label>
+                {choices.length === 0 && (
+                  <p className="text-meta">Não há outra opção na lista.</p>
+                )}
                 {chosen && <p>{chosen.summary}</p>}
+                {chosen && !peculiar && (
+                  <NewTabLink
+                    to={entryPath(chosen)}
+                    label={`Ver ${chosen.name}`}
+                  />
+                )}
                 {requirement && (
                   <p className="text-meta">Requisito: {requirement}</p>
                 )}
+                {showNote && descriptionField}
               </>
             ) : (
               <>
@@ -261,32 +386,34 @@ export function FeatureDialog({
                     onChange={(event) => setName(event.target.value)}
                   />
                 </label>
-                <label className="flex flex-col gap-1">
-                  <span className={LABEL}>Descrição</span>
-                  <textarea
-                    className="field"
-                    rows={4}
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                  />
-                </label>
+                {descriptionField}
               </>
             )}
-            {link && (
-              // A new tab, so reading the options keeps what was typed.
-              <p>
-                <Link
-                  to={link.to}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="tap text-primary underline"
+            {fromList && (
+              <div>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-pressed={writing}
+                  onClick={() => setWriting((v) => !v)}
                 >
-                  {link.label} (abre em outra aba)
-                </Link>
+                  Escrever outra
+                </button>
+              </div>
+            )}
+            {link && <NewTabLink to={link.to} label={link.label} />}
+            {!check.ok && (
+              <p id={reasonId} className="text-meta">
+                {check.reason}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="chip" disabled={!ready}>
+              <button
+                type="submit"
+                className="chip"
+                disabled={!ready}
+                aria-describedby={check.ok ? undefined : reasonId}
+              >
                 {editing ? 'Salvar' : 'Adicionar'}
               </button>
               {!editing && (

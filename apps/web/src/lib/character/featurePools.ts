@@ -1,0 +1,254 @@
+import type {
+  EntrySummary,
+  FeatureDetails,
+  FeatureGrant,
+  Grants,
+} from '../../api/types';
+import {
+  campActivityLimit,
+  kindInfo,
+  type CharacterFeature,
+  type FeatureKind,
+} from '../features';
+import type { Character } from './model';
+import type { Lookup } from './spells';
+
+/**
+ * How many Character Features a character may take, by pool: a Skill's grant
+ * over one or more kinds, or the fixed pool of camp activities. Nothing here
+ * removes a feature: a pool over its size only says so.
+ */
+export interface FeaturePool {
+  /** The granting Skill's slug; 'camp-activity' for the fixed pool. */
+  source: string;
+  label: string;
+  kinds: FeatureKind[];
+  grant: FeatureGrant | null;
+  size: number;
+  /** The character's features of these kinds, typed or linked. */
+  count: number;
+  over: number;
+  /** `atLeastOne` kinds not yet owned. */
+  missing: FeatureKind[];
+  /** The tiers owned through Entries, by kind (tiered options only). */
+  ownedTiers: Partial<Record<FeatureKind, number[]>>;
+}
+
+export type AddCheck = { ok: true } | { ok: false; reason: string };
+
+const CAMP: FeatureKind = 'camp-activity';
+const TIER_LABEL = ['básica', 'avançada', 'superior'];
+
+const detailsOf = (entry: EntrySummary) => entry.details as FeatureDetails;
+
+const grantsOf = (entry: EntrySummary | undefined): FeatureGrant[] =>
+  (entry?.details as { grants?: Grants } | undefined)?.grants?.features ?? [];
+
+/** The `feature` Entries of one kind. */
+const optionsOf = (kind: FeatureKind, entries: EntrySummary[]) =>
+  entries.filter((e) => e.type === 'feature' && detailsOf(e).kind === kind);
+
+function tiersOwned(
+  ch: Character,
+  kind: FeatureKind,
+  entries: EntrySummary[],
+): number[] {
+  const owned = new Set(ch.features.map((f) => f.slug));
+  return optionsOf(kind, entries).flatMap((e) => {
+    const { tier } = detailsOf(e);
+    return tier && owned.has(e.slug) ? [tier] : [];
+  });
+}
+
+function toPool(
+  ch: Character,
+  entries: EntrySummary[],
+  source: string,
+  label: string,
+  kinds: FeatureKind[],
+  grant: FeatureGrant | null,
+  size: number,
+): FeaturePool {
+  const count = ch.features.filter((f) => kinds.includes(f.kind)).length;
+  const ownedTiers: FeaturePool['ownedTiers'] = {};
+  for (const kind of kinds) ownedTiers[kind] = tiersOwned(ch, kind, entries);
+  return {
+    source,
+    label,
+    kinds,
+    grant,
+    size,
+    count,
+    over: Math.max(0, count - size),
+    missing:
+      size === 0
+        ? []
+        : (grant?.atLeastOne ?? []).filter(
+            (kind) => !ch.features.some((f) => f.kind === kind),
+          ),
+    ownedTiers,
+  };
+}
+
+/**
+ * The grants of the held Skills in Class order, then the camp activities (when
+ * that kind has Entries), then an empty pool for each grant in the data that no
+ * held Skill gives.
+ */
+export function featurePools(
+  ch: Character,
+  lookup: Lookup,
+  entries: EntrySummary[],
+): FeaturePool[] {
+  const pools: FeaturePool[] = [];
+  const held = new Set<string>();
+  for (const skill of ch.classes.flatMap((c) => c.skills)) {
+    const entry = lookup(skill.slug);
+    for (const grant of grantsOf(entry)) {
+      held.add(skill.slug);
+      const size = grant.perLevel * skill.level + (grant.base ?? 0);
+      pools.push(
+        toPool(ch, entries, skill.slug, entry!.name, grant.kinds, grant, size),
+      );
+    }
+  }
+  if (optionsOf(CAMP, entries).length > 0) {
+    pools.push(
+      toPool(
+        ch,
+        entries,
+        CAMP,
+        'Atividades de acampamento',
+        [CAMP],
+        null,
+        campActivityLimit(ch),
+      ),
+    );
+  }
+  for (const entry of entries) {
+    if (entry.type !== 'skill' || held.has(entry.slug)) continue;
+    for (const grant of grantsOf(entry)) {
+      pools.push(
+        toPool(ch, entries, entry.slug, entry.name, grant.kinds, grant, 0),
+      );
+    }
+  }
+  return pools;
+}
+
+/** The pool that limits a kind; null when nothing does. */
+export function poolOf(
+  kind: FeatureKind,
+  pools: FeaturePool[],
+): FeaturePool | null {
+  return pools.find((p) => p.kinds.includes(kind)) ?? null;
+}
+
+export function kindsWithEntries(entries: EntrySummary[]): Set<FeatureKind> {
+  return new Set(
+    entries.flatMap((e) => (e.type === 'feature' ? [detailsOf(e).kind] : [])),
+  );
+}
+
+const isRepeatable = (kind: FeatureKind, pool: FeaturePool | null) =>
+  !!(pool?.grant?.repeatable as FeatureKind[] | undefined)?.includes(kind);
+
+/** Whether the character already has this Entry and cannot take it again. */
+export function alreadyOwned(
+  ch: Character,
+  kind: FeatureKind,
+  slug: string,
+  pool: FeaturePool | null,
+): boolean {
+  return !isRepeatable(kind, pool) && ch.features.some((f) => f.slug === slug);
+}
+
+/** The Entries of a kind that can still be picked, by name. */
+export function featureCandidates(
+  ch: Character,
+  kind: FeatureKind,
+  entries: EntrySummary[],
+  pool: FeaturePool | null,
+): EntrySummary[] {
+  const tiers = tiersOwned(ch, kind, entries);
+  return optionsOf(kind, entries)
+    .filter((e) => {
+      const { tier } = detailsOf(e);
+      return (
+        !alreadyOwned(ch, kind, e.slug, pool) &&
+        (!tier || tier === 1 || tiers.includes(tier - 1))
+      );
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+}
+
+/**
+ * How many more features of this kind the pool takes: its free slots, minus
+ * those held back for the other kinds it still needs one of.
+ */
+export function remainingFor(kind: FeatureKind, pool: FeaturePool): number {
+  const held = pool.missing.filter((k) => k !== kind).length;
+  return Math.max(0, pool.size - pool.count - held);
+}
+
+/** Why the pool takes no more of this kind; null when it does. */
+function poolReason(kind: FeatureKind, pool: FeaturePool): string | null {
+  if (remainingFor(kind, pool) > 0) return null;
+  const { source, label, size, count, kinds, missing } = pool;
+  if (source === CAMP) {
+    const more = size === 2 ? ' A Peculiaridade Irmãozão dá mais uma.' : '';
+    return `O personagem já tem ${count} de ${size} atividades de acampamento.${more}`;
+  }
+  if (size === 0) {
+    const names = kinds.map((k) => kindInfo(k).label).join(' ou ');
+    return `Adquira o Poder ${label} para escolher ${names}.`;
+  }
+  if (count >= size) {
+    return `O Poder ${label} não tem vagas (${count} de ${size}).`;
+  }
+  const left = size - count;
+  const names = missing.map((k) => kindInfo(k).label).join(' e ');
+  return left === 1
+    ? `A vaga que resta é para: ${names}.`
+    : `As ${left} vagas que restam são para: ${names}.`;
+}
+
+/** Whether `entry` (null for a typed feature) can be added. */
+export function canAddFeature(
+  ch: Character,
+  kind: FeatureKind,
+  entry: EntrySummary | null,
+  pool: FeaturePool | null,
+): AddCheck {
+  const full = pool && poolReason(kind, pool);
+  if (full) return { ok: false, reason: full };
+  if (!entry) return { ok: true };
+  if (alreadyOwned(ch, kind, entry.slug, pool)) {
+    return { ok: false, reason: `O personagem já tem ${entry.name}.` };
+  }
+  const { tier } = detailsOf(entry);
+  if (pool && tier && tier > 1 && !pool.ownedTiers[kind]?.includes(tier - 1)) {
+    return {
+      ok: false,
+      reason: `Antes, é preciso ter a opção ${TIER_LABEL[tier - 2]} de ${kindInfo(kind).label}.`,
+    };
+  }
+  return { ok: true };
+}
+
+/** Case, accents and outer spaces do not tell two names apart. */
+const fold = (name: string) =>
+  name.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+
+/** The one Entry a typed feature's name matches, which it can be linked to. */
+export function suggestedEntry(
+  feature: CharacterFeature,
+  entries: EntrySummary[],
+): EntrySummary | null {
+  if (feature.slug !== null) return null;
+  const name = fold(feature.name);
+  const matches = optionsOf(feature.kind, entries).filter(
+    (e) => fold(e.name) === name,
+  );
+  return matches.length === 1 ? matches[0] : null;
+}

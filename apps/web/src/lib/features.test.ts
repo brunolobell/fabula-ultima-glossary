@@ -168,8 +168,7 @@ describe('features in saved characters', () => {
       [feature({ name: 3 as never })],
       [feature({ description: 3 as never })],
       [feature({ slug: 3 as never })],
-      // `slug` is set exactly when the feature is a Peculiaridade.
-      [feature({ slug: 'voo' })],
+      // A Peculiaridade is always an Entry.
       [feature({ kind: 'peculiarity', slug: null })],
     ]) {
       expect(bad(features), JSON.stringify(features)).toEqual({

@@ -309,3 +309,23 @@ describe('characterMarkdown: Equipamento', () => {
     expect(characterMarkdown(FULL, STATS, DICE)).not.toContain('Equipamento');
   });
 });
+
+describe('a Feature linked to its Entry', () => {
+  it('prints as its kind and name', () => {
+    const ch: Character = {
+      ...FULL,
+      features: [
+        {
+          id: 'f1',
+          kind: 'dance',
+          name: 'Dança do Anjo',
+          description: '',
+          slug: 'danca-do-anjo',
+        },
+      ],
+    };
+    expect(characterMarkdown(ch, STATS, DICE).split('\n')).toContain(
+      '- **Dança:** Dança do Anjo',
+    );
+  });
+});

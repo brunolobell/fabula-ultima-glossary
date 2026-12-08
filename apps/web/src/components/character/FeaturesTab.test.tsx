@@ -55,6 +55,19 @@ const DANCER = {
   skills: [],
 };
 
+/** The Dançarino with the Poder Dança at this level. */
+const dancer = (level: number) => ({
+  ...DANCER,
+  skills: [{ slug: 'danca', name: 'Dança', level }],
+});
+
+const BARD = {
+  slug: 'virtuoso',
+  name: 'Virtuoso',
+  benefit: null,
+  skills: [{ slug: 'magicanto', name: 'Magicanto', level: 1 }],
+};
+
 const DANCE: CharacterFeature = {
   id: 'f1',
   kind: 'dance',
@@ -91,6 +104,17 @@ const type = (label: string, value: string) =>
 const escape = () =>
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
+const kind = (name: string) =>
+  inDialog().getByRole('button', { name: new RegExp(`^${name}( \\(|$)`) });
+const choose = (name: string) => press(kind(name));
+const pick = (label: string, value: string) =>
+  fireEvent.change(inDialog().getByLabelText(label), { target: { value } });
+const submit = () => inDialog().getByRole('button', { name: 'Adicionar' });
+const headings = () =>
+  panel()
+    .getAllByRole('heading', { level: 3 })
+    .map((h) => h.textContent);
+
 const kindNames = () =>
   Array.from(dialog().querySelectorAll('[data-kind]'), (b) => b.textContent);
 
@@ -112,11 +136,8 @@ describe('the Características tab', () => {
 
   it('lists the features by kind with their text', async () => {
     await openEditor({ features: [FLIGHT, DANCE] });
-    expect(
-      panel()
-        .getAllByRole('heading', { level: 3 })
-        .map((h) => h.textContent),
-    ).toEqual(['Dança', 'Peculiaridade']);
+    // The Dança counts against the Poder Dança, which nobody holds here.
+    expect(headings()).toEqual(['Dança · 1 de 0', 'Peculiaridade']);
     expect(panel().getByText('Dança do Leão')).toBeVisible();
     expect(panel().getByText('Golpeia com força.')).toBeVisible();
     expect(panel().getByRole('link', { name: 'Voo' })).toHaveAttribute(
@@ -133,7 +154,9 @@ describe('the Características tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remover Dançarino' }));
     expect(loadCharacter('a')!.classes).toEqual([]);
     fireEvent.click(screen.getByRole('tab', { name: 'Características' }));
-    expect(panel().getByRole('heading', { name: 'Dança' })).toBeVisible();
+    expect(
+      panel().getByRole('heading', { name: 'Dança · 1 de 0' }),
+    ).toBeVisible();
     expect(panel().getByText('Dança do Leão')).toBeVisible();
     expect(saved()).toEqual([DANCE]);
   });
@@ -195,20 +218,18 @@ describe('the feature dialog', () => {
     seed({});
     await renderEditor(undefined, true);
     open();
-    expect(
-      inDialog().getByRole('button', { name: 'Atividade de acampamento' }),
-    ).toHaveFocus();
+    expect(kind('Atividade de acampamento')).toHaveFocus();
     escape();
     noDialog();
     expect(addButton()).toHaveFocus();
   });
 
   it('offers the kinds of a Dançarino, and every kind on demand', async () => {
-    await openEditor({ classes: [DANCER] });
+    await openEditor({ classes: [dancer(3)] });
     open();
     expect(kindNames()).toEqual([
-      'Dança',
-      'Atividade de acampamento',
+      'Dança (3 restantes)',
+      'Atividade de acampamento (2 restantes)',
       'Habilidade diversa',
       'Peculiaridade',
     ]);
@@ -223,13 +244,13 @@ describe('the feature dialog', () => {
   });
 
   it('adds a typed feature and returns focus to the add button', async () => {
-    await openEditor({ classes: [DANCER] });
+    await openEditor({ classes: [dancer(2)] });
     open();
-    click('Dança');
+    choose('Dança');
     expect(
       screen.getByRole('dialog', { name: 'Adicionar: Dança' }),
     ).toBeVisible();
-    expect(inDialog().getByLabelText('Nome')).toHaveFocus();
+    click('Escrever outra');
     type('Nome', '  Dança do Leão ');
     type('Descrição', 'Golpeia com força.\n');
     click('Adicionar');
@@ -240,10 +261,10 @@ describe('the feature dialog', () => {
   });
 
   it('closes with Escape or Fechar without adding, and starts clean', async () => {
-    await openEditor({ classes: [DANCER] });
+    await openEditor();
     for (const close of [escape, () => click('Fechar')]) {
       open();
-      click('Dança');
+      click('Habilidade diversa');
       type('Nome', 'Rascunho');
       type('Descrição', 'Não guardar');
       close();
@@ -254,7 +275,7 @@ describe('the feature dialog', () => {
       expect(
         screen.getByRole('dialog', { name: 'Adicionar característica' }),
       ).toBeVisible();
-      click('Dança');
+      click('Habilidade diversa');
       expect(inDialog().getByLabelText('Nome')).toHaveValue('');
       expect(inDialog().getByLabelText('Descrição')).toHaveValue('');
       escape();
@@ -304,7 +325,7 @@ describe('the feature dialog', () => {
   });
 
   it('links to where the book lists the options', async () => {
-    await openEditor({ classes: [DANCER] });
+    await openEditor({ classes: [dancer(1)] });
     open();
     const cases: [string, string | null][] = [
       ['Dança', '/classes/dancarino'],
@@ -312,8 +333,8 @@ describe('the feature dialog', () => {
       ['Peculiaridade', '/peculiaridades'],
       ['Habilidade diversa', null],
     ];
-    for (const [kind, href] of cases) {
-      click(kind);
+    for (const [name, href] of cases) {
+      choose(name);
       const links = inDialog().queryAllByRole('link');
       expect(links.map((a) => a.getAttribute('href'))).toEqual(
         href ? [href] : [],
@@ -324,7 +345,8 @@ describe('the feature dialog', () => {
     }
   });
 
-  it('edits a feature with Salvar and returns focus to its Editar', async () => {
+  it('edits a typed feature with Salvar and returns focus to its Editar', async () => {
+    // Over the limit (no Poder Dança): editing is still allowed.
     await openEditor({ features: [DANCE] });
     const edit = () =>
       panel().getByRole('button', { name: /^Editar Dança do/ });
@@ -390,5 +412,259 @@ describe('the feature dialog', () => {
     expect(saved()).toEqual([
       { ...FLIGHT, slug: 'grilhoes-do-coracao', name: 'Grilhões do Coração' },
     ]);
+  });
+});
+
+const linkedDance = (
+  id: string,
+  slug: string,
+  name: string,
+): CharacterFeature => ({
+  id,
+  kind: 'dance',
+  name,
+  description: '',
+  slug,
+});
+const ANJO = linkedDance('a1', 'danca-do-anjo', 'Dança do Anjo');
+const UNICORNIO = linkedDance(
+  'a2',
+  'danca-do-unicornio',
+  'Dança do Unicórnio',
+);
+const options = (label: string) =>
+  Array.from(
+    (inDialog().getByLabelText(label) as HTMLSelectElement).options,
+    (o) => o.textContent,
+  );
+
+describe('picking a Feature from its Entries', () => {
+  it('adds a Dança from the list, then has none left', async () => {
+    await openEditor({ classes: [dancer(1)] });
+    open();
+    expect(kind('Dança')).toHaveTextContent('Dança (1 restante)');
+    choose('Dança');
+    expect(inDialog().getByLabelText('Dança')).toHaveFocus();
+    expect(options('Dança')).toEqual([
+      'Escolha uma dança',
+      'Dança do Anjo',
+      'Dança do Leão',
+      'Dança do Unicórnio',
+    ]);
+    expect(submit()).toBeDisabled();
+    expect(inDialog().queryByLabelText('Nome')).toBeNull();
+    pick('Dança', 'danca-do-anjo');
+    expect(inDialog().getByText('Resistência ou dano de luz.')).toBeVisible();
+    expect(
+      inDialog().getByRole('link', { name: /^Ver Dança do Anjo/ }),
+    ).toHaveAttribute('href', '/caracteristicas/danca-do-anjo');
+    press(submit());
+    expect(saved()).toEqual([{ ...ANJO, id: expect.any(String) }]);
+
+    expect(headings()).toEqual(['Dança · 1 de 1']);
+    expect(
+      panel().getByRole('link', { name: 'Dança do Anjo' }),
+    ).toHaveAttribute('href', '/caracteristicas/danca-do-anjo');
+    expect(panel().getByText('Resistência ou dano de luz.')).toBeVisible();
+
+    open();
+    const full = kind('Dança');
+    expect(full).toHaveTextContent('Dança (0 restantes)');
+    expect(full).toBeDisabled();
+    expect(full).toHaveAccessibleDescription(
+      'O Poder Dança não tem vagas (1 de 1).',
+    );
+  });
+
+  it('asks for the Poder that grants a kind', async () => {
+    await openEditor({ classes: [DANCER] });
+    open();
+    expect(kind('Dança')).toBeDisabled();
+    expect(kind('Dança')).toHaveAccessibleDescription(
+      'Adquira o Poder Dança para escolher Dança.',
+    );
+  });
+
+  it('does not offer an Entry already taken', async () => {
+    await openEditor({ classes: [dancer(3)], features: [ANJO] });
+    open();
+    choose('Dança');
+    expect(options('Dança')).not.toContain('Dança do Anjo');
+  });
+
+  it('counts a Feature written by hand in the same pool', async () => {
+    await openEditor({ classes: [dancer(1)] });
+    open();
+    choose('Dança');
+    const other = inDialog().getByRole('button', { name: 'Escrever outra' });
+    expect(other).toHaveAttribute('aria-pressed', 'false');
+    press(other);
+    expect(other).toHaveAttribute('aria-pressed', 'true');
+    expect(inDialog().queryByLabelText('Dança')).toBeNull();
+    type('Nome', 'Dança do Lobo');
+    press(submit());
+    expect(saved()).toMatchObject([{ name: 'Dança do Lobo', slug: null }]);
+    open();
+    expect(kind('Dança')).toBeDisabled();
+  });
+
+  it('keeps the last Magicanto slot for the Tom', async () => {
+    await openEditor({ classes: [BARD] });
+    open();
+    expect(kind('Escala')).toHaveTextContent('Escala (1 restante)');
+    expect(kind('Tom')).toHaveTextContent('Tom (1 restante)');
+    choose('Escala');
+    pick('Escala', 'escala-da-chama');
+    press(submit());
+    open();
+    expect(kind('Escala')).toBeDisabled();
+    expect(kind('Escala')).toHaveAccessibleDescription(
+      'A vaga que resta é para: Tom.',
+    );
+    choose('Tom');
+    pick('Tom', 'tom-agitado');
+    press(submit());
+    expect(headings()).toEqual([
+      'Escala · Magicanto 2 de 2',
+      'Tom · Magicanto 2 de 2',
+    ]);
+  });
+
+  it('asks for the missing kind when the pool is full without it', async () => {
+    const key = (id: string, slug: string): CharacterFeature => ({
+      id,
+      kind: 'key',
+      name: slug,
+      description: '',
+      slug,
+    });
+    await openEditor({
+      classes: [BARD],
+      features: [key('k1', 'escala-da-chama'), key('k2', 'escala-da-geada')],
+    });
+    expect(panel().getByText('Escolha também: Tom.')).toBeVisible();
+  });
+
+  it('says how many to remove and keeps them all', async () => {
+    await openEditor({ classes: [dancer(1)], features: [ANJO, UNICORNIO] });
+    expect(headings()).toEqual(['Dança · 2 de 1']);
+    expect(panel().getByText('Remova 1 para ficar no limite.')).toBeVisible();
+    expect(saved()).toEqual([ANJO, UNICORNIO]);
+    press(panel().getByRole('button', { name: 'Remover Dança do Anjo' }));
+    expect(headings()).toEqual(['Dança · 1 de 1']);
+    expect(panel().queryByText(/^Remova/)).toBeNull();
+  });
+
+  it('limits camp activities to 2, or 3 with Irmãozão', async () => {
+    await openEditor();
+    for (const slug of ['colheita', 'porcao-dupla']) {
+      open();
+      choose('Atividade de acampamento');
+      pick('Atividade de acampamento', slug);
+      press(submit());
+    }
+    expect(headings()).toEqual(['Atividade de acampamento · 2 de 2']);
+    open();
+    expect(kind('Atividade de acampamento')).toBeDisabled();
+    expect(kind('Atividade de acampamento')).toHaveAccessibleDescription(
+      'O personagem já tem 2 de 2 atividades de acampamento. A Peculiaridade Irmãozão dá mais uma.',
+    );
+    choose('Peculiaridade');
+    pick('Peculiaridade', 'irmaozao');
+    press(submit());
+    open();
+    choose('Atividade de acampamento');
+    pick('Atividade de acampamento', 'sono-profundo');
+    press(submit());
+    expect(headings()).toEqual([
+      'Atividade de acampamento · 3 de 3',
+      'Peculiaridade',
+    ]);
+  });
+
+  it('does not limit a kind without Entries', async () => {
+    await openEditor();
+    open();
+    expect(kind('Habilidade diversa')).toHaveTextContent(
+      /^Habilidade diversa$/,
+    );
+  });
+
+  it('says that Arcana have no limit but come from the story', async () => {
+    await openEditor();
+    open();
+    click('Mostrar todos');
+    choose('Arcano');
+    expect(
+      inDialog().getByText('Um Arcano na criação; os outros vêm da história.'),
+    ).toBeVisible();
+  });
+
+  it('changes a linked Dança by editing it, with the pool full', async () => {
+    await openEditor({ classes: [dancer(1)], features: [ANJO] });
+    press(panel().getByRole('button', { name: 'Editar Dança do Anjo' }));
+    expect(inDialog().getByLabelText('Dança')).toHaveValue('danca-do-anjo');
+    expect(inDialog().queryByLabelText('Descrição')).toBeNull();
+    pick('Dança', 'danca-do-leao');
+    click('Salvar');
+    expect(saved()).toEqual([
+      { ...ANJO, slug: 'danca-do-leao', name: 'Dança do Leão' },
+    ]);
+  });
+
+  it('keeps the note of a linked Feature in sight when editing', async () => {
+    const noted = { ...ANJO, description: 'Aprendi na corte.' };
+    await openEditor({ classes: [dancer(1)], features: [noted] });
+    expect(panel().getByText('Aprendi na corte.')).toBeVisible();
+    press(panel().getByRole('button', { name: 'Editar Dança do Anjo' }));
+    expect(inDialog().getByLabelText('Descrição')).toHaveValue(
+      'Aprendi na corte.',
+    );
+    click('Salvar');
+    expect(saved()).toEqual([noted]);
+  });
+
+  it('shows a linked Dança the data no longer has', async () => {
+    await openEditor({
+      features: [{ ...ANJO, slug: 'danca-antiga', name: 'Dança Antiga' }],
+    });
+    expect(
+      panel().getByText('Entrada não encontrada: Dança Antiga'),
+    ).toBeVisible();
+  });
+});
+
+describe('linking a typed Feature to its Entry', () => {
+  const typed = { ...DANCE, name: 'danca do anjo' };
+
+  it('offers it, and links only when asked', async () => {
+    await openEditor({ classes: [dancer(1)], features: [typed] });
+    expect(saved()).toEqual([typed]);
+    press(
+      panel().getByRole('button', { name: 'Vincular a Dança do Anjo' }),
+    );
+    expect(saved()).toEqual([
+      { ...typed, name: 'Dança do Anjo', slug: 'danca-do-anjo' },
+    ]);
+    expect(
+      panel().getByRole('link', { name: 'Dança do Anjo' }),
+    ).toBeVisible();
+    expect(panel().getByText('Golpeia com força.')).toBeVisible();
+    expect(panel().queryByRole('button', { name: /^Vincular/ })).toBeNull();
+    expect(
+      panel().getByRole('button', { name: 'Editar Dança do Anjo' }),
+    ).toHaveFocus();
+  });
+
+  it('asks for the Poder when the pool is empty', async () => {
+    await openEditor({ features: [typed] });
+    expect(
+      panel().getByText('Remova 1, ou adquira o Poder Dança.'),
+    ).toBeVisible();
+  });
+
+  it('does not offer an Entry the character already has', async () => {
+    await openEditor({ features: [ANJO, { ...typed, id: 't' }] });
+    expect(panel().queryByRole('button', { name: /^Vincular/ })).toBeNull();
   });
 });

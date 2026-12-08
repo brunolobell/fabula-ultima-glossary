@@ -1,32 +1,90 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { ClassDetails, EntrySummary } from '../../api/types';
+import type {
+  ClassDetails,
+  EntrySummary,
+  FeatureDetails,
+} from '../../api/types';
+import {
+  alreadyOwned,
+  canAddFeature,
+  featurePools,
+  poolOf,
+  suggestedEntry,
+  type FeaturePool,
+} from '../../lib/character/featurePools';
 import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
 import {
   groupFeatures,
+  kindInfo,
   offeredKinds,
   type CharacterFeature,
+  type FeatureKindInfo,
 } from '../../lib/features';
 import { MissingEntry } from './ClassCard';
 import { FeatureDialog, type FeatureDraft } from './FeatureDialog';
 import type { Edit } from './shared';
 
+/** The Entry a feature is linked to, if the data still has it. */
+function linkedEntry(
+  feature: CharacterFeature,
+  bySlug: ReadonlyMap<string, EntrySummary>,
+): EntrySummary | undefined {
+  const found = feature.slug ? bySlug.get(feature.slug) : undefined;
+  if (feature.kind === 'peculiarity') {
+    return found?.type === 'peculiarity' ? found : undefined;
+  }
+  return found?.type === 'feature' &&
+    (found.details as FeatureDetails).kind === feature.kind
+    ? found
+    : undefined;
+}
+
+/** "Dança · 2 de 3"; a pool of several kinds names its Skill. */
+function heading(kind: FeatureKindInfo, pool: FeaturePool | null): string {
+  if (!pool) return kind.label;
+  const name = pool.kinds.length > 1 ? `${pool.label} ` : '';
+  return `${kind.label} · ${name}${pool.count} de ${pool.size}`;
+}
+
+/** What a pool asks of the Reader. Nothing is removed on its own. */
+function poolNotes(pool: FeaturePool): string[] {
+  const notes: string[] = [];
+  if (pool.over > 0) {
+    notes.push(
+      pool.size === 0
+        ? `Remova ${pool.over}, ou adquira o Poder ${pool.label}.`
+        : `Remova ${pool.over} para ficar no limite.`,
+    );
+  }
+  if (pool.missing.length > 0 && pool.count >= pool.size) {
+    const names = pool.missing.map((k) => kindInfo(k).label).join(' e ');
+    notes.push(`Escolha também: ${names}.`);
+  }
+  return notes;
+}
+
 /** One feature: its name and text, with Editar and Remover. */
 function FeatureRow({
   feature,
   bySlug,
+  suggestion,
+  onLink,
   onEdit,
   onRemove,
 }: {
   feature: CharacterFeature;
   bySlug: ReadonlyMap<string, EntrySummary>;
+  /** The Entry a typed feature can be linked to. */
+  suggestion: EntrySummary | null;
+  onLink: (entry: EntrySummary) => void;
   onEdit: (opener: HTMLElement) => void;
   onRemove: () => void;
 }) {
-  const found = feature.slug ? bySlug.get(feature.slug) : undefined;
-  const entry = found?.type === 'peculiarity' ? found : undefined;
+  const editButton = useRef<HTMLButtonElement>(null);
+  const entry = linkedEntry(feature, bySlug);
 
   if (feature.slug && !entry) {
     return (
@@ -52,7 +110,21 @@ function FeatureRow({
         {text && <p className="whitespace-pre-line text-meta">{text}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
+        {suggestion && (
+          <button
+            type="button"
+            className="chip"
+            onClick={() => {
+              // This button goes once linked: the focus stays in the row.
+              editButton.current?.focus();
+              onLink(suggestion);
+            }}
+          >
+            Vincular a {suggestion.name}
+          </button>
+        )}
         <button
+          ref={editButton}
           type="button"
           className="chip"
           aria-label={`Editar ${name}`}
@@ -91,13 +163,8 @@ export function FeaturesTab({
     opener: HTMLElement;
   } | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const peculiarities = useMemo(
-    () =>
-      entries
-        .filter((e) => e.type === 'peculiarity')
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt')),
-    [entries],
-  );
+  const lookup = (slug: string) => bySlug.get(slug);
+  const pools = featurePools(character, lookup, entries);
   const classTraits = (slug: string) => {
     const entry = bySlug.get(slug);
     return entry?.type === 'class'
@@ -115,12 +182,48 @@ export function FeaturesTab({
           features: c.features.map((f) => (f.id === id ? { id, ...draft } : f)),
         };
       }
-      // A character has at most one Peculiaridade.
-      const second =
-        draft.kind === 'peculiarity' &&
-        c.features.some((f) => f.kind === 'peculiarity');
-      return second ? c : { ...c, features: [...c.features, { id, ...draft }] };
+      // A character has at most one Peculiaridade; the rest follow their pool.
+      const allowed =
+        draft.kind === 'peculiarity'
+          ? !c.features.some((f) => f.kind === 'peculiarity')
+          : canAddFeature(
+              c,
+              draft.kind,
+              (draft.slug && lookup(draft.slug)) || null,
+              poolOf(draft.kind, featurePools(c, lookup, entries)),
+            ).ok;
+      return allowed
+        ? { ...c, features: [...c.features, { id, ...draft }] }
+        : c;
     });
+  };
+
+  const link = (id: string, entry: EntrySummary) =>
+    update((c) => ({
+      ...c,
+      features: c.features.map((f) =>
+        f.id === id ? { ...f, slug: entry.slug, name: entry.name } : f,
+      ),
+    }));
+
+  // A pool of several kinds says what it asks once, under its first group.
+  const noted = new Set<FeaturePool>();
+  const groups = groupFeatures(character.features).map((group) => {
+    const pool =
+      group.kind.id === 'peculiarity' ? null : poolOf(group.kind.id, pools);
+    const notes = pool && !noted.has(pool) ? poolNotes(pool) : [];
+    if (pool) noted.add(pool);
+    return { ...group, pool, notes };
+  });
+
+  const suggestionFor = (
+    feature: CharacterFeature,
+    pool: FeaturePool | null,
+  ) => {
+    const entry = suggestedEntry(feature, entries);
+    return entry && !alreadyOwned(character, feature.kind, entry.slug, pool)
+      ? entry
+      : null;
   };
 
   const remove = (id: string) => {
@@ -148,15 +251,22 @@ export function FeaturesTab({
       {character.features.length === 0 ? (
         <p className="mt-4">Nenhuma característica ainda.</p>
       ) : (
-        groupFeatures(character.features).map(({ kind, features }) => (
+        groups.map(({ kind, features, pool, notes }) => (
           <div key={kind.id}>
-            <h3 className="h-minor">{kind.label}</h3>
+            <h3 className="h-minor">{heading(kind, pool)}</h3>
+            {notes.map((note) => (
+              <p key={note} className="text-meta">
+                {note}
+              </p>
+            ))}
             <ul className="divide-y divide-line">
               {features.map((feature) => (
                 <FeatureRow
                   key={feature.id}
                   feature={feature}
                   bySlug={bySlug}
+                  suggestion={suggestionFor(feature, pool)}
+                  onLink={(entry) => link(feature.id, entry)}
                   onEdit={(opener) => setDialog({ editing: feature, opener })}
                   onRemove={() => remove(feature.id)}
                 />
@@ -173,10 +283,8 @@ export function FeaturesTab({
             character.classes.map((c) => c.slug),
             classTraits,
           )}
-          hasPeculiarity={character.features.some(
-            (f) => f.kind === 'peculiarity',
-          )}
-          peculiarities={peculiarities}
+          character={character}
+          entries={entries}
           bySlug={bySlug}
           onSave={save}
           onClose={() => setDialog(null)}
