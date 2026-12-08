@@ -1,10 +1,11 @@
 import { useSearchParams } from 'react-router-dom';
 
-/** Características and Equipamento come in later slices. */
+/** Equipamento comes in another slice. */
 export const TABS = [
   { id: 'geral', label: 'Visão geral' },
   { id: 'classes', label: 'Classes e Poderes' },
   { id: 'feiticos', label: 'Feitiços' },
+  { id: 'caracteristicas', label: 'Características' },
   { id: 'lacos', label: 'Laços' },
 ] as const;
 export type TabId = (typeof TABS)[number]['id'];

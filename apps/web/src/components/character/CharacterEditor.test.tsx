@@ -300,6 +300,7 @@ describe('Character Builder editor: tabs', () => {
       'Visão geral',
       'Classes e Poderes',
       'Feitiços',
+      'Características',
       'Laços',
     ]);
   });

@@ -758,7 +758,8 @@ const fold = (s: string) =>
  * `builder`: also serve three more Elementalista Skills (max NP 1, 5 and 5),
  * the "PV or PM" Class Dançarino with one Skill, and what grants Spells (Magia
  * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
- * supreme Heroic Skill Vulcão), for the Character Builder.
+ * supreme Heroic Skill Vulcão), and the two Peculiarities, for the Character
+ * Builder.
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
  */
@@ -778,7 +779,7 @@ export function mockApi({
   spellLists?: boolean;
 } = {}) {
   const extra: Entry[] = [
-    ...(peculiarities ? [grilhoes, voo] : []),
+    ...(peculiarities || builder ? [grilhoes, voo] : []),
     ...(builder
       ? [
           magiaElementalGranting,

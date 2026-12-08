@@ -14,6 +14,7 @@ import { AttributesCard } from '../components/character/cards/AttributesCard';
 import { IdentityCard } from '../components/character/cards/IdentityCard';
 import { ClassesTab } from '../components/character/ClassesTab';
 import { ExportButtons } from '../components/character/ExportButtons';
+import { FeaturesTab } from '../components/character/FeaturesTab';
 import { OverviewTab } from '../components/character/OverviewTab';
 import { PinnedStrip } from '../components/character/PinnedStrip';
 import { SpellsTab } from '../components/character/SpellsTab';
@@ -312,6 +313,14 @@ function CharacterEditor({ id }: { id: string }) {
               )}
               {tab === 'feiticos' && (
                 <SpellsTab
+                  character={character}
+                  update={update}
+                  entries={index.entries}
+                  bySlug={bySlug}
+                />
+              )}
+              {tab === 'caracteristicas' && (
+                <FeaturesTab
                   character={character}
                   update={update}
                   entries={index.entries}

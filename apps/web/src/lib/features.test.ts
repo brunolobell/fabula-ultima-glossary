@@ -211,8 +211,8 @@ describe('features in the Markdown copy', () => {
   });
 
   it('has no section without features', () => {
-    expect(
-      characterMarkdown(newCharacter('a', T), STATS, DICE),
-    ).not.toContain('Características');
+    expect(characterMarkdown(newCharacter('a', T), STATS, DICE)).not.toContain(
+      'Características',
+    );
   });
 });
