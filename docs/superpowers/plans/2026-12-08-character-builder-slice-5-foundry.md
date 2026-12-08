@@ -179,9 +179,9 @@ Panel: title "Exportar para o Foundry"; line `No Foundry, use o módulo FU Parse
 - [ ] Check on the sheet: name and Traits, dice, maximum PV/PM/PI, zênites, EXP, Pontos de Fabula, Affinities, bonds, every item, Defesa and Def.M after equipping. Record importer, module and system versions in the spec.
 - [ ] If anything differs: add a failing test, fix, and correct the warnings; commit.
 
-## Open questions
+## Decisions (user, 2026-12-08)
 
-1. **Which importer do you use: the `fu-parser` module on the official system, or the v14 fork with its own "Import from Fultimator"?** Recommendation: the module (official system). The file is the same for both; with the fork only, drop `afterImport` except the two-shields line, and the panel instruction changes.
-2. **Are the module's limits acceptable (Skills without Class, nothing equipped, PV/PM/PI full)?** The alternative is writing a Foundry actor JSON for "Import Data" straight from the system's data models: everything arrives linked and equipped, but it is more code and tied to the system version. Recommendation: ship the Fultimator file, and decide after Task 4.
-3. **PT-BR names, or English names so the compendium's automation applies?** Recommendation: PT-BR. English names would be a data slice of its own (the Entries have none).
-4. **Full Entry text on each item, or only the one-line summary?** Recommendation: full text (without it the sheet has no rules), at the cost of one request per distinct Entry when the panel opens. Summary only would remove `plainText`, `foundryTextSlugs` and the loading state.
+1. **Importer:** the `fu-parser` module on the official system.
+2. **Its limits** (Skills without Class, nothing equipped, PV/PM/PI full): accepted for now; judge again after Task 4.
+3. **Names:** PT-BR.
+4. **Text:** the full Entry text on each item.
