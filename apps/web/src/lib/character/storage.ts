@@ -6,15 +6,19 @@ import {
   MAX_LEVEL,
   MIN_LEVEL,
   displayName,
+  emptyEquipment,
   newCharacter,
+  SLOT_IDS,
   type AdjustableStat,
   type AffinityCode,
   type AttributeKey,
   type Character,
+  type CharacterEquipment,
   type ClassPick,
   type Die,
   type Emotion,
   type EntryRef,
+  type OwnedItem,
   type SkillPick,
   type SpellPick,
   type TypedSpell,
@@ -169,6 +173,30 @@ function spellPick(v: unknown): SpellPick {
   };
 }
 
+function ownedItem(v: unknown): OwnedItem {
+  if (!isObj(v)) return fail();
+  return { id: required(v.id), ...ref(v) };
+}
+
+/**
+ * A slot pointing at no owned item, or at one already in another slot, is
+ * emptied; the items themselves are all kept.
+ */
+function equipment(v: unknown): CharacterEquipment {
+  const out = emptyEquipment();
+  if (v === undefined) return out;
+  if (!isObj(v)) return fail();
+  out.items = list(v.items, ownedItem);
+  if (v.slots === undefined) return out;
+  if (!isObj(v.slots)) return fail();
+  const free = new Set(out.items.map((i) => i.id));
+  for (const slot of SLOT_IDS) {
+    const id = v.slots[slot] ?? null;
+    if (id !== null && free.delete(required(id))) out.slots[slot] = required(id);
+  }
+  return out;
+}
+
 /**
  * Checks `raw` field by field and fills what is missing from `newCharacter`.
  * Throws `Invalid` when a present field has the wrong shape.
@@ -229,6 +257,7 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
     classes: list(raw.classes, classPick),
     heroicSkills: list(raw.heroicSkills, ref),
     spells: list(raw.spells, spellPick),
+    equipment: equipment(raw.equipment),
     bonds: list(raw.bonds, (b) => {
       if (!isObj(b)) return fail();
       return {

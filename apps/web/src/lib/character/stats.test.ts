@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClassDetails } from '../../api/types';
+import type { ClassDetails, EntrySummary } from '../../api/types';
 import type { Character, ClassPick, Die } from './model';
 import { newCharacter } from './model';
 import {
@@ -384,5 +384,76 @@ describe('current values', () => {
     expect(inCrisis(at(22), stats)).toBe(true);
     expect(inCrisis(at(23), stats)).toBe(false);
     expect(inCrisis(char(), stats)).toBe(false);
+  });
+});
+
+describe('computeStats with equipment', () => {
+  const entry = (slug: string, details: object) =>
+    ({ slug, name: slug, type: 'equipment', details }) as EntrySummary;
+  const ITEMS: Record<string, EntrySummary> = {
+    tunica: entry('tunica', {
+      kind: 'armor',
+      defense: 'Dado de DES +1',
+      magicDefense: 'Dado de AST +2',
+      initiative: -1,
+    }),
+    placas: entry('placas', {
+      kind: 'armor',
+      defense: '12',
+      magicDefense: 'dado de AST',
+    }),
+    escudo: entry('escudo', {
+      kind: 'shield',
+      defense: '+2',
+      magicDefense: '+2',
+    }),
+  };
+  const items = (slug: string) => ITEMS[slug];
+
+  function dressed(armor: string, patch: Partial<Character> = {}): Character {
+    return {
+      ...newCharacter('a', T),
+      equipment: {
+        items: [
+          { id: 'a', slug: armor, name: armor },
+          { id: 'e', slug: 'escudo', name: 'escudo' },
+        ],
+        slots: {
+          mainHand: null,
+          offHand: 'e',
+          armor: 'a',
+          accessory: null,
+        },
+      },
+      ...patch,
+    };
+  }
+
+  it('uses the current die, the shield and the adjustments', () => {
+    const ch = dressed('tunica', {
+      attributes: { des: 10, vig: 8, ast: 8, von: 6 },
+      decreased: ['des'],
+      adjustments: [{ stat: 'defesa', value: 1, note: '' }],
+    });
+    expect(computeStats(ch, lookup, items)).toMatchObject({
+      defesa: 8 + 1 + 2 + 1,
+      defesaMagica: 8 + 2 + 2,
+      iniciativa: -1,
+    });
+  });
+
+  it('lets a plain number replace the die', () => {
+    expect(computeStats(dressed('placas'), lookup, items)).toMatchObject({
+      defesa: 14,
+      defesaMagica: 10,
+    });
+  });
+
+  it('is unchanged without the equipment lookup', () => {
+    expect(computeStats(dressed('placas'), lookup)).toMatchObject({
+      defesa: 8,
+      defesaMagica: 8,
+      iniciativa: 0,
+    });
   });
 });

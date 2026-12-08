@@ -568,3 +568,59 @@ describe('Conditions, Guarda, increases and decreases', () => {
     });
   });
 });
+
+describe('equipment', () => {
+  const EMPTY = {
+    items: [],
+    slots: { mainHand: null, offHand: null, armor: null, accessory: null },
+  };
+  const OWNED = {
+    items: [{ id: 'i1', slug: 'katana', name: 'Katana' }],
+    slots: { ...EMPTY.slots, mainHand: 'i1' },
+  };
+  const file = (character: object) =>
+    JSON.stringify({ format: FILE_FORMAT, version: 1, character });
+  const parsed = (character: object) => {
+    const result = parseFile(file(character), 'b', T1);
+    return result.ok ? result.character.equipment : result.error;
+  };
+
+  it('round-trips through storage and the file, still version 1', () => {
+    const ch = { ...newCharacter('a', T0), equipment: OWNED };
+    saveCharacter(ch);
+    expect(loadCharacter('a')?.equipment).toEqual(OWNED);
+    expect(FILE_VERSION).toBe(1);
+    expect(parsed(JSON.parse(exportFile(ch)).character)).toEqual(OWNED);
+  });
+
+  it('loads and saves a character from before this slice', () => {
+    const { equipment, ...old } = newCharacter('a', T0);
+    expect(equipment).toEqual(EMPTY);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ a: old }));
+    const loaded = loadCharacter('a')!;
+    expect(loaded.equipment).toEqual(EMPTY);
+    expect(saveCharacter(loaded)).toBe(true);
+    expect(loadCharacter('a')?.equipment).toEqual(EMPTY);
+    expect(parsed(old)).toEqual(EMPTY);
+  });
+
+  it('empties a slot that points at no owned item, or repeats one', () => {
+    expect(
+      parsed({
+        equipment: {
+          items: OWNED.items,
+          slots: { mainHand: 'i1', offHand: 'i1', armor: 'gone' },
+        },
+      }),
+    ).toEqual(OWNED);
+  });
+
+  it.each([
+    ['not an object', []],
+    ['an item without a slug', { items: [{ id: 'x', name: 'X' }] }],
+    ['a slot that is not text', { slots: { armor: 3 } }],
+    ['slots that are not an object', { slots: 'x' }],
+  ])('refuses equipment that is %s', (_, equipment) => {
+    expect(typeof parsed({ equipment })).toBe('string');
+  });
+});

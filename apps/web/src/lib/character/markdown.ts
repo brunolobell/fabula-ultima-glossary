@@ -7,8 +7,9 @@ import type {
   EntryRef,
   SpellPick,
 } from './model';
+import { SLOT_LABEL, itemIn } from './equipment';
 import { classLevel } from './levels';
-import { displayName } from './model';
+import { displayName, SLOT_IDS } from './model';
 import { ATTRIBUTE_LABEL, currentValue } from './stats';
 import { CONDITIONS, GUARD } from '../conditions';
 import { DAMAGE_LABEL, DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
@@ -71,6 +72,21 @@ function stateText(ch: Character): string {
     ...arrows(ch.increased, '▲'),
     ...arrows(ch.decreased, '▼'),
   ].join(' · ');
+}
+
+/** A line per filled slot, then the Mochila. */
+function equipmentLines(ch: Character): string[] {
+  const worn = SLOT_IDS.flatMap((slot) => {
+    const item = itemIn(ch, slot);
+    return item ? [`- **${SLOT_LABEL[slot]}:** ${item.name}`] : [];
+  });
+  const equipped = new Set(Object.values(ch.equipment.slots));
+  const bag = ch.equipment.items
+    .filter((i) => !equipped.has(i.id))
+    .map((i) => i.name);
+  return bag.length > 0
+    ? [...worn, `- **Mochila:** ${bag.join(', ')}`]
+    : worn;
 }
 
 /**
@@ -166,6 +182,7 @@ export function characterMarkdown(
     ...section('Classes', classes),
     ...section('Poderes Heroicos', heroic),
     ...section('Feitiços', spellLines),
+    ...section('Equipamento', equipmentLines(ch)),
     ...section('Laços', bonds),
     ...section('Ajustes', adjustments),
   ];

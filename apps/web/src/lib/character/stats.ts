@@ -1,5 +1,6 @@
 import type { ClassDetails } from '../../api/types';
 import { CONDITIONS } from '../conditions';
+import { equippedNumbers } from './equipment';
 import type {
   AdjustableStat,
   AffinityCode,
@@ -7,6 +8,7 @@ import type {
   Character,
   Die,
 } from './model';
+import type { Lookup } from './spells';
 
 export const ATTRIBUTE_LABEL: Record<AttributeKey, string> = {
   des: 'DES',
@@ -125,20 +127,32 @@ function adjusted(ch: Character, stat: AdjustableStat): number {
     .reduce((sum, a) => sum + a.value, 0);
 }
 
-export function computeStats(ch: Character, classDetails: ClassLookup): Stats {
+/** Without `items` (the entry lookup) the equipment changes nothing. */
+export function computeStats(
+  ch: Character,
+  classDetails: ClassLookup,
+  items?: Lookup,
+): Stats {
   // Maximum PV and PM follow the base dice; the defenses, the current ones.
   const base = ch.attributes;
   const dice = currentDice(ch);
   const benefit = classBenefits(ch, classDetails);
+  const worn = items && equippedNumbers(ch, items, dice);
   const pv = ch.level + 5 * base.vig + benefit.pv + adjusted(ch, 'pv');
   return {
     pv,
     pm: ch.level + 5 * base.von + benefit.pm + adjusted(ch, 'pm'),
     pi: BASE_PI + benefit.pi + adjusted(ch, 'pi'),
     crise: Math.floor(pv / 2),
-    defesa: dice.des + adjusted(ch, 'defesa'),
-    defesaMagica: dice.ast + adjusted(ch, 'defesaMagica'),
-    iniciativa: adjusted(ch, 'iniciativa'),
+    defesa:
+      (worn?.defesa ?? dice.des) +
+      (worn?.bonusDefesa ?? 0) +
+      adjusted(ch, 'defesa'),
+    defesaMagica:
+      (worn?.defesaMagica ?? dice.ast) +
+      (worn?.bonusDefMagica ?? 0) +
+      adjusted(ch, 'defesaMagica'),
+    iniciativa: (worn?.iniciativa ?? 0) + adjusted(ch, 'iniciativa'),
   };
 }
 

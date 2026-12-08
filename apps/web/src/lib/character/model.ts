@@ -48,6 +48,35 @@ export interface SpellPick {
   typed: TypedSpell | null;
 }
 
+export interface OwnedItem {
+  /** Tells apart two copies of the same Equipment. */
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export type SlotId = 'mainHand' | 'offHand' | 'armor' | 'accessory';
+
+export const SLOT_IDS: readonly SlotId[] = [
+  'mainHand',
+  'offHand',
+  'armor',
+  'accessory',
+];
+
+/** A slot holds the id of an owned item; the rest are in the Mochila. */
+export interface CharacterEquipment {
+  items: OwnedItem[];
+  slots: Record<SlotId, string | null>;
+}
+
+export function emptyEquipment(): CharacterEquipment {
+  return {
+    items: [],
+    slots: { mainHand: null, offHand: null, armor: null, accessory: null },
+  };
+}
+
 export interface Bond {
   name: string;
   emotions: Emotion[];
@@ -84,6 +113,7 @@ export interface Character {
   classes: ClassPick[];
   heroicSkills: EntryRef[];
   spells: SpellPick[];
+  equipment: CharacterEquipment;
   bonds: Bond[];
   adjustments: Adjustment[];
   exp: number;
@@ -123,6 +153,7 @@ export function newCharacter(id: string, now: string): Character {
     classes: [],
     heroicSkills: [],
     spells: [],
+    equipment: emptyEquipment(),
     bonds: [],
     adjustments: [],
     exp: 0,

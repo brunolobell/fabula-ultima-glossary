@@ -277,3 +277,35 @@ describe('characterMarkdown', () => {
     expect(md).toContain('- -1 Def.M');
   });
 });
+
+describe('characterMarkdown: Equipamento', () => {
+  const own = (id: string, name: string) => ({ id, slug: id, name });
+  const ch: Character = {
+    ...FULL,
+    equipment: {
+      items: [
+        own('k', 'Katana'),
+        own('a', 'Túnica de seda'),
+        own('e', 'Escudo de bronze'),
+        own('n', 'Anel de Prata'),
+      ],
+      slots: { mainHand: 'k', offHand: null, armor: 'a', accessory: null },
+    },
+  };
+
+  it('lists the filled slots, then the Mochila, before Laços', () => {
+    expect(characterMarkdown(ch, STATS, DICE)).toContain(
+      [
+        '## Equipamento',
+        '- **Mão principal:** Katana',
+        '- **Armadura:** Túnica de seda',
+        '- **Mochila:** Escudo de bronze, Anel de Prata',
+        '## Laços',
+      ].join('\n'),
+    );
+  });
+
+  it('is left out when the character owns nothing', () => {
+    expect(characterMarkdown(FULL, STATS, DICE)).not.toContain('Equipamento');
+  });
+});
