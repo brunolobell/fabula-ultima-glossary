@@ -455,3 +455,58 @@ describe('class traits filter', () => {
     ]);
   });
 });
+
+describe('the Características rows', () => {
+  const feature = (
+    slug: string,
+    kind: string,
+    classSlug: string | null,
+    source: EntrySummary['source'],
+  ) => entry(slug, 'feature', { kind, classSlug }, source);
+  const features = [
+    feature('anjo', 'dance', 'dancarino', 'high-fantasy'),
+    feature('chama', 'key', 'virtuoso', 'high-fantasy'),
+    feature('colheita', 'camp-activity', null, 'natural-fantasy'),
+  ];
+  const classes = new Map(
+    [classEntry('dancarino', 'Dançarino'), classEntry('virtuoso', 'Virtuoso')].map(
+      (e) => [e.slug, e],
+    ),
+  );
+  const filtered = (query: string) =>
+    slugs(
+      applyFilters(
+        'feature',
+        features,
+        readSelection('feature', new URLSearchParams(query)),
+      ),
+    );
+
+  it('offers Tipo (in the Builder order), Classe and Livro', () => {
+    const rows = buildRows('feature', features, classes);
+    expect(rows.map((r) => [r.param, r.label])).toEqual([
+      ['tipo', 'Tipo'],
+      ['classe', 'Classe'],
+      ['livro', 'Livro'],
+    ]);
+    expect(rows[0].options.map((o) => o.label)).toEqual([
+      'Dança',
+      'Escala',
+      'Atividade de acampamento',
+    ]);
+    expect(rows[1].options.map((o) => o.label)).toEqual([
+      'Dançarino',
+      'Virtuoso',
+    ]);
+  });
+
+  it('is OR inside a row and AND between rows', () => {
+    expect(filtered('tipo=dance,key')).toEqual(['anjo', 'chama']);
+    expect(filtered('tipo=dance,key&classe=virtuoso')).toEqual(['chama']);
+    expect(filtered('livro=natural-fantasy')).toEqual(['colheita']);
+  });
+
+  it('drops an option of no Class when a Class is chosen', () => {
+    expect(filtered('classe=dancarino,virtuoso')).toEqual(['anjo', 'chama']);
+  });
+});

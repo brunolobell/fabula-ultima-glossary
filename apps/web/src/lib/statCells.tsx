@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type {
   CreatureDetails,
   EquipmentDetails,
+  FeatureDetails,
   HeroicSkillDetails,
   Entry,
   PeculiarityDetails,
@@ -23,6 +24,7 @@ import {
   isCreatureGroup,
 } from './creatures';
 import { entryPath } from './entryTypes';
+import { FEATURE_KINDS } from './features';
 import {
   MEDIUM_LABEL,
   SERVICE_GROUP_LABEL,
@@ -46,6 +48,9 @@ const KIND_LABEL = {
   accessory: 'Acessório',
   artifact: 'Artefato',
 } as const;
+
+/** The tiers of the Inventor's options. */
+const TIER_LABEL = { 1: 'básica', 2: 'avançada', 3: 'superior' } as const;
 
 function classLink(slug: string, index: ReadonlyMap<string, EntrySummary>) {
   const entry = index.get(slug);
@@ -90,6 +95,19 @@ export function statCells(
     case 'peculiarity': {
       const { requirement } = entry.details as PeculiarityDetails;
       return requirement ? [{ label: 'Requisito', value: requirement }] : [];
+    }
+    case 'feature': {
+      const d = entry.details as FeatureDetails;
+      const cells: Cell[] = [
+        {
+          label: 'Tipo',
+          value: FEATURE_KINDS.find((k) => k.id === d.kind)?.label ?? d.kind,
+        },
+      ];
+      if (d.classSlug)
+        cells.push({ label: 'Classe', value: classLink(d.classSlug, index) });
+      if (d.tier) cells.push({ label: 'Nível', value: TIER_LABEL[d.tier] });
+      return cells;
     }
     case 'spell': {
       const d = entry.details as SpellDetails;

@@ -26,6 +26,7 @@ const TYPE_HINTS: Partial<Record<EntryType, string>> = {
   rule: 'Como o jogo funciona: Traços, recursos, condições e magia.',
   'heroic-skill': 'Poderes que se adquirem ao dominar uma classe.',
   peculiarity: 'Regra opcional dos suplementos Atlas: uma marca única para cada personagem.',
+  feature: 'Opções de classe além de Poderes e Feitiços, como as Danças.',
 };
 
 export function Home() {

@@ -41,6 +41,13 @@ export const TYPE_INFO: Record<EntryType, TypeInfo> = {
     description:
       'Regra opcional dos suplementos Atlas: uma marca única para cada personagem, como uma maldição, uma profecia ou o voo.',
   },
+  feature: {
+    slug: 'caracteristicas',
+    label: 'Característica',
+    plural: 'Características',
+    description:
+      'Opções que algumas classes escolhem além de Poderes e Feitiços, como as Danças do Dançarino.',
+  },
   spell: {
     slug: 'feiticos',
     label: 'Feitiço',
@@ -88,6 +95,7 @@ export const BROWSE_TYPES: EntryType[] = [
   'skill',
   'heroic-skill',
   'peculiarity',
+  'feature',
   'spell',
   'equipment',
   'creature',

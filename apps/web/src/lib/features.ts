@@ -1,33 +1,11 @@
+import type { FeatureKind as EntryFeatureKind } from '../api/types';
+
 /**
  * Character Features: the options a character takes from a Class sub-system,
- * plus its Peculiaridade. Until the `feature` Entry Type exists (ADR 0006) every
- * kind is typed in, except Peculiaridade, which is picked from its Entries.
+ * plus its Peculiaridade. A kind with `feature` Entries is picked from them (or
+ * typed in); the others are typed in. Peculiaridade is its own Entry Type.
  */
-export type FeatureKind =
-  | 'alchemy'
-  | 'infusion'
-  | 'magitech'
-  | 'project'
-  | 'arcanum'
-  | 'vehicle'
-  | 'armor-module'
-  | 'weapon-module'
-  | 'support-module'
-  | 'cookbook'
-  | 'ingredient'
-  | 'dance'
-  | 'garden'
-  | 'magiseed'
-  | 'invocation'
-  | 'key'
-  | 'tone'
-  | 'verse'
-  | 'psychic-gift'
-  | 'symbol'
-  | 'therioform'
-  | 'camp-activity'
-  | 'misc'
-  | 'peculiarity';
+export type FeatureKind = EntryFeatureKind | 'peculiarity';
 
 export interface FeatureKindInfo {
   id: FeatureKind;
@@ -84,7 +62,7 @@ export function offeredKinds(
   }).map((k) => k.id);
 }
 
-/** `slug` is the Peculiarity Entry's, and null for every other kind. */
+/** `slug` is the Entry's (a Peculiaridade always has one); null when typed in. */
 export interface CharacterFeature {
   id: string;
   kind: FeatureKind;

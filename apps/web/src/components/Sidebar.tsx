@@ -17,6 +17,7 @@ import {
   GiHouse,
   GiMagicSwirl,
   GiOpenTreasureChest,
+  GiPuzzle,
   GiQuillInk,
   GiRelicBlade,
   GiRing,
@@ -121,6 +122,12 @@ const GROUPS: MenuGroup[] = [
     title: 'Criação de Personagem',
     icon: GiCharacter,
     items: [
+      {
+        label: 'Características',
+        icon: GiPuzzle,
+        to: typePath('feature'),
+        types: ['feature'],
+      },
       { label: 'Classes', icon: GiHelmet, to: typePath('class'), types: ['class'] },
       { label: 'Feitiços', icon: GiMagicSwirl, to: typePath('spell'), types: ['spell'] },
       {

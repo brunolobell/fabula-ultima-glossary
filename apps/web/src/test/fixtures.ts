@@ -119,7 +119,11 @@ const danca: Entry = {
   summary: 'Aprende uma Dança.',
   page: 139,
   source: 'high-fantasy',
-  details: { classSlug: 'dancarino', maxLevel: 10 },
+  details: {
+    classSlug: 'dancarino',
+    maxLevel: 10,
+    grants: { features: [{ kinds: ['dance'], perLevel: 1 }] },
+  },
 };
 
 /** The Skills, Spell and Heroic Skill the Character Builder's Feitiços tab needs. */
@@ -652,6 +656,41 @@ const fulgur: Entry = {
   },
 };
 
+/** A Dança, as the seed writes it: a `feature` Entry of the Dançarino. */
+const dance = (
+  id: string,
+  slug: string,
+  name: string,
+  summary: string,
+  page: number,
+): Entry => ({
+  ...base,
+  id,
+  slug,
+  name,
+  type: 'feature',
+  source: 'high-fantasy',
+  summary,
+  body: '**Duração:** instantânea',
+  page,
+  tags: ['característica', 'dança', 'dançarino'],
+  details: { kind: 'dance', classSlug: 'dancarino' },
+});
+const dancaDoAnjo = dance(
+  '90',
+  'danca-do-anjo',
+  'Dança do Anjo',
+  'Resistência ou dano de luz.',
+  140,
+);
+const dancaDoLeao = dance(
+  '91',
+  'danca-do-leao',
+  'Dança do Leão',
+  'Recupera uma condição.',
+  140,
+);
+
 const DETAILS: Record<string, Entry | EntryWithChildren> = Object.fromEntries(
   [
     tracos,
@@ -673,6 +712,8 @@ const DETAILS: Record<string, Entry | EntryWithChildren> = Object.fromEntries(
     npcSpellsRule,
     fulgur,
     criar,
+    dancaDoAnjo,
+    dancaDoLeao,
   ].map((e) => [e.slug, 'children' in e ? e : { ...e, children: [] }]),
 );
 
