@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { IconType } from 'react-icons';
 import {
   GiBackpack,
@@ -97,6 +97,8 @@ export function IdentityCard({
   const crisisAt = `Crise em ${stats.crise} PV`;
 
   const ids = useId();
+  /** The character as the level field was entered. */
+  const levelStart = useRef<Character | null>(null);
   const derived: [string, number][] = [
     ['Defesa', stats.defesa],
     ['Def.M', stats.defesaMagica],
@@ -128,13 +130,24 @@ export function IdentityCard({
               onChange={text('pronouns')}
             />
           </div>
-          <label className="flex flex-col gap-1">
+          <label
+            className="flex flex-col gap-1"
+            onFocus={() => {
+              levelStart.current = character;
+            }}
+            onBlur={() => {
+              levelStart.current = null;
+            }}
+          >
             <span className={LABEL}>Nv</span>
             <NumberInput
               min={MIN_LEVEL}
               max={MAX_LEVEL}
               value={character.level}
-              onChange={(n) => update((c) => setLevel(c, n))}
+              onChange={(n) => {
+                const start = levelStart.current;
+                update((c) => setLevel(c, n, start ?? c));
+              }}
             />
           </label>
           {/* The button floats over the label row, so the field does not

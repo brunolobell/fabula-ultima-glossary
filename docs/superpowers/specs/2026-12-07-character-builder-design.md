@@ -101,6 +101,10 @@ Rules:
 - No counts or limits until slice 6. Removing a Class keeps its features. A feature can be edited and removed.
 - Kinds and the Class that gives each: Alquimia, Infusão, Tecnomagia (Inventor); Projeto (Classes with Projetos); Arcano (Arcanista); Veículo, Módulo de armadura, Módulo de arma, Módulo de suporte (Piloto); Receita, Ingrediente (Gourmet); Dança (Dançarino); Jardim, Magissemente (Floralista); Invocação (Invocador); Escala, Tom, Verso (Virtuoso); Dom (Esper); Símbolo (Simbolista); Terioforma (Mutante).
 
+## Level changes (2026-12-08)
+
+- Maximum PV and PM rise 1 per level. A current PV or PM below the maximum also moves by the levels gained or lost (never below 0); a full one stays full. This departs from the book (p. 227: current values unchanged) at the user's request.
+
 ## Non-goals
 
 No server storage, accounts or write endpoints. No automation of Skill effects. No Forge weapons in the Equipment tab yet.

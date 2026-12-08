@@ -143,10 +143,27 @@ export function removeSkill(
 }
 
 /** Nothing is removed when the level drops below the assigned levels. */
-export function setLevel(ch: Character, level: number): Character {
+/**
+ * Current PV and PM that are below the maximum move with it, 1 per level (the
+ * Reader's choice: the book leaves them as they were). `from` is the character
+ * the change started on, so that typing "12" through "1" loses nothing.
+ */
+export function setLevel(
+  ch: Character,
+  level: number,
+  from: Character = ch,
+): Character {
+  const next = Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, Math.round(level)));
+  const moved = (value: number | null) =>
+    value === null ? null : Math.max(0, value + next - from.level);
   return {
     ...ch,
-    level: Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, Math.round(level))),
+    level: next,
+    current: {
+      ...ch.current,
+      pv: moved(from.current.pv),
+      pm: moved(from.current.pm),
+    },
   };
 }
 
@@ -157,5 +174,5 @@ export function canLevelUp(ch: Character): boolean {
 
 export function levelUp(ch: Character): Character {
   if (!canLevelUp(ch)) return ch;
-  return { ...ch, level: ch.level + 1, exp: ch.exp - LEVEL_UP_COST };
+  return { ...setLevel(ch, ch.level + 1), exp: ch.exp - LEVEL_UP_COST };
 }

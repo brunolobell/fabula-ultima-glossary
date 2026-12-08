@@ -835,3 +835,16 @@ describe('Character editor: at least 2 Classes', () => {
     expect(warning()).toBeInTheDocument();
   });
 });
+
+describe('Character editor: current PV and PM when the level changes', () => {
+  it('rises them by the levels gained, however the number is typed', async () => {
+    await openEditor({ level: 7, current: { pv: 2, pm: 30, pi: null } });
+    const level = identity().getByLabelText('Nv');
+    fireEvent.focus(level);
+    fireEvent.change(level, { target: { value: '1' } });
+    fireEvent.change(level, { target: { value: '12' } });
+    fireEvent.blur(level);
+    expect(identity().getByLabelText('PV atual')).toHaveValue(7);
+    expect(identity().getByLabelText('PM atual')).toHaveValue(35);
+  });
+});
