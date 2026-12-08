@@ -11,7 +11,7 @@ A single self-contained reference page about one piece of the game, with a name,
 _Avoid_: Term, article, record, page
 
 **Entry Type**:
-The kind of an Entry: Rule, Class, Skill, Heroic Skill, Peculiarity, Spell, Equipment, Creature, Service, Transport, or Guide.
+The kind of an Entry: Rule, Class, Skill, Heroic Skill, Peculiarity, Character Feature, Spell, Equipment, Creature, Service, Transport, or Guide.
 _Avoid_: Category (a Fabula Ultima game term for weapons), kind (reserved for Equipment Kind)
 
 **Rule**:
@@ -309,8 +309,12 @@ The page where a Reader builds a Player's character of any level from 1 to 50: C
 _Avoid_: Wizard, generator, character sheet (the sheet is what the builder produces), Forge (reserved for weapons and armor)
 
 **Character Feature**:
-One option a Player's character takes from a Class sub-system that is not a Skill or a Spell (a Dance, a Verse, a Symbol, an Arcanum, a Therioform, a Magiseed, a vehicle module…), or its Peculiarity. A Skill usually decides how many of one kind the character has. Shown to Readers as "característica".
+One option a Player's character takes from a Class sub-system that is not a Skill or a Spell (a Dance, a Verse, a Symbol, an Arcanum, a Therioform, a Magiseed, a vehicle module…), or its Peculiarity. Each option the books list is an Entry of its own, of one kind and (except a Camp Activity) of one Class; in the Character Builder a Player may also write one in. A Peculiarity counts as a Character Feature there but stays its own Entry Type. Shown to Readers as "característica".
 _Avoid_: Skill, perk, Trait (a Trait is Identity, Theme or Origin), Quirk (the English name of a Peculiarity)
+
+**Feature Grant**:
+How many Character Features of some kinds a Skill gives: so many per Skill Level, sometimes plus a fixed number, all drawn from one pool. The Character Builder shows what is left of it ("2 restantes") and never removes what is over it. Camp Activities have a fixed number per character instead of a grant.
+_Avoid_: Slot (an Equipment term), Spell grant, quota
 
 **Quick Assembly**:
 The method in the Bestiary Vol. I for building a Creature fast: pick a Role, a level and a Rank, copy that Role's profile, then add Role Skills, Boss Skills, Negative Skills and a Species's options. It is what the Creature builder follows. Shown to Readers as "Montagem Rápida" (unofficial translation).
