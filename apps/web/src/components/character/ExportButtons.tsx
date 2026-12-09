@@ -6,15 +6,17 @@ import { spellGroups, supremeSpells } from '../../lib/character/spells';
 import { currentDice, type Stats } from '../../lib/character/stats';
 import { exportFile } from '../../lib/character/storage';
 import { headingSlug } from '../../lib/headings';
+import { FoundryExport } from './FoundryExport';
 
 function fileName(name: string): string {
   return `${name.trim() ? headingSlug(name) : 'personagem'}.json`;
 }
 
 /**
- * Copiar Markdown and Exportar arquivo, with a polite status line. `stats` is
- * null while the entries load: the numbers would miss the Classes and the
- * Spells their groups, so only the copy waits (the file holds neither).
+ * Copiar Markdown, Exportar arquivo and Foundry (a panel below the row), with a
+ * polite status line. `stats` is null while the entries load: the numbers would
+ * miss the Classes and the Spells their groups, so the copy and the Foundry
+ * panel wait (the file holds neither).
  */
 export function ExportButtons({
   character,
@@ -26,6 +28,7 @@ export function ExportButtons({
   bySlug: ReadonlyMap<string, EntrySummary>;
 }) {
   const [status, setStatus] = useState('');
+  const [foundryOpen, setFoundryOpen] = useState(false);
 
   const copy = async () => {
     if (!stats) return;
@@ -63,10 +66,22 @@ export function ExportButtons({
         <button type="button" className="chip" onClick={download}>
           Exportar arquivo
         </button>
+        <button
+          type="button"
+          className="chip"
+          aria-expanded={foundryOpen}
+          disabled={!stats}
+          onClick={() => setFoundryOpen((open) => !open)}
+        >
+          Foundry
+        </button>
       </div>
       <p className="text-meta" aria-live="polite">
         {status}
       </p>
+      {foundryOpen && stats && (
+        <FoundryExport character={character} bySlug={bySlug} />
+      )}
     </div>
   );
 }

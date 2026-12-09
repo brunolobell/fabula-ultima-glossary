@@ -84,6 +84,17 @@ type FoundryElement =
   | 'ice'
   | 'light'
   | 'poison';
+type FoundryWeaponCategory =
+  | 'Arcane'
+  | 'Bow'
+  | 'Flail'
+  | 'Firearm'
+  | 'Spear'
+  | 'Thrown'
+  | 'Heavy'
+  | 'Dagger'
+  | 'Brawling'
+  | 'Sword';
 type FoundryAffinity = 'rs' | 'im' | 'ab' | 'vu' | '';
 type FoundryAttribute = 'dexterity' | 'insight' | 'might' | 'will';
 
@@ -161,7 +172,7 @@ export interface FoundrySpell {
 
 interface FoundryWeapon {
   name: string;
-  category: string;
+  category: FoundryWeaponCategory;
   melee: boolean;
   ranged: boolean;
   type: FoundryElement;
@@ -227,7 +238,7 @@ const CHECK_ATTRIBUTE: Record<string, FoundryAttribute> = {
   VON: 'will',
 };
 
-const CATEGORY: Record<string, string> = {
+const CATEGORY: Record<string, FoundryWeaponCategory> = {
   Adagas: 'Dagger',
   'Armas Arcanas': 'Arcane',
   Arcos: 'Bow',
