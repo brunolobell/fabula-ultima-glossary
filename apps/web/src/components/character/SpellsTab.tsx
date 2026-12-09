@@ -1,6 +1,6 @@
 import { Fragment, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import type { EntrySummary, SkillDetails } from '../../api/types';
+import type { EntrySummary } from '../../api/types';
 import type { Character } from '../../lib/character/model';
 import {
   orphanSpells,
@@ -13,25 +13,29 @@ import { pickKey, type Edit } from './shared';
 import { SpellGroupCard } from './SpellGroupCard';
 import { SpellRow } from './SpellRow';
 
-/** The Skills named when the character has none that grants Spells. */
-const GRANTING_SKILLS = [
-  ['magia-elemental', 'Magia Elemental'],
-  ['magia-entropica', 'Magia Entrópica'],
-  ['magia-espiritual', 'Magia Espiritual'],
-  ['imitacao-magica', 'Imitação Mágica'],
-  ['forjar-feitico', 'Forjar Feitiço'],
+/**
+ * What is named when the character has nothing that grants Spells: the Skills,
+ * and the Magisferas, a Tecnomagia option owned in the Características tab.
+ */
+const GRANTING = [
+  ['skill', 'magia-elemental', 'Magia Elemental'],
+  ['skill', 'magia-entropica', 'Magia Entrópica'],
+  ['skill', 'magia-espiritual', 'Magia Espiritual'],
+  ['skill', 'imitacao-magica', 'Imitação Mágica'],
+  ['skill', 'forjar-feitico', 'Forjar Feitiço'],
+  ['feature', 'magisferas', 'Magisferas'],
 ] as const;
 
 function NoSpells() {
-  const last = GRANTING_SKILLS.length - 1;
+  const last = GRANTING.length - 1;
   return (
     <p className="mt-4">
       Nenhum Poder deste personagem concede feitiços.{' '}
-      {GRANTING_SKILLS.map(([slug, name], i) => (
+      {GRANTING.map(([type, slug, name], i) => (
         <Fragment key={slug}>
           {i === 0 ? '' : i === last ? ' e ' : ', '}
           <Link
-            to={entryPath({ type: 'skill', slug })}
+            to={entryPath({ type, slug })}
             className="text-primary underline"
           >
             {name}
@@ -44,19 +48,22 @@ function NoSpells() {
 }
 
 /**
- * A database not seeded since Skills say what they grant: the character has a
- * Skill that should grant Spells and its entry does not say so.
+ * A database not seeded since Skills (and the Magisferas) say what they grant:
+ * the character has one that should grant Spells and its entry does not say so.
+ * A Magisferas typed in by name has no slug, so it is never one of these.
  */
 function lacksGrants(ch: Character, lookup: Lookup): boolean {
-  return ch.classes
-    .flatMap((c) => c.skills)
-    .some(({ slug }) => {
-      if (!GRANTING_SKILLS.some(([granting]) => granting === slug)) {
-        return false;
-      }
-      const entry = lookup(slug);
-      return !!entry && !(entry.details as SkillDetails).grants;
-    });
+  const owned = [
+    ...ch.classes.flatMap((c) => c.skills.map(({ slug }) => slug)),
+    ...ch.features.flatMap(({ slug }) => (slug ? [slug] : [])),
+  ];
+  return owned.some((slug) => {
+    if (!GRANTING.some(([, granting]) => granting === slug)) return false;
+    const entry = lookup(slug);
+    return (
+      !!entry && !(entry.details as { grants?: unknown } | undefined)?.grants
+    );
+  });
 }
 
 /**

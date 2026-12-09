@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { EntrySummary, Grants } from '../../api/types';
-import { addHeroic, removeHeroic } from './heroic';
+import type { EntrySummary, Grants, HeroicSkillDetails } from '../../api/types';
+import { addHeroic, removeHeroic, requirementsMet } from './heroic';
 import {
   addClass,
   lowerSkill,
@@ -8,6 +8,7 @@ import {
   removeClass,
   setLevel,
 } from './levels';
+import { canAddFeature, featurePools, poolOf } from './featurePools';
 import { newCharacter } from './model';
 import type { Character, TypedSpell } from './model';
 import {
@@ -95,6 +96,31 @@ const ALL: EntrySummary[] = [
   }),
   heroic('vulcao', 'Vulcão', { supremeSpell: { classSlug: 'elementalista' } }),
   heroic('ambidestria', 'Ambidestria'),
+  // A feature Entry that grants Spells once the character owns it.
+  entry(
+    'magisferas',
+    'feature',
+    {
+      kind: 'magitech',
+      classSlug: 'inventor',
+      tier: 3,
+      grants: {
+        spells: {
+          lists: ['elementalista', 'entropista', 'espiritualista'],
+          perLevel: 0,
+          base: 3,
+          atLevels: [20, 40],
+          known: false,
+        },
+      },
+    },
+    'Magisferas',
+  ),
+  entry('magicanhao', 'feature', {
+    kind: 'magitech',
+    classSlug: 'inventor',
+    tier: 2,
+  }),
   spell('raio', 'elementalista', true),
   spell('geleira', 'elementalista', true),
   spell('voar', 'elementalista'),
@@ -354,5 +380,212 @@ describe('removing and supreme Spells', () => {
       { slug: 'vulcao', name: 'Vulcão' },
     ]);
     expect(spellGroups(taken, lookup)).toEqual([]);
+  });
+});
+
+describe('the Magisferas, a feature that grants Spells', () => {
+  const owned = (
+    ch: Character,
+    slug: string | null,
+    name = 'Magisferas',
+  ): Character => ({
+    ...ch,
+    features: [
+      ...ch.features,
+      {
+        id: `f${ch.features.length}`,
+        kind: 'magitech',
+        name,
+        description: '',
+        slug,
+      },
+    ],
+  });
+  const at = (level: number, slug: string | null = 'magisferas') =>
+    owned(setLevel(newCharacter('c1', '2026-01-01T00:00:00Z'), level), slug);
+  const sizeAt = (level: number) =>
+    spellGroups(at(level), lookup).find((g) => g.source === 'magisferas')?.size;
+
+  it('adds no group until the feature is owned', () => {
+    const ch = setLevel(newCharacter('c1', '2026-01-01T00:00:00Z'), 50);
+    expect(spellGroups(ch, lookup)).toEqual([]);
+  });
+
+  it('gives 3 Spells, one more at level 20 and another at 40', () => {
+    expect([1, 5, 19].map(sizeAt)).toEqual([3, 3, 3]);
+    expect([20, 39].map(sizeAt)).toEqual([4, 4]);
+    expect([40, 50].map(sizeAt)).toEqual([5, 5]);
+  });
+
+  it('makes the group named after the feature, with its picks and no known Spells', () => {
+    const ch = at(20);
+    const g = group(ch, 'magisferas');
+    expect(g).toMatchObject({
+      source: 'magisferas',
+      label: 'Magisferas',
+      size: 4,
+      picks: [],
+      over: 0,
+    });
+    expect(slugs(candidates(ch, g, ALL))).toEqual([
+      'raio',
+      'geleira',
+      'voar',
+      'barreira',
+      'acelerar',
+      'anomalia',
+      'drenar-vigor',
+      'aura',
+    ]);
+    const full = ['raio', 'acelerar', 'aura', 'voar'].reduce(
+      (c, slug) => pick(c, 'magisferas', slug),
+      ch,
+    );
+    expect(full.spells).toHaveLength(4);
+    expect(canAddSpell(full, group(full, 'magisferas'), get('geleira'))).toBe(
+      false,
+    );
+  });
+
+  it('is a group once only, and placed after the Class Skills', () => {
+    let ch = withSkill(
+      setLevel(base(), 20),
+      'elementalista',
+      'magia-elemental',
+      1,
+    );
+    ch = withHeroic(ch, 'ambidestria');
+    ch = withHeroic(ch, 'feiticos-extras');
+    ch = owned(owned(ch, 'magisferas'), 'magisferas');
+    expect(spellGroups(ch, lookup).map((g) => g.source)).toEqual([
+      'magia-elemental',
+      'magisferas',
+      'feiticos-extras',
+    ]);
+  });
+
+  it('ignores a feature typed in by name, a feature without grants, and one gone from the data', () => {
+    let ch = at(40, null);
+    ch = owned(ch, 'magicanhao', 'Magicanhão');
+    ch = owned(ch, 'removido', 'Removido');
+    expect(spellGroups(ch, lookup)).toEqual([]);
+  });
+
+  it('keeps the picks when the level drops, and says how many to remove', () => {
+    let ch = at(40);
+    for (const slug of ['raio', 'acelerar', 'aura', 'voar', 'geleira'])
+      ch = pick(ch, 'magisferas', slug);
+    expect(ch.spells).toHaveLength(5);
+    ch = setLevel(ch, 19);
+    expect(group(ch, 'magisferas')).toMatchObject({ size: 3, over: 2 });
+    expect(ch.spells).toHaveLength(5);
+  });
+
+  it('orphans the picks when the feature is removed, and deletes none', () => {
+    let ch = pick(at(20), 'magisferas', 'raio');
+    ch = { ...ch, features: [] };
+    expect(spellGroups(ch, lookup)).toEqual([]);
+    expect(orphanSpells(ch, lookup).map((p) => p.slug)).toEqual(['raio']);
+  });
+
+  it('are not known Spells: a Heroic Skill requiring one stays unmet', () => {
+    const ch = pick(at(20), 'magisferas', 'raio');
+    expect(knownSpellSlugs(ch, lookup)).toEqual(new Set());
+    const needsRaio: HeroicSkillDetails = {
+      requirements: {
+        classes: [],
+        required: 0,
+        alsoRequires: ['raio'],
+        note: null,
+      },
+      repeatable: false,
+    };
+    expect(requirementsMet(ch, needsRaio, knownSpellSlugs(ch, lookup))).toBe(
+      false,
+    );
+    // The same Spell known through Magia Elemental does satisfy it.
+    const known = pick(
+      withSkill(ch, 'elementalista', 'magia-elemental', 1),
+      'magia-elemental',
+      'raio',
+    );
+    expect(
+      requirementsMet(known, needsRaio, knownSpellSlugs(known, lookup)),
+    ).toBe(true);
+  });
+});
+
+describe('from Engenhocas to the Magisferas', () => {
+  const engenhocas = entry(
+    'engenhocas',
+    'skill',
+    {
+      classSlug: 'inventor',
+      maxLevel: 5,
+      grants: {
+        features: [
+          {
+            kinds: ['alchemy', 'infusion', 'magitech'],
+            perLevel: 1,
+            tiered: true,
+          },
+        ],
+      },
+    },
+    'Engenhocas',
+  );
+  const tecno = (slug: string, tier: 1 | 2 | 3, name: string) =>
+    entry(
+      slug,
+      'feature',
+      { kind: 'magitech', classSlug: 'inventor', tier },
+      name,
+    );
+  const sobreposicao = tecno(
+    'sobreposicao-tecnomagica',
+    1,
+    'Sobreposição Tecnomágica',
+  );
+  const magicanhao = tecno('magicanhao', 2, 'Magicanhão');
+  const magisferas = ALL.find((e) => e.slug === 'magisferas')!;
+  const index = [engenhocas, sobreposicao, magicanhao, magisferas, ...ALL];
+  const find = (slug: string) => index.find((e) => e.slug === slug);
+
+  it('takes Tecnomagia 1, 2 and 3 in order with Engenhocas NP 3, then has the group', () => {
+    let ch = withSkill(setLevel(base(), 5), 'inventor', 'engenhocas', 3);
+    const take = (feature: EntrySummary) => {
+      const pool = poolOf('magitech', featurePools(ch, find, index));
+      expect(canAddFeature(ch, 'magitech', feature, pool)).toEqual({
+        ok: true,
+      });
+      ch = {
+        ...ch,
+        features: [
+          ...ch.features,
+          {
+            id: feature.slug,
+            kind: 'magitech',
+            name: feature.name,
+            description: '',
+            slug: feature.slug,
+          },
+        ],
+      };
+    };
+    // The tier above is refused until the one below is owned.
+    const pool = () => poolOf('magitech', featurePools(ch, find, index));
+    expect(canAddFeature(ch, 'magitech', magisferas, pool()).ok).toBe(false);
+    expect(spellGroups(ch, find)).toEqual([]);
+    take(sobreposicao);
+    expect(canAddFeature(ch, 'magitech', magisferas, pool()).ok).toBe(false);
+    take(magicanhao);
+    expect(spellGroups(ch, find)).toEqual([]);
+    take(magisferas);
+
+    expect(pool()).toMatchObject({ size: 3, count: 3 });
+    expect(group(setLevel(ch, 20), 'magisferas').size).toBe(4);
+    expect(
+      spellGroups(ch, find).map((g) => [g.label, g.picks.length, g.size]),
+    ).toEqual([['Magisferas', 0, 3]]);
   });
 });
