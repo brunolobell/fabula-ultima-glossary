@@ -68,6 +68,14 @@ const BARD = {
   skills: [{ slug: 'magicanto', name: 'Magicanto', level: 1 }],
 };
 
+/** The Invocador with the Poder Invocação at this level. */
+const summoner = (level: number) => ({
+  slug: 'invocador',
+  name: 'Invocador',
+  benefit: 'hp' as const,
+  skills: [{ slug: 'invocacao', name: 'Invocação', level }],
+});
+
 const DANCE: CharacterFeature = {
   id: 'f1',
   kind: 'dance',
@@ -237,7 +245,8 @@ describe('the feature dialog', () => {
     expect(all).toHaveAttribute('aria-pressed', 'false');
     press(all);
     expect(all).toHaveAttribute('aria-pressed', 'true');
-    expect(kindNames()).toHaveLength(24);
+    // Invocação is read-only: it is not a kind to add.
+    expect(kindNames()).toHaveLength(23);
     expect(kindNames()).toContain('Alquimia');
     press(all);
     expect(kindNames()).toHaveLength(4);
@@ -636,6 +645,22 @@ describe('picking a Feature from its Entries', () => {
     ).toBeVisible();
   });
 
+  it('shows the note of a kind over its group', async () => {
+    const arcanum: CharacterFeature = {
+      id: 'f4',
+      kind: 'arcanum',
+      name: 'Arcano do Touro',
+      description: '',
+      slug: null,
+    };
+    await openEditor({ features: [arcanum, DANCE] });
+    const group = panel().getByRole('heading', { name: 'Arcano' });
+    expect(group.nextElementSibling).toHaveTextContent(
+      'Um Arcano na criação; os outros vêm da história.',
+    );
+    expect(panel().getAllByText(/Um Arcano na criação/)).toHaveLength(1);
+  });
+
   it('changes a linked Dança by editing it, with the pool full', async () => {
     await openEditor({ classes: [dancer(1)], features: [ANJO] });
     press(panel().getByRole('button', { name: 'Editar Dança do Anjo' }));
@@ -702,5 +727,80 @@ describe('linking a typed Feature to its Entry', () => {
   it('does not offer an Entry the character already has', async () => {
     await openEditor({ features: [ANJO, { ...typed, id: 't' }] });
     expect(panel().queryByRole('button', { name: /^Vincular/ })).toBeNull();
+  });
+});
+
+describe('the Invocações, read-only', () => {
+  const opened = () =>
+    panel()
+      .queryAllByRole('link')
+      .map((a) => [a.textContent, a.getAttribute('href')]);
+
+  it('lists what the NP opens, as links to the Entries, with nothing to pick', async () => {
+    await openEditor({ classes: [summoner(2)] });
+    expect(headings()).toEqual(['Invocações · NP 2']);
+    expect(opened()).toEqual([
+      ['Aero Explosão', '/caracteristicas/aero-explosao'],
+      ['Aero Praga', '/caracteristicas/aero-praga'],
+    ]);
+    expect(
+      panel().queryByRole('button', { name: /Remover|Editar/ }),
+    ).toBeNull();
+  });
+
+  it('opens only the Explosões at NP 1 and all of them at NP 3', async () => {
+    await openEditor({ classes: [summoner(1)] });
+    expect(opened().map(([name]) => name)).toEqual(['Aero Explosão']);
+  });
+
+  it('opens all of them at NP 3', async () => {
+    await openEditor({ classes: [summoner(3)] });
+    expect(opened().map(([name]) => name)).toEqual([
+      'Aero Explosão',
+      'Aero Praga',
+      'Brisa',
+    ]);
+  });
+
+  it('lists nothing without the Poder Invocação', async () => {
+    await openEditor({ classes: [{ ...summoner(1), skills: [] }] });
+    expect(panel().queryAllByRole('heading', { level: 3 })).toEqual([]);
+    expect(opened()).toEqual([]);
+  });
+
+  it('does not offer Invocação to pick or type, even with every kind shown', async () => {
+    await openEditor({ classes: [summoner(3)] });
+    open();
+    expect(kindNames()).not.toContain('Invocação');
+    click('Mostrar todos');
+    expect(kindNames()).not.toContain('Invocação');
+    expect(kindNames()).toContain('Arcano');
+  });
+
+  it('keeps a typed or linked Invocação, shown as before and removable', async () => {
+    const typedOne: CharacterFeature = {
+      id: 'i1',
+      kind: 'invocation',
+      name: 'Chuva de Lava',
+      description: 'Minha invocação.',
+      slug: null,
+    };
+    const linkedOne: CharacterFeature = {
+      id: 'i2',
+      kind: 'invocation',
+      name: 'Brisa',
+      description: '',
+      slug: 'brisa',
+    };
+    await openEditor({
+      classes: [summoner(1)],
+      features: [typedOne, linkedOne],
+    });
+    expect(headings()).toEqual(['Invocação', 'Invocações · NP 1']);
+    expect(panel().getByText('Minha invocação.')).toBeVisible();
+    press(panel().getByRole('button', { name: 'Remover Chuva de Lava' }));
+    press(panel().getByRole('button', { name: 'Remover Brisa' }));
+    expect(saved()).toEqual([]);
+    expect(headings()).toEqual(['Invocações · NP 1']);
   });
 });

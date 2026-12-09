@@ -128,11 +128,21 @@ export const TIERED_KINDS: readonly FeatureKind[] = [
   'magitech',
 ];
 
+/**
+ * The read-only kinds: nothing is picked, and `details.tier` is the NP of the
+ * Poder that opens the option (Invocação: Explosão 1, Praga 2, the others 3).
+ * Many Entries may share a tier.
+ */
+export const OPENED_KINDS: readonly FeatureKind[] = ['invocation'];
+
 export interface FeatureDetails {
   kind: FeatureKind;
   /** Slug of the Class whose sub-system it belongs to; null for a Camp Activity. */
   classSlug: string | null;
-  /** Tiered kinds only: 1 básica, 2 avançada, 3 superior. */
+  /**
+   * Tiered kinds: 1 básica, 2 avançada, 3 superior (one Entry per tier). Opened
+   * kinds: the NP that opens it. No other kind has one.
+   */
   tier?: 1 | 2 | 3;
 }
 

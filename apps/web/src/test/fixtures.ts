@@ -857,13 +857,14 @@ const option = (
   name: string,
   kind: FeatureKind,
   classSlug: string | null,
+  tier?: 1 | 2 | 3,
 ): Entry => ({
   ...dancaDoAnjo,
   id,
   slug,
   name,
   summary: `${name}, em resumo.`,
-  details: { kind, classSlug },
+  details: { kind, classSlug, ...(tier && { tier }) },
 });
 const virtuoso: Entry = {
   ...dancarino,
@@ -919,6 +920,39 @@ const featureEntries: Entry[] = [
   option('99', 'colheita', 'Colheita', 'camp-activity', null),
   option('100', 'porcao-dupla', 'Porção Dupla', 'camp-activity', null),
   option('101', 'sono-profundo', 'Sono Profundo', 'camp-activity', null),
+  {
+    ...danca,
+    id: '102',
+    slug: 'invocacao',
+    name: 'Invocação',
+    page: 155,
+    source: 'natural-fantasy',
+    details: { classSlug: 'invocador', maxLevel: 3 },
+  },
+  option(
+    '103',
+    'aero-explosao',
+    'Aero Explosão',
+    'invocation',
+    'invocador',
+    1,
+  ),
+  option(
+    '104',
+    'aero-praga',
+    'Aero Praga',
+    'invocation',
+    'invocador',
+    2,
+  ),
+  option(
+    '105',
+    'brisa',
+    'Brisa',
+    'invocation',
+    'invocador',
+    3,
+  ),
 ];
 
 const HEAVY_FORGES = ['quick-assembly', 'quick-assembly-role', 'npc-spells'];
@@ -963,7 +997,8 @@ const fold = (s: string) =>
  * rare accessory, the Guardião with Duplo Escudeiro and the two
  * Peculiarities, for the Character Builder. Also what its Características tab
  * picks: a third Dança, the Virtuoso with Magicanto (two Escalas, one Tom),
- * the Peculiaridade Irmãozão and three camp activities.
+ * the Peculiaridade Irmãozão and three camp activities, and what it lists
+ * read-only: the Poder Invocação and three Invocações (Explosão, Praga, Brisa).
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
  */

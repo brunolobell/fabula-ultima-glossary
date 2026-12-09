@@ -32,6 +32,7 @@ import {
   FeatureDetails,
   FeatureGrant,
   FeatureKind,
+  OPENED_KINDS,
   TIERED_KINDS,
 } from '../entries/entry-types';
 import { SeedEntry } from './seed-data/types';
@@ -522,14 +523,14 @@ function validateFeature(
       fail(`details.classSlug of a ${kind} must be "${owner}"`);
     }
   }
-  if (!TIERED_KINDS.includes(kind)) {
+  if (!TIERED_KINDS.includes(kind) && !OPENED_KINDS.includes(kind)) {
     if (tier !== undefined) fail('only a tiered kind has details.tier');
   } else if (tier !== 1 && tier !== 2 && tier !== 3) {
     fail('details.tier must be 1, 2 or 3');
-  } else if (tiers.has(`${kind} ${tier}`)) {
-    fail(`${kind} tier ${tier} is repeated`);
-  } else {
-    tiers.add(`${kind} ${tier}`);
+  } else if (!OPENED_KINDS.includes(kind)) {
+    // A tiered kind has one Entry per tier; an opened kind's options share an NP.
+    if (tiers.has(`${kind} ${tier}`)) fail(`${kind} tier ${tier} is repeated`);
+    else tiers.add(`${kind} ${tier}`);
   }
 }
 

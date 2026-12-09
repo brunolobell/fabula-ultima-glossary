@@ -10,7 +10,12 @@ import {
   STORAGE_KEY,
 } from './character/storage';
 import type { Stats } from './character/stats';
-import { FEATURE_KINDS, offeredKinds, type CharacterFeature } from './features';
+import {
+  FEATURE_KINDS,
+  kindInfo,
+  offeredKinds,
+  type CharacterFeature,
+} from './features';
 
 const T = '2026-01-01T00:00:00.000Z';
 const ALWAYS = ['camp-activity', 'misc', 'peculiarity'];
@@ -71,6 +76,24 @@ describe('FEATURE_KINDS', () => {
   });
 });
 
+describe('read-only kinds and kind notes', () => {
+  it('opens the Invocações by the Poder Invocação, and offers nothing to pick', () => {
+    expect(kindInfo('invocation').opened?.skill).toBe('invocacao');
+    expect(FEATURE_KINDS.filter((k) => k.opened).map((k) => k.id)).toEqual([
+      'invocation',
+    ]);
+    expect(offeredKinds(['invocador'], traits)).not.toContain('invocation');
+  });
+
+  it('has a note for Arcano only', () => {
+    expect(
+      FEATURE_KINDS.filter((k) => k.note).map((k) => [k.id, k.note]),
+    ).toEqual([
+      ['arcanum', 'Um Arcano na criação; os outros vêm da história.'],
+    ]);
+  });
+});
+
 describe('offeredKinds', () => {
   it('offers only the three kinds of everyone without a Class', () => {
     expect(offeredKinds([], traits)).toEqual(ALWAYS);
@@ -107,7 +130,7 @@ describe('offeredKinds', () => {
         ['vehicle', 'armor-module', 'weapon-module', 'support-module'],
       ],
       ['floralista', ['garden', 'magiseed']],
-      ['invocador', ['invocation']],
+      ['invocador', []],
       ['virtuoso', ['key', 'tone', 'verse']],
       ['esper', ['psychic-gift']],
       ['simbolista', ['symbol']],

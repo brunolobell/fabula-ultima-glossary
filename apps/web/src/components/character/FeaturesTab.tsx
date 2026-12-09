@@ -9,9 +9,11 @@ import {
   alreadyOwned,
   canAddFeature,
   featurePools,
+  openedFeatures,
   poolOf,
   suggestedEntry,
   type FeaturePool,
+  type OpenedFeatures,
 } from '../../lib/character/featurePools';
 import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
@@ -147,6 +149,32 @@ function FeatureRow({
   );
 }
 
+/** The options a read-only kind's Poder opens at the character's NP: links, nothing to pick. */
+function OpenedList({ opened }: { opened: OpenedFeatures }) {
+  const { kind, skill, np, options } = opened;
+  const id = `abertas-${kind.id}`;
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id} className="h-minor">
+        {`${kind.label.replace(/ão$/, 'ões')} · NP ${np}`}
+      </h3>
+      <p className="text-meta">
+        {`Abertas pelo Poder ${skill}; nada a escolher.`}
+      </p>
+      <ul className="divide-y divide-line">
+        {options.map((entry) => (
+          <li key={entry.slug} className="py-2">
+            <Link to={entryPath(entry)} className="tap">
+              {entry.name}
+            </Link>
+            <p className="text-meta">{entry.summary}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The "Características" tab: the features by kind, and the dialog that adds one. */
 export function FeaturesTab({
   character,
@@ -167,6 +195,7 @@ export function FeaturesTab({
   const addButton = useRef<HTMLButtonElement>(null);
   const lookup = (slug: string) => bySlug.get(slug);
   const pools = featurePools(character, lookup, entries);
+  const opened = openedFeatures(character, entries);
   const classTraits = (slug: string) => {
     const entry = bySlug.get(slug);
     return entry?.type === 'class'
@@ -256,6 +285,7 @@ export function FeaturesTab({
         groups.map(({ kind, features, pool, notes }) => (
           <div key={kind.id}>
             <h3 className="h-minor">{heading(kind, pool)}</h3>
+            {kind.note && <p className="text-meta">{kind.note}</p>}
             {notes.map((note) => (
               <p key={note} className="text-meta">
                 {note}
@@ -277,6 +307,10 @@ export function FeaturesTab({
           </div>
         ))
       )}
+
+      {opened.map((o) => (
+        <OpenedList key={o.kind.id} opened={o} />
+      ))}
 
       {dialog && (
         <FeatureDialog
