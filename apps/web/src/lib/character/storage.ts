@@ -1,7 +1,12 @@
 import type { DamageType, Species } from '../../api/types';
 import { CONDITIONS } from '../conditions';
 import { DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
-import { FEATURE_KINDS, type CharacterFeature } from '../features';
+import {
+  FEATURE_KINDS,
+  FLAVORS,
+  type CharacterFeature,
+  type Flavor,
+} from '../features';
 import {
   MAX_COUNT,
   MAX_LEVEL,
@@ -43,6 +48,7 @@ const EMOTIONS: Emotion[] = [
 const AFFINITY_CODES: AffinityCode[] = ['RS', 'IM', 'AB', 'VU'];
 const SPECIES = Object.keys(SPECIES_LABEL) as Species[];
 const FEATURE_KIND_IDS = FEATURE_KINDS.map((k) => k.id);
+const FLAVOR_IDS = FLAVORS.map((f) => f.id);
 const STATS: AdjustableStat[] = [
   'pv',
   'pm',
@@ -216,7 +222,33 @@ function feature(v: unknown): CharacterFeature {
     name: required(v.name),
     description: str(v.description, ''),
     slug,
+    ...gourmetFields(v),
   };
+}
+
+/**
+ * What a Gourmet recipe or ingredient adds: a pair of flavors, a choice, one
+ * flavor, a quantity. Each is kept only when present, so a feature typed in
+ * before the lists loads exactly as it was.
+ */
+function gourmetFields(
+  v: Obj,
+): Pick<CharacterFeature, 'flavors' | 'flavor' | 'choice' | 'quantity'> {
+  const out: ReturnType<typeof gourmetFields> = {};
+  if (v.flavors !== undefined) {
+    if (!Array.isArray(v.flavors) || v.flavors.length !== 2) return fail();
+    out.flavors = [
+      oneOf<Flavor>(v.flavors[0], FLAVOR_IDS),
+      oneOf<Flavor>(v.flavors[1], FLAVOR_IDS),
+    ];
+  }
+  if (v.flavor !== undefined) out.flavor = oneOf<Flavor>(v.flavor, FLAVOR_IDS);
+  if (v.choice !== undefined) {
+    const choice = required(v.choice);
+    out.choice = choice === '' ? fail() : choice;
+  }
+  if (v.quantity !== undefined) out.quantity = int(v.quantity, 1, MAX_COUNT);
+  return out;
 }
 
 /**

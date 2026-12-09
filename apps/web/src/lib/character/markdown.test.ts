@@ -329,3 +329,75 @@ describe('a Feature linked to its Entry', () => {
     );
   });
 });
+
+describe('the Gourmet recipes and ingredients', () => {
+  const lines = (...features: Character['features']) =>
+    characterMarkdown({ ...FULL, features }, STATS, DICE).split('\n');
+  const base = { id: 'g', description: '', slug: null };
+
+  it('prints a recipe as its pair, effect and choice', () => {
+    expect(
+      lines({
+        ...base,
+        kind: 'cookbook',
+        name: 'Causar dano',
+        slug: 'causar-dano',
+        flavors: ['sweet', 'umami'],
+        choice: 'Fogo',
+      }),
+    ).toContain('- **Receita:** Doce + Umami: Causar dano (Fogo)');
+  });
+
+  it('prints a recipe without a choice as its pair and effect', () => {
+    expect(
+      lines({
+        ...base,
+        kind: 'cookbook',
+        name: 'Recuperar PV',
+        slug: 'recuperar-pv',
+        flavors: ['bitter', 'bitter'],
+      }),
+    ).toContain('- **Receita:** Amargo + Amargo: Recuperar PV');
+  });
+
+  it('prints an ingredient as its flavor and quantity, and its name when it has one', () => {
+    const out = lines(
+      {
+        ...base,
+        id: 'a',
+        kind: 'ingredient',
+        name: 'Doce',
+        flavor: 'sweet',
+        quantity: 3,
+      },
+      {
+        ...base,
+        id: 'b',
+        kind: 'ingredient',
+        name: 'Mel Fossilizado',
+        flavor: 'bitter',
+        quantity: 1,
+        description: 'Âmbar.',
+      },
+    );
+    expect(out).toContain('- **Ingrediente:** Doce ×3');
+    expect(out).toContain(
+      '- **Ingrediente:** Amargo ×1 (Mel Fossilizado: Âmbar.)',
+    );
+  });
+
+  it('prints a recipe and an ingredient typed in before the lists as they were', () => {
+    const out = lines(
+      { ...base, id: 'a', kind: 'cookbook', name: 'Doce com umami' },
+      {
+        ...base,
+        id: 'b',
+        kind: 'ingredient',
+        name: 'Mel',
+        description: 'Âmbar.',
+      },
+    );
+    expect(out).toContain('- **Receita:** Doce com umami');
+    expect(out).toContain('- **Ingrediente:** Mel (Âmbar.)');
+  });
+});

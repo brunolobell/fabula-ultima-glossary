@@ -112,6 +112,8 @@ const ENTRIES: EntrySummary[] = [
   option('hidro-praga', 'invocation', 2, 'Hidro Praga'),
   option('brisa', 'invocation', 3, 'Brisa'),
   option('congelamento', 'invocation', 3, 'Congelamento'),
+  option('causar-dano', 'cookbook', undefined, 'Causar dano'),
+  option('recuperar-pv', 'cookbook', undefined, 'Recuperar PV'),
 ];
 const lookup = (slug: string) => ENTRIES.find((e) => e.slug === slug);
 const byslug = (slug: string) => lookup(slug)!;
@@ -436,5 +438,33 @@ describe('kindsWithEntries and suggestedEntry', () => {
       option('leao-2', 'dance', undefined, 'Dança do Leão'),
     ];
     expect(suggestedEntry(typed('dance', 'Dança do Leão'), twice)).toBeNull();
+  });
+});
+
+describe('Gourmet recipes: no pool, and an effect may come twice', () => {
+  const recipe = (slug: string): CharacterFeature => ({
+    ...linked(slug),
+    flavors: ['sweet', 'umami'],
+    choice: 'Fogo',
+  });
+
+  it('is not a pool: a kind no Skill grants has no limit', () => {
+    const ch = holding({}, recipe('causar-dano'));
+    expect(pool(ch, 'cookbook')).toBeNull();
+    expect(pool(ch, 'ingredient')).toBeNull();
+  });
+
+  it('offers every effect again, because a choice tells two recipes apart', () => {
+    const ch = holding({}, recipe('causar-dano'));
+    expect(
+      featureCandidates(ch, 'cookbook', ENTRIES, null).map((e) => e.slug),
+    ).toEqual(['causar-dano', 'recuperar-pv']);
+    expect(check(ch, 'cookbook', 'causar-dano')).toEqual({ ok: true });
+  });
+
+  it('does not suggest linking a typed recipe: it has no pair or choice', () => {
+    expect(
+      suggestedEntry(typed('cookbook', 'Causar dano'), ENTRIES),
+    ).toBeNull();
   });
 });

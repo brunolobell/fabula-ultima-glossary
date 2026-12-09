@@ -166,6 +166,8 @@ export function alreadyOwned(
   slug: string,
   pool: FeaturePool | null,
 ): boolean {
+  // A recipe effect comes once per choice: the recipe rules check that instead.
+  if (kind === 'cookbook') return false;
   return !isRepeatable(kind, pool) && ch.features.some((f) => f.slug === slug);
 }
 
@@ -255,7 +257,8 @@ export function suggestedEntry(
   feature: CharacterFeature,
   entries: EntrySummary[],
 ): EntrySummary | null {
-  if (feature.slug !== null) return null;
+  // A recipe is a pair, an effect and a choice: linking its name would not make one.
+  if (feature.slug !== null || feature.kind === 'cookbook') return null;
   const name = fold(feature.name);
   const matches = optionsOf(feature.kind, entries).filter(
     (e) => fold(e.name) === name,
