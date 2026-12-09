@@ -47,13 +47,17 @@ describe('the Invocações of the Atlas Natural Fantasy', () => {
     expect(invocations.map((e) => e.page)).toEqual(BOOK.map(([, , p]) => p));
   });
 
-  it('say the NP that opens each: Explosão 1, Praga 2, the others 3', () => {
+  it('record the NP that opens each in details.tier: Explosão 1, Praga 2, the others 3', () => {
+    expect(
+      invocations.map((e) => (e.details as { tier?: number }).tier),
+    ).toEqual(BOOK.map(([, , , np]) => np));
+  });
+
+  it('say in the body the same NP as details.tier', () => {
     for (const [name, , , np] of BOOK) {
-      const body = invocations.find((e) => e.name === name)?.body ?? '';
-      expect(body).toContain(`**Acesso:** NP ${np}`);
-      // The web reads the NP from the name.
-      expect(name.endsWith('Explosão')).toBe(np === 1);
-      expect(name.endsWith('Praga')).toBe(np === 2);
+      const entry = invocations.find((e) => e.name === name);
+      expect(entry?.body).toContain(`**Acesso:** NP ${np}`);
+      expect((entry?.details as { tier?: number }).tier).toBe(np);
     }
   });
 

@@ -3,10 +3,9 @@ import { feature, featureTable, Of } from '../helpers';
 /**
  * The Invocador's Invocações (Atlas Natural Fantasy p. 156-157), in the book's
  * order: the five Mananciais, four each. Nothing is picked: the NP of the Poder
- * Invocação opens them (Explosão 1, Praga 2, the others 3), which the body says.
- * The web reads the NP from the name ("... Explosão", "... Praga"), because the
- * validator keeps `details.tier` for the Inventor's tiered kinds. The Class file
- * appends them to its array, so `inBook()` sets their source.
+ * Invocação opens them (Explosão 1, Praga 2, the others 3): `details.tier` holds
+ * that NP and the body says it. The Class file appends them to its array, so
+ * `inBook()` sets their source.
  */
 
 type Kind = 'explosão' | 'praga' | 'outra';
@@ -57,6 +56,7 @@ const invocation = (
     name,
     page: manancial.page,
     summary,
+    tier: NP_OF[kind],
     body: `**Manancial:** ${manancial.name} (dano de ${manancial.damage})\n\n**Acesso:** ${ACCESS[kind]}\n\n${effect}${scaling ? `\n\n${SCALING[scaling]}` : ''}\n\n${SEE_RULES}`,
   }),
 });

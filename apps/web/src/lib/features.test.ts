@@ -12,7 +12,6 @@ import {
 import type { Stats } from './character/stats';
 import {
   FEATURE_KINDS,
-  invocationNp,
   kindInfo,
   offeredKinds,
   type CharacterFeature,
@@ -84,13 +83,6 @@ describe('read-only kinds and kind notes', () => {
       'invocation',
     ]);
     expect(offeredKinds(['invocador'], traits)).not.toContain('invocation');
-  });
-
-  it('opens an Explosão at NP 1, a Praga at NP 2 and the others at NP 3', () => {
-    expect(invocationNp('Aero Explosão')).toBe(1);
-    expect(invocationNp('Electro Praga')).toBe(2);
-    expect(invocationNp('Brisa')).toBe(3);
-    expect(invocationNp('Areia Movediça')).toBe(3);
   });
 
   it('has a note for Arcano only', () => {

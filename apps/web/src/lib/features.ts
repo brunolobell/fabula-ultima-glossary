@@ -22,20 +22,10 @@ export interface FeatureKindInfo {
   note: string | null;
   /**
    * Set for a read-only kind: nothing is picked or typed, and the options the
-   * NP of this Skill opens are listed instead. `np` gives the NP that opens an
-   * option, from its name.
+   * NP of this Skill opens are listed instead (an option's `details.tier` is the
+   * NP that opens it).
    */
-  opened: { skill: string; np: (name: string) => number } | null;
-}
-
-/**
- * The NP of the Poder Invocação that opens an Invocação: an Explosão 1, a Praga
- * 2, the others 3. The Entries carry no tier for it, so the printed name decides.
- */
-export function invocationNp(name: string): 1 | 2 | 3 {
-  if (/\bExplosão$/.test(name)) return 1;
-  if (/\bPraga$/.test(name)) return 2;
-  return 3;
+  opened: { skill: string } | null;
 }
 
 const NOTES: Partial<Record<FeatureKind, string>> = {
@@ -44,7 +34,7 @@ const NOTES: Partial<Record<FeatureKind, string>> = {
 };
 
 const OPENED: Partial<Record<FeatureKind, FeatureKindInfo['opened']>> = {
-  invocation: { skill: 'invocacao', np: invocationNp },
+  invocation: { skill: 'invocacao' },
 };
 
 const kind = (

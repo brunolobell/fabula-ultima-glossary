@@ -108,10 +108,10 @@ const ENTRIES: EntrySummary[] = [
   option('colheita', 'camp-activity'),
   option('vigia', 'camp-activity'),
   option('hidra', 'arcanum'),
-  option('aero-explosao', 'invocation', undefined, 'Aero Explosão'),
-  option('hidro-praga', 'invocation', undefined, 'Hidro Praga'),
-  option('brisa', 'invocation', undefined, 'Brisa'),
-  option('congelamento', 'invocation', undefined, 'Congelamento'),
+  option('aero-explosao', 'invocation', 1, 'Aero Explosão'),
+  option('hidro-praga', 'invocation', 2, 'Hidro Praga'),
+  option('brisa', 'invocation', 3, 'Brisa'),
+  option('congelamento', 'invocation', 3, 'Congelamento'),
 ];
 const lookup = (slug: string) => ENTRIES.find((e) => e.slug === slug);
 const byslug = (slug: string) => lookup(slug)!;
@@ -383,6 +383,27 @@ describe('Invocações: opened by the NP, nothing picked', () => {
       'Brisa',
       'Congelamento',
     ]);
+  });
+
+  it('reads the NP from details.tier, not from the name', () => {
+    const odd = [option('nome-estranho', 'invocation', 1, 'Sem Sufixo')];
+    const ch = holding({ invocacao: 1 });
+    expect(openedFeatures(ch, odd)[0].options.map((e) => e.name)).toEqual([
+      'Sem Sufixo',
+    ]);
+    const none = [option('sem-tier', 'invocation', undefined, 'Aero Explosão')];
+    expect(openedFeatures(ch, none)[0].options).toEqual([]);
+  });
+
+  it('does not apply the tier chain to them when editing or adding', () => {
+    const ch = holding({ invocacao: 3 }, typed('invocation', 'Brisa'));
+    const names = featureCandidates(ch, 'invocation', ENTRIES, null).map(
+      (e) => e.name,
+    );
+    expect(names).toContain('Hidro Praga');
+    expect(
+      canAddFeature(ch, 'invocation', byslug('hidro-praga'), null),
+    ).toEqual({ ok: true });
   });
 
   it('is not a pool: a held Invocação counts against nothing', () => {

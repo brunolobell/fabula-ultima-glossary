@@ -8,6 +8,7 @@ import {
   FeatureKind,
   Grants,
   isCreatureGroup,
+  OPENED_KINDS,
   TIERED_KINDS,
 } from '../entries/entry-types';
 import { slugify } from '../entries/slug';
@@ -2580,6 +2581,7 @@ describe('character features', () => {
   const dancer = classOf('Dançarino');
   const inventor = classOf('Inventor', ['ip', 'projects']);
   const virtuoso = classOf('Virtuoso');
+  const invocador = classOf('Invocador');
 
   const input = (name: string, tier?: 1 | 2 | 3) => ({
     name,
@@ -2596,7 +2598,7 @@ describe('character features', () => {
     skill(className, name, 139, 10, 'Um poder.');
 
   const errorsFor = (...entries: SeedEntry[]) =>
-    validateSeed([dancer, inventor, virtuoso, ...entries]);
+    validateSeed([dancer, inventor, virtuoso, invocador, ...entries]);
   const withDetails = (patch: Partial<Record<keyof FeatureDetails, unknown>>) =>
     ({
       ...dance,
@@ -2612,6 +2614,7 @@ describe('character features', () => {
       [...FEATURE_KINDS].sort(),
     );
     expect(TIERED_KINDS).toEqual(['alchemy', 'infusion', 'magitech']);
+    expect(OPENED_KINDS).toEqual(['invocation']);
     const classes = new Set(
       seedEntries.filter((e) => e.type === 'class').map(resolveSlug),
     );
@@ -2736,6 +2739,19 @@ describe('character features', () => {
       expect(
         errorsFor(tiered('Primeira', 1), tiered('Outra', 1)).join('\n'),
       ).toContain('outra: alchemy tier 1 is repeated');
+    });
+
+    it('needs the NP that opens an Invocação as a tier from 1 to 3, repeatable', () => {
+      const opened = (name: string, tier?: number) =>
+        feature('invocation', 'Invocador', input(name, tier as 1));
+      expect(errorsFor(opened('Brisa', 3))).toEqual([]);
+      expect(errorsFor(opened('Brisa', 3), opened('Tornado', 3))).toEqual([]);
+      expect(errorsFor(opened('Sem nível')).join('\n')).toContain(
+        'sem-nivel: details.tier must be 1, 2 or 3',
+      );
+      expect(errorsFor(opened('Alta', 4)).join('\n')).toContain(
+        'alta: details.tier must be 1, 2 or 3',
+      );
     });
   });
 

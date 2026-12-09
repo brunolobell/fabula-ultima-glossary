@@ -43,6 +43,10 @@ const TIER_LABEL = ['básica', 'avançada', 'superior'];
 
 const detailsOf = (entry: EntrySummary) => entry.details as FeatureDetails;
 
+/** The tier of a tiered option; a read-only kind's `tier` is an NP, not a step. */
+const tierOf = (entry: EntrySummary): FeatureDetails['tier'] =>
+  kindInfo(detailsOf(entry).kind).opened ? undefined : detailsOf(entry).tier;
+
 const grantsOf = (entry: EntrySummary | undefined): FeatureGrant[] =>
   (entry?.details as { grants?: Grants } | undefined)?.grants?.features ?? [];
 
@@ -57,7 +61,7 @@ function tiersOwned(
 ): number[] {
   const owned = new Set(ch.features.map((f) => f.slug));
   return optionsOf(kind, entries).flatMap((e) => {
-    const { tier } = detailsOf(e);
+    const tier = tierOf(e);
     return tier && owned.has(e.slug) ? [tier] : [];
   });
 }
@@ -175,7 +179,7 @@ export function featureCandidates(
   const tiers = tiersOwned(ch, kind, entries);
   return optionsOf(kind, entries)
     .filter((e) => {
-      const { tier } = detailsOf(e);
+      const tier = tierOf(e);
       return (
         !alreadyOwned(ch, kind, e.slug, pool) &&
         (!tier || tier === 1 || tiers.includes(tier - 1))
@@ -228,7 +232,7 @@ export function canAddFeature(
   if (alreadyOwned(ch, kind, entry.slug, pool)) {
     return { ok: false, reason: `O personagem já tem ${entry.name}.` };
   }
-  const { tier } = detailsOf(entry);
+  const tier = tierOf(entry);
   if (pool && tier && tier > 1 && !pool.ownedTiers[kind]?.includes(tier - 1)) {
     return {
       ok: false,
@@ -283,7 +287,8 @@ export function openedFeatures(
     const { opened } = kind;
     const held = opened && skills.find((s) => s.slug === opened.skill);
     if (!opened || !held) return [];
-    const np = (e: EntrySummary) => opened.np(e.name);
+    // `details.tier` is the NP that opens the option; one without it opens at none.
+    const np = (e: EntrySummary) => detailsOf(e).tier ?? Infinity;
     const options = optionsOf(kind.id, entries)
       .filter((e) => np(e) <= held.level)
       .sort((a, b) => np(a) - np(b) || a.name.localeCompare(b.name, 'pt'));

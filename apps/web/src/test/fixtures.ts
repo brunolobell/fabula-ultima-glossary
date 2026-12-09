@@ -857,13 +857,14 @@ const option = (
   name: string,
   kind: FeatureKind,
   classSlug: string | null,
+  tier?: 1 | 2 | 3,
 ): Entry => ({
   ...dancaDoAnjo,
   id,
   slug,
   name,
   summary: `${name}, em resumo.`,
-  details: { kind, classSlug },
+  details: { kind, classSlug, ...(tier && { tier }) },
 });
 const virtuoso: Entry = {
   ...dancarino,
@@ -928,9 +929,30 @@ const featureEntries: Entry[] = [
     source: 'natural-fantasy',
     details: { classSlug: 'invocador', maxLevel: 3 },
   },
-  option('103', 'aero-explosao', 'Aero Explosão', 'invocation', 'invocador'),
-  option('104', 'aero-praga', 'Aero Praga', 'invocation', 'invocador'),
-  option('105', 'brisa', 'Brisa', 'invocation', 'invocador'),
+  option(
+    '103',
+    'aero-explosao',
+    'Aero Explosão',
+    'invocation',
+    'invocador',
+    1,
+  ),
+  option(
+    '104',
+    'aero-praga',
+    'Aero Praga',
+    'invocation',
+    'invocador',
+    2,
+  ),
+  option(
+    '105',
+    'brisa',
+    'Brisa',
+    'invocation',
+    'invocador',
+    3,
+  ),
 ];
 
 const HEAVY_FORGES = ['quick-assembly', 'quick-assembly-role', 'npc-spells'];
