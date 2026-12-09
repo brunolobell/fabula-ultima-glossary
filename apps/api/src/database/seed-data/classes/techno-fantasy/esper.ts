@@ -1,4 +1,5 @@
-import { classEntry, skill } from '../../helpers';
+import { psychicGiftTable, psychicGifts } from '../../features/psychic-gifts';
+import { classEntry, skill, withGrants } from '../../helpers';
 import { SeedEntry } from '../../types';
 
 const CLASS = 'Esper';
@@ -38,17 +39,7 @@ Ao adquirir [[dons-psiquicos]], você recebe um **Relógio Mental**.
 
 Nas fórmulas, **S** é o número de seções preenchidas no seu Relógio Mental. Os dons de dano mudam o tipo de dano de uma fonte e somam dano adicional **2 + S** (mesmo valor). O dado de Vontade é o atual.
 
-| Dom | Evento | Efeito |
-| --- | --- | --- |
-| Atmocinese | Quando você causa dano | O dano vira de **ar ou raio** e a fonte causa 2 + S de dano adicional. |
-| Fotocinese | Quando você causa dano | O dano vira de **trevas ou luz** e a fonte causa 2 + S de dano adicional. |
-| Gravitocinese | Quando você causa dano | O dano vira de **terra ou físico**, a fonte causa 2 + S de dano adicional, e criaturas voadoras atingidas são forçadas a aterrissar na hora. |
-| Termocinese | Quando você causa dano | O dano vira de **fogo ou gelo** e a fonte causa 2 + S de dano adicional. |
-| Clarividência | Quando um NPC vira seu foco, ou você cria um Laço com um NPC | Faça uma pergunta ao Mestre sobre esse NPC; a resposta deve ser verdadeira. Descreva a sensação que revelou a informação. Uma vez por NPC. |
-| Escudo Psíquico | Depois que um inimigo que você veja faz teste de Precisão ou de Magia | Para esse teste, sua Def. e Def.M valem seu dado atual de Vontade + 2 × S (se seus valores atuais forem melhores, use-os). |
-| Presença Reconfortante | Depois de dar cobertura a um aliado com a ação [[guarda-acao]] | O aliado recupera 10 + 5 × S PM. Se for seu foco, também se recupera de uma condição à sua escolha entre abalado, atordoado e enfurecido. |
-| Retaliação Psíquica | Depois que um inimigo vence um teste oposto contra você ou faz você perder PV | O inimigo perde 5 + 5 × S PM e depois fica abalado ou atordoado (à sua escolha). |
-| Transferência de Vida | Quando você faz inimigos perderem PV | Escolha você ou um aliado que seja seu foco: se estiver em crise, a criatura recupera 5 + 5 × S PV. |`,
+${psychicGiftTable}`,
     otherNames: ['Empata', 'Psiônico', 'Hacker de Almas'],
     quote:
       'Paz ditada por uma vontade única não é paz; é apenas uma forma diferente de submissão.',
@@ -56,13 +47,16 @@ Nas fórmulas, **S** é o número de seções preenchidas no seu Relógio Mental
     freeBenefits: ['Aumenta permanentemente seus PM máximos em 5.'],
   }),
 
-  skill(
-    CLASS,
-    'Dons Psíquicos',
-    151,
-    5,
-    'Cada nível dá um dom psíquico; também dá o Relógio Mental, que regula custo e força dos dons.',
-    `Sempre que adquirir este poder, você recebe um **dom**. As regras de dons e do Relógio Mental estão no corpo da classe [[esper]].`,
+  withGrants(
+    skill(
+      CLASS,
+      'Dons Psíquicos',
+      151,
+      5,
+      'Cada nível dá um dom psíquico; também dá o Relógio Mental, que regula custo e força dos dons.',
+      `Sempre que adquirir este poder, você recebe um **dom**. As regras de dons e do Relógio Mental estão no corpo da classe [[esper]].`,
+    ),
+    { features: [{ kinds: ['psychic-gift'], perLevel: 1 }] },
   ),
 
   skill(
@@ -109,4 +103,6 @@ Veja [[rituais]] e, para ideias de uso da rede de almas, [[magia-e-rituais-atlas
 
 Além disso, seus ataques corpo a corpo com **espadas** ou **armas arcanas** podem atingir criaturas voadoras.`,
   ),
+
+  ...psychicGifts,
 ];
