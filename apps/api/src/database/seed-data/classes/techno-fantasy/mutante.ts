@@ -1,4 +1,5 @@
-import { classEntry, skill } from '../../helpers';
+import { therioformTable, therioforms } from '../../features/therioforms';
+import { classEntry, skill, withGrants } from '../../helpers';
 import { SeedEntry } from '../../types';
 
 const CLASS = 'Mutante';
@@ -30,20 +31,9 @@ Cada mutante é único e capaz de metamorfosear o próprio corpo de formas estra
 
 ### Lista de terioformas
 
-Entre parênteses, as sugestões de Genoclepse (tipos de NPC que a refletem).
+A tabela traz, em cada linha, as sugestões de Genoclepse (tipos de NPC que a terioforma reflete).
 
-- **Anfíbia** (anfíbios, regeneradores, monstros aquáticos). Respira debaixo d'água e enxerga bem na penumbra. Quando recupera PV, recupera 5 a mais e pode se recuperar na hora de uma condição à sua escolha.
-- **Arpátida** (lobos, aves de rapina, sentidos de caça aguçados). Astúcia conta como um tipo de dado maior (máx. d12). Ao causar dano pela primeira vez no turno, se ao menos uma das criaturas estiver em crise, causa 5 de dano adicional a cada uma.
-- **Dinamotéria** (ursos, dinossauros, criaturas de força descomunal). Vigor atual conta como um passo maior (máx. d12). Ao ter sucesso num teste de relógio que inclua Vigor, pode preencher ou apagar 1 seção a mais.
-- **Eletrófora** (criaturas elétricas, elementais do raio, robôs). Todo dano de seus ataques e feitiços vira de raio. Enquanto seus ataques desarmados causarem dano de raio, inimigos que percam 20 PV ou mais por eles também ficam lentos.
-- **Neurofagoida** (parasitas, mortos-vivos, criaturas que se alimentam de almas). Ao usar [[biofagia]], você também recupera 4 + seu NP em Teriomorfose PM.
-- **Pirófora** (besouros-bombardeiros, camarões-de-estalo, elementais de fogo). Todo dano de seus ataques e feitiços vira de fogo. Com ataques desarmados de fogo, inimigos que percam 20 PV ou mais por eles também ficam atordoados.
-- **Placófora** (crustáceos, tartarugas, criaturas blindadas, veículos). Sua Defesa vale 13 + metade do seu NP em Teriomorfose (se o valor atual for melhor, use-o).
-- **Pneumófora** (moluscos a jato, grandes feras aladas, foguetes). Todo dano de seus ataques e feitiços vira de ar. Com ataques desarmados de ar, inimigos que percam 20 PV ou mais por eles também ficam fracos.
-- **Polípoda** (lulas, polvos, criaturas com tentáculos ou vinhas). Seus ataques desarmados recebem a propriedade multi (3).
-- **Pterotéria** (morcegos, pássaros, insetos alados, voadores). Você voa: ataques corpo a corpo seus atingem voadores e você só é atingido em corpo a corpo por voadores ou quem alcance voadores. Sem efeito se não puder voar livremente (dentro de veículo para humanos, corredor estreito); e ao sofrer dano de ar, raio ou gelo em conflito, perde os benefícios até o início do próximo turno.
-- **Taquitéria** (gatos, gazelas, lebres, criaturas ágeis). Destreza atual conta como um passo maior (máx. d12). Ao ter sucesso num teste de relógio que inclua Destreza, pode preencher ou apagar 1 seção a mais.
-- **Toxicófora** (aranhas, cobras, gosmas tóxicas, criaturas venenosas). Todo dano de seus ataques e feitiços vira de veneno. Com ataques desarmados de veneno, inimigos que percam 20 PV ou mais por eles também ficam envenenados.`,
+${therioformTable}`,
     otherNames: ['Abominação', 'Experimento', 'Licantropo'],
     quote:
       'Olhe para mim, covarde! Contemple o que seu silêncio permitiu que criassem!',
@@ -96,14 +86,19 @@ As mudanças duram até o início do seu próximo turno.`,
 O Mestre também deve escolher **(NP)** terioformas que reflitam esses NPCs (veja as sugestões no corpo da classe [[mutante]]). Se você tiver [[teriomorfose]], pode pagar na hora o custo em PV daquele poder para usá-lo e manifestar essas terioformas, mesmo que não estejam entre as que aprendeu.`,
   ),
 
-  skill(
-    CLASS,
-    'Teriomorfose',
-    155,
-    6,
-    'Cada nível ensina uma terioforma. Por uma ação e um terço dos PV atuais (arredondado para baixo), manifesta os efeitos de até duas terioformas que conheça.',
-    `Sempre que adquirir este poder, você aprende uma **terioforma**.
+  withGrants(
+    skill(
+      CLASS,
+      'Teriomorfose',
+      155,
+      6,
+      'Cada nível ensina uma terioforma. Por uma ação e um terço dos PV atuais (arredondado para baixo), manifesta os efeitos de até duas terioformas que conheça.',
+      `Sempre que adquirir este poder, você aprende uma **terioforma**.
 
 Você pode usar uma ação e gastar **um terço dos seus PV atuais** (arredondado para baixo) para manifestar os efeitos de **até duas** terioformas dentre as que aprendeu. Duração e detalhes das terioformas estão no corpo da classe [[mutante]].`,
+    ),
+    { features: [{ kinds: ['therioform'], perLevel: 1 }] },
   ),
+
+  ...therioforms,
 ];
