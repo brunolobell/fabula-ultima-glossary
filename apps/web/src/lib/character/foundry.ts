@@ -4,6 +4,7 @@ import type {
   DamageType,
   EntrySummary,
   EquipmentDetails,
+  FeatureDetails,
   HeroicSkillDetails,
   SkillDetails,
   SpellDetails,
@@ -12,6 +13,7 @@ import { classTraitsOf } from '../classTraits';
 import { SPECIES_LABEL } from '../creatures';
 import { FEATURE_KINDS, type CharacterFeature } from '../features';
 import { detailsOf, fitsSlot, itemIn, SLOT_LABEL } from './equipment';
+import { flavorLabel, pairLabel, recipeLine } from './cookbook';
 import { classLevel, isMastered } from './levels';
 import {
   displayName,
@@ -671,9 +673,18 @@ function convertClasses(
       warnings.add(`${pick.name}: sem Poder que o conceda; ficou de fora.`);
       continue;
     }
-    const owner = ch.classes.findIndex((c) =>
+    let owner = ch.classes.findIndex((c) =>
       c.skills.some((s) => s.slug === pick.source),
     );
+    if (owner < 0) {
+      // A feature that grants Spells (the Magisferas) goes to its own Class.
+      const source = lookup(pick.source);
+      const classSlug =
+        source?.type === 'feature'
+          ? (source.details as FeatureDetails).classSlug
+          : null;
+      owner = ch.classes.findIndex((c) => c.slug === classSlug);
+    }
     // A Heroic Skill's Spells go to the Class that holds it, else the first.
     const target = owner >= 0 ? owner : (holder.get(pick.source) ?? 0);
     if (!classes[target]) {
@@ -717,6 +728,26 @@ function convertFeatures(
     const description = featureDescription(feature, entry, entryText);
     if (feature.kind === 'peculiarity' && !quirk) {
       quirk = { name, description, effect: '' };
+    } else if (feature.kind === 'cookbook' && feature.flavors) {
+      // A recipe is its pair of flavors and its effect, as the Markdown copy has it.
+      notes.push({
+        name: `${kindLabel(feature.kind)}: ${pairLabel(feature.flavors)}`,
+        description: [recipeLine(feature), description]
+          .filter(Boolean)
+          .join('\n\n'),
+      });
+    } else if (feature.kind === 'ingredient' && feature.flavor) {
+      // An ingredient is a flavor and a quantity; a name left blank is the flavor's.
+      const flavor = flavorLabel(feature.flavor);
+      const named = feature.name !== flavor ? feature.name : '';
+      const note = [named, feature.description.trim()]
+        .filter(Boolean)
+        .join(': ');
+      const entryPart = entry ? entryDescription(entry, entryText) : '';
+      notes.push({
+        name: `${kindLabel(feature.kind)}: ${flavor} ×${feature.quantity ?? 1}`,
+        description: [note, entryPart].filter(Boolean).join('\n\n'),
+      });
     } else {
       notes.push({ name: `${kindLabel(feature.kind)}: ${name}`, description });
     }
