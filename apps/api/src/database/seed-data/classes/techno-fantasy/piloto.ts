@@ -1,4 +1,11 @@
-import { classEntry, skill } from '../../helpers';
+import {
+  armorModuleTable,
+  pilotoFeatures,
+  structureTable,
+  supportModuleTable,
+  weaponModuleTable,
+} from '../../features/piloto';
+import { classEntry, skill, withGrants } from '../../helpers';
 import { SeedEntry } from '../../types';
 
 const CLASS = 'Piloto';
@@ -34,11 +41,13 @@ Regras especiais do veículo pessoal (veja [[veiculo-pessoal]]):
 
 Cada piloto escolhe a estrutura ao obter o poder, e ela nunca muda.
 
-| Estrutura | Passageiros | Distância (1 dia de viagem) | Módulos |
-| --- | --- | --- | --- |
-| Exoesqueleto (armaduras energizadas, membros mecânicos) | Nenhum | sem modificador | Até 2 de arma, 1 de armadura, qualquer número de suporte. Com Compressão Tecnológica, ignore o custo em PI. |
-| Mecha (grandes robôs pilotados por dentro) | Nenhum | × 2 | Até 2 de arma, 1 de armadura, qualquer número de suporte. |
-| Montaria (animais de montaria, motos, caças pequenos, skates voadores) | Até um | × 2 | Até 1 de arma, 1 de armadura, qualquer número de suporte. Com Coração no Motor, ignore o custo em PM. |
+${structureTable}
+
+### Módulos de armadura
+
+Com um módulo de armadura ativo, o piloto **não usa seu espaço de armadura** (ele passa a ser ocupado pelo módulo). Ao parar de pilotar, volta a usar sua armadura. Os marcados como marciais contam como armadura marcial e dão Def. e Def.M fixas (bônus de escudo e outros efeitos ainda valem); o piloto pode ativá-los mesmo sem poder equipar armadura marcial.
+
+${armorModuleTable}
 
 ### Módulos de armadura
 
@@ -55,44 +64,13 @@ Com um módulo de armadura ativo, o piloto **não usa seu espaço de armadura** 
 
 Com um ou mais módulos de arma ativos, o piloto **não usa seus espaços de mão**. Cada módulo conta como arma de uma mão, **não marcial** (exceto o Escudo, tratado como escudo); declare qual ocupa a mão dominante e qual a secundária. Dois módulos da mesma categoria permitem as regras de ataque com duas armas (com Ambidestria, quaisquer dois). Regras especiais de módulos **não são características**.
 
-| Módulo | Precisão | Dano | Categoria | Alcance | Observação |
-| --- | --- | --- | --- | --- | --- |
-| Arcano | (DES + VON) | (RA + 8) físico | Arcana | corpo a corpo | — |
-| Machado | (DES + AST) | (RA + 12) físico | Pesada | corpo a corpo | — |
-| Lâmina | (DES + AST) + 1 | (RA + 6) físico | Adaga | corpo a corpo | — |
-| Arco | (DES + AST) + 1 | (RA + 12) físico | Arco | à distância | Exclusivo: sem outro módulo de arma ativo. |
-| Canhão | (DES + AST) | (RA + 14) físico | Arma de fogo | à distância | Exclusivo. |
-| Garra | (DES + AST) | (RA + 8) físico | Luta | corpo a corpo | Pode interagir na cena como mão livre. |
-| Claymore | (DES + AST) + 1 | (RA + 14) físico | Luta | corpo a corpo | Exclusivo. |
-| Esotérico | (DES + VON) | (RA + 12) físico | Arcana | corpo a corpo | Exclusivo. |
-| Malho | (DES + AST) | (RA + 10) físico | Luta | corpo a corpo | — |
-| Lança-chamas | (DES + AST) | (RA + 8) fogo | Arma de fogo | corpo a corpo (assim impresso) | — |
-| Metralhadora | (DES + AST) | (RA + 10) físico | Arma de fogo | corpo a corpo (assim impresso) | Exclusivo. Na ação Ataque, pode fazer dois ataques separados (mesmo alvo ou alvos diferentes), seguindo as regras de duas armas: perdem a propriedade multi e a RA de cada teste conta como 0 no dano. |
-| Rifle | (DES + AST) | (RA + 10) físico | Arma de fogo | à distância | — |
-| Foice | (DES + AST) | (RA + 16) físico | Pesada | corpo a corpo | Exclusivo. |
-| Lança | (DES + AST) | (RA + 10) físico | Lança | corpo a corpo | — |
-| Espada | (DES + AST) + 1 | (RA + 8) físico | Espada | corpo a corpo | — |
-| Tridente | (DES + AST) + 1 | (RA + 14) físico | Lança | corpo a corpo | Exclusivo. |
-| Escudo (só Exoesqueleto e Mecha) | — | — | escudo | — | Ao dirigir, +2 em Def. e Def.M. Conta como escudo equipado, não como arma. Só vai na mão dominante com Duplo Escudeiro; nesse caso os Escudos Gêmeos causam 2 de dano adicional (acumula com dois módulos Escudo ativos). |
+${weaponModuleTable}
 
 ### Módulos de suporte
 
 Beneficiam o piloto e, muitas vezes, os passageiros. Só um módulo de suporte de cada nome pode estar ativo, e alguns contam como **dois módulos** no limite.
 
-- **Aéreo** (conta como dois). O veículo voa e a distância vira × 3. Seus ataques corpo a corpo atingem voadores e ninguém a bordo é atingido em corpo a corpo, a menos que o atacante voe ou alcance voadores. Não vale com o veículo desligado ou em terra, com você em crise ou dando cobertura com Guarda; e cessa até o início do seu próximo turno se alguém a bordo sofrer dano de ar, raio ou gelo em conflito.
-- **Antielemento.** A cada ativação, escolha ar, fogo, gelo, raio ou terra: criaturas a bordo ficam Resistentes a esse dano enquanto o módulo estiver ativo.
-- **Assento** (só Mecha e Montaria). Um passageiro humano extra.
-- **Cobertura Expandida** (só Mecha e Montaria). Com Cobertura Pesada, Rúnica ou Padrão ativa, os passageiros podem usar a Defesa e Def.M do módulo (ou seus valores normais, se melhores).
-- **Contragolpe.** Se uma criatura a bordo for atingida por ataque à distância, gaste 1 PI: o atacante sofre 10 de dano físico (+5 a partir do 20º nível, +10 a partir do 40º) depois do ataque.
-- **Escavação.** Luzes potentes e capacidade de escavar o solo.
-- **Interface Rápida.** Ao entrar no veículo em seu turno em conflito, você faz uma ação adicional.
-- **Magistático.** Depois de pagar o PM de um arcano, feitiço ou verso, pilotando e com arma arcana equipada, você recupera 5 PM (10 se o custo for 30 PM ou mais).
-- **Mira Avançada.** +2 nos testes de Precisão e de Magia de feitiços ofensivos.
-- **Navegante.** O veículo viaja na água e debaixo dela.
-- **Ofensiva Secundária** (só Exoesqueleto e Mecha). A cada ativação, escolha um módulo de arma inativo: enquanto ele estiver inativo e este módulo ativo, uma ação permite um ataque livre com ele.
-- **Poder** (só Exoesqueleto e Mecha). +2 em testes opostos de força bruta ou resistência física.
-- **Sensor.** +2 nos testes abertos para examinar criaturas, itens e locais próximos.
-- **Turbo.** +2 em testes opostos de velocidade e manobras rápidas.
+${supportModuleTable}
 
 ### Módulos raros como recompensa
 
@@ -168,14 +146,29 @@ Se o veículo não estiver presente no mundo e você estiver num espaço grande 
     `Ao fazer um teste de Precisão com um **módulo de arma**, você pode substituir um dos atributos por **Vigor** (por exemplo, (VIG + VON) para um módulo arcano).`,
   ),
 
-  skill(
-    CLASS,
-    'Veículo Pessoal',
-    159,
-    5,
-    'Você recebe um veículo pessoal com estrutura à sua escolha e três módulos; cada novo nível dá mais dois módulos.',
-    `Ao adquirir este poder, você recebe um **veículo pessoal** com uma **estrutura** à sua escolha (exoesqueleto, mecha ou montaria) e **três módulos diferentes** à sua escolha. Sempre que o adquirir de novo, ganha **dois módulos adicionais**.
+  withGrants(
+    skill(
+      CLASS,
+      'Veículo Pessoal',
+      159,
+      5,
+      'Você recebe um veículo pessoal com estrutura à sua escolha e três módulos; cada novo nível dá mais dois módulos.',
+      `Ao adquirir este poder, você recebe um **veículo pessoal** com uma **estrutura** à sua escolha (exoesqueleto, mecha ou montaria) e **três módulos diferentes** à sua escolha. Sempre que o adquirir de novo, ganha **dois módulos adicionais**.
 
 Regras completas de estruturas, módulos, dano e conserto estão no corpo da classe [[piloto]].`,
+    ),
+    {
+      features: [
+        { kinds: ['vehicle'], perLevel: 0, base: 1 },
+        {
+          kinds: ['armor-module', 'weapon-module', 'support-module'],
+          perLevel: 2,
+          base: 1,
+          repeatable: ['weapon-module'],
+        },
+      ],
+    },
   ),
+
+  ...pilotoFeatures,
 ];
