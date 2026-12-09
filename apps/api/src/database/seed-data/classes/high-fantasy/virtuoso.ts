@@ -1,4 +1,5 @@
-import { classEntry, skill } from '../../helpers';
+import { keys, keyTable, tones, toneTable } from '../../features/keys-tones';
+import { classEntry, skill, withGrants } from '../../helpers';
 import { SeedEntry } from '../../types';
 
 const CLASS = 'Virtuoso';
@@ -42,26 +43,11 @@ O livro imprime a coluna de custo como "PV", mas o exemplo do próprio texto fal
 
 ### Escalas
 
-| Escala | Tipo | Condição | Atributo | Recuperação |
-| --- | --- | --- | --- | --- |
-| Chama | fogo | abalado | Vigor | PV |
-| Geada | gelo | fraco | Vontade | PM |
-| Ferro | físico | lento | Vontade | PM |
-| Resplendor | luz | atordoado | Astúcia | PV |
-| Sombra | trevas | fraco | Destreza | PM |
-| Pedra | terra | atordoado | Vigor | PV |
-| Trovão | raio | abalado | Destreza | PV |
-| Vento | ar | lento | Astúcia | PM |
+${keyTable}
 
 ### Tons
 
-- **Agitado.** Cada alvo sofre dano do tipo da escala igual ao **dobro do seu dado atual de Vontade** (+10 a partir do 20º nível, +20 a partir do 40º).
-- **Ameaçador.** Na primeira vez que o alvo sofrer dano antes do início do seu próximo turno, esse dano passa a ser do tipo da escala (uma vez para cada alvo).
-- **Animado.** Até o início do seu próximo turno, quando um alvo passar num teste com o Atributo da escala que permita avançar ou recuar um Relógio, ele pode preencher ou apagar uma seção a mais.
-- **Calmo.** Cada alvo recupera (PV ou PM, conforme a escala) igual a **10 + o dobro do dado de Vontade** (+10 a partir do 20º nível, +20 a partir do 40º). Se recupera PM, não afeta quem cantou.
-- **Mórbido.** Cada alvo sofre a condição da escala e perde a Resistência ao tipo de dano da escala (se tiver), sem poder ganhá-la, até o início do seu próximo turno.
-- **Solene.** Cada alvo se recupera da condição da escala e fica Resistente ao tipo de dano da escala até o início do seu próximo turno.
-- **Vibrante.** Cada alvo trata o Atributo da escala como um tipo de dado maior (máximo d12) até o início do seu próximo turno.`,
+${toneTable}`,
     otherNames: ['Bardo', 'Idol', 'Trovador'],
     quote: 'O show mal começou e sua cortina já está abaixando!',
     traits: ['mp'],
@@ -100,17 +86,29 @@ Veja [[rituais]].`,
 - até o início do seu próximo turno, você recupera **(NP)** PM cada vez que esses inimigos sofrerem dano (se uma mesma fonte causar dano a dois ou mais deles ao mesmo tempo, você recupera NP PM por inimigo atingido).`,
   ),
 
-  skill(
-    CLASS,
-    'Magicanto',
-    149,
-    10,
-    'Em conflito, por uma ação e PM variável, canta um verso (um por turno). Ao adquirir, aprende os três volumes, uma escala e um tom; nos níveis seguintes, mais uma escala ou tom.',
-    `Em seu turno durante uma cena de conflito, você pode usar uma ação e gastar uma quantidade variável de PM para tecer voz e música num efeito mágico chamado **verso** (regras no corpo da classe [[virtuoso]]).
+  withGrants(
+    skill(
+      CLASS,
+      'Magicanto',
+      149,
+      10,
+      'Em conflito, por uma ação e PM variável, canta um verso (um por turno). Ao adquirir, aprende os três volumes, uma escala e um tom; nos níveis seguintes, mais uma escala ou tom.',
+      `Em seu turno durante uma cena de conflito, você pode usar uma ação e gastar uma quantidade variável de PM para tecer voz e música num efeito mágico chamado **verso** (regras no corpo da classe [[virtuoso]]).
 
 Você só pode cantar **um verso por turno**, mesmo que possa fazer mais de uma ação.
 
 Ao adquirir este poder pela primeira vez, você aprende os **três volumes**, mais **uma escala e um tom**. Sempre que o adquirir de novo, pode aprender mais uma escala **ou** um tom, à sua escolha.`,
+    ),
+    {
+      features: [
+        {
+          kinds: ['key', 'tone'],
+          perLevel: 1,
+          base: 1,
+          atLeastOne: ['key', 'tone'],
+        },
+      ],
+    },
   ),
 
   skill(
@@ -121,4 +119,7 @@ Ao adquirir este poder pela primeira vez, você aprende os **três volumes**, ma
     'Depois de cantar um verso em volume fraco ou médio, faz um ataque livre com arma equipada, com RA 0 no dano.',
     `Depois de cantar um verso em volume **fraco ou médio**, você pode fazer um **ataque livre** com uma arma equipada, considerando sua RA como **0** ao calcular o dano.`,
   ),
+
+  ...keys,
+  ...tones,
 ];
