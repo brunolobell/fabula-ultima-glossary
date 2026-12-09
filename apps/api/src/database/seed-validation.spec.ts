@@ -2526,21 +2526,25 @@ describe('validateSeed', () => {
       ]);
     });
 
-    it('puts the six new Arcana in the Arcanista body', () => {
+    it('lists the six new Arcana in the Arcanista body, each as an Entry', () => {
       const body = seedEntries.find(
         (e) => e.type === 'class' && e.name === 'Arcanista',
       )?.body;
-      for (const arcanum of [
-        'Górgona',
-        'Harpia',
-        'Fênix',
-        'Ondina',
-        'Unicórnio',
-        'Zirnitra',
+      expect(body).toContain('## Arcanos do Bestiary Vol. I');
+      for (const slug of [
+        'arcano-da-gorgona',
+        'arcano-da-harpia',
+        'arcano-da-fenix',
+        'arcano-da-ondina',
+        'arcano-do-unicornio',
+        'arcano-de-zirnitra',
       ]) {
-        expect(body).toContain(
-          `### Arcano ${arcanum === 'Zirnitra' ? 'de' : arcanum === 'Unicórnio' ? 'do' : 'da'} ${arcanum}`,
-        );
+        expect(body).toContain(`[[${slug}]]`);
+        expect(
+          seedEntries.find(
+            (e) => e.type === 'feature' && (e.slug ?? slugify(e.name)) === slug,
+          )?.source,
+        ).toBe('bestiary-vol-1');
       }
     });
   });
