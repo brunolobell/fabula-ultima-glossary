@@ -27,6 +27,7 @@ import {
   CLASS_TRAITS,
   isCreatureGroup,
   CREATURE_FLAGS,
+  FEATURE_CHOICES,
   FEATURE_KIND_CLASS,
   FEATURE_KINDS,
   FeatureDetails,
@@ -519,7 +520,7 @@ function validateGrants(
  * tiered kinds, one Entry per tier (`tiers` holds the ones already seen).
  */
 function validateFeature(
-  { kind, classSlug, tier }: FeatureDetails,
+  { kind, classSlug, tier, choice }: FeatureDetails,
   fail: Fail,
   expectClass: (slug: string) => void,
   projectClasses: Set<string>,
@@ -542,6 +543,11 @@ function validateFeature(
     } else if (classSlug !== owner) {
       fail(`details.classSlug of a ${kind} must be "${owner}"`);
     }
+  }
+  if (choice !== undefined) {
+    if (kind !== 'cookbook') fail('only a recipe effect has details.choice');
+    else if (!FEATURE_CHOICES.includes(choice))
+      fail('details.choice must be condition, damage-type or attribute');
   }
   if (!TIERED_KINDS.includes(kind) && !OPENED_KINDS.includes(kind)) {
     if (tier !== undefined) fail('only a tiered kind has details.tier');

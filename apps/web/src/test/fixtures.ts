@@ -909,6 +909,52 @@ const irmaozao: Entry = {
   summary: 'Cuida do grupo no acampamento.',
   page: 125,
 };
+/** The Gourmet, its Poder Culinária (a carry limit, no grant) and four recipe effects. */
+const gourmet: Entry = {
+  ...dancarino,
+  id: '110',
+  slug: 'gourmet',
+  name: 'Gourmet',
+  source: 'natural-fantasy',
+  summary: 'Cozinha iguarias de efeitos sorteados.',
+  page: 148,
+  details: {
+    otherNames: [],
+    quote: null,
+    freeBenefits: ['Aumenta permanentemente seus Pontos de Inventário em 2.'],
+    traits: ['ip', 'projects'],
+  },
+};
+const culinaria: Entry = {
+  ...danca,
+  id: '111',
+  slug: 'culinaria',
+  name: 'Culinária',
+  source: 'natural-fantasy',
+  summary: 'Combina ingredientes em iguarias.',
+  page: 149,
+  details: { classSlug: 'gourmet', maxLevel: 5 },
+};
+const recipeEffect = (
+  id: string,
+  slug: string,
+  name: string,
+  choice?: 'condition' | 'damage-type' | 'attribute',
+): Entry => ({
+  ...option(id, slug, name, 'cookbook', 'gourmet'),
+  source: 'natural-fantasy',
+  page: 152,
+  details: { kind: 'cookbook', classSlug: 'gourmet', ...(choice && { choice }) },
+});
+const gourmetEntries: Entry[] = [
+  gourmet,
+  culinaria,
+  recipeEffect('112', 'causar-condicao', 'Causar condição', 'condition'),
+  recipeEffect('113', 'causar-dano', 'Causar dano', 'damage-type'),
+  recipeEffect('114', 'dado-maior', 'Dado maior', 'attribute'),
+  recipeEffect('115', 'recuperar-pv', 'Recuperar PV'),
+];
+
 const featureEntries: Entry[] = [
   option('95', 'danca-do-unicornio', 'Dança do Unicórnio', 'dance', 'dancarino'),
   virtuoso,
@@ -998,7 +1044,9 @@ const fold = (s: string) =>
  * Peculiarities, for the Character Builder. Also what its Características tab
  * picks: a third Dança, the Virtuoso with Magicanto (two Escalas, one Tom),
  * the Peculiaridade Irmãozão and three camp activities, and what it lists
- * read-only: the Poder Invocação and three Invocações (Explosão, Praga, Brisa).
+ * read-only: the Poder Invocação and three Invocações (Explosão, Praga, Brisa),
+ * and the Gourmet with Culinária and four recipe effects (a condition, a damage
+ * type and an Attribute to choose, and one with no choice).
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
  */
@@ -1035,6 +1083,7 @@ export function mockApi({
           guardiao,
           duploEscudeiro,
           ...featureEntries,
+          ...gourmetEntries,
         ]
       : []),
     ...(spellLists ? spellListEntries : []),

@@ -2792,6 +2792,61 @@ describe('character features', () => {
         'alta: details.tier must be 1, 2 or 3',
       );
     });
+
+    describe('the choice of a recipe effect', () => {
+      const gourmet = classOf('Gourmet', ['ip', 'projects']);
+      const effect = (choice?: unknown, kind: FeatureKind = 'cookbook') => {
+        const entry = feature(
+          kind,
+          kind === 'cookbook' ? 'Gourmet' : 'Dançarino',
+          input('Causar dano'),
+        );
+        return {
+          ...entry,
+          details: {
+            ...entry.details,
+            ...(choice !== undefined && { choice }),
+          },
+        } as SeedEntry;
+      };
+      const check = (entry: SeedEntry) =>
+        validateSeed([gourmet, dancer, entry]).join('\n');
+
+      it('records the choice a recipe effect asks for', () => {
+        expect(
+          feature('cookbook', 'Gourmet', {
+            ...input('Causar dano'),
+            choice: 'damage-type',
+          }).details,
+        ).toEqual({
+          kind: 'cookbook',
+          classSlug: 'gourmet',
+          choice: 'damage-type',
+        });
+        expect(
+          feature('cookbook', 'Gourmet', input('Recuperar PV')).details,
+        ).not.toHaveProperty('choice');
+      });
+
+      it.each(['condition', 'damage-type', 'attribute'])(
+        'accepts %s on a recipe effect',
+        (choice) => {
+          expect(check(effect(choice))).toBe('');
+        },
+      );
+
+      it('rejects an unknown choice', () => {
+        expect(check(effect('flavor'))).toContain(
+          'causar-dano: details.choice must be condition, damage-type or attribute',
+        );
+      });
+
+      it('rejects a choice on any other kind', () => {
+        expect(check(effect('condition', 'dance'))).toContain(
+          'causar-dano: only a recipe effect has details.choice',
+        );
+      });
+    });
   });
 
   describe('grants.features', () => {

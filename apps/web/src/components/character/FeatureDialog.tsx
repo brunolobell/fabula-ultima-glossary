@@ -11,14 +11,25 @@ import {
   remainingFor,
   type AddCheck,
 } from '../../lib/character/featurePools';
-import type { Character } from '../../lib/character/model';
+import {
+  CHOICES,
+  effectChoice,
+  flavorLabel,
+  FLAVOR_PAIRS,
+  ingredientWarning,
+  pairKey,
+  recipeCheck,
+} from '../../lib/character/cookbook';
+import { MAX_COUNT, type Character } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
 import {
+  FLAVORS,
   kindInfo,
   pickableKinds,
   type CharacterFeature,
   type FeatureKind,
 } from '../../lib/features';
+import { ChoiceSelect, IngredientFields, PairSelect } from './GourmetFields';
 import { LABEL } from './shared';
 
 /** What the dialog hands back: a feature without its id. */
@@ -108,6 +119,13 @@ export function FeatureDialog({
   const [description, setDescription] = useState(editing?.description ?? '');
   const [slug, setSlug] = useState(editing?.slug ?? '');
   const [writing, setWriting] = useState(editing?.slug === null);
+  // The Gourmet's: a recipe's pair (as `pairKey`) and choice, an ingredient's flavor and quantity.
+  const [pair, setPair] = useState(
+    editing?.flavors ? pairKey(editing.flavors) : '',
+  );
+  const [choice, setChoice] = useState(editing?.choice ?? '');
+  const [flavor, setFlavor] = useState<string>(editing?.flavor ?? '');
+  const [quantity, setQuantity] = useState(String(editing?.quantity ?? 1));
   const panel = useRef<HTMLDivElement>(null);
   const left = useRef<FeatureKind | null>(null);
   const id = useId();
@@ -196,26 +214,82 @@ export function FeatureDialog({
     }
   }
   const chosen = picking ? choices.find((c) => c.slug === slug) : undefined;
+  const recipe = kind === 'cookbook' && picking;
+  const ingredient = kind === 'ingredient';
+  const flavors = FLAVOR_PAIRS.find((p) => pairKey(p) === pair) ?? null;
+  const asks = recipe && chosen ? effectChoice(chosen) : null;
+  // A choice left over from another effect does not count.
+  const picked = asks && CHOICES[asks].options.includes(choice) ? choice : '';
+  const flavorId = FLAVORS.find((f) => f.id === flavor)?.id ?? null;
+  const amount = Number(quantity);
+  const amountOk =
+    quantity.trim() !== '' &&
+    Number.isInteger(amount) &&
+    amount >= 1 &&
+    amount <= MAX_COUNT;
   const requirement = peculiar
     ? (chosen?.details as PeculiarityDetails | undefined)?.requirement
     : null;
   // Under a list, a note already written stays in sight.
   const showNote = picking && !!editing?.description;
 
-  const check =
+  let check: AddCheck =
     !editing && kind && !peculiar
       ? canAddFeature(others, kind, chosen ?? null, pool)
       : OK;
-  const ready = (picking ? !!chosen : !!name.trim()) && check.ok;
+  if (recipe && chosen && flavors && (!asks || picked)) {
+    check = recipeCheck(others, {
+      entry: chosen,
+      flavors,
+      choice: picked || undefined,
+    });
+  }
+  const ready = ingredient
+    ? !!flavorId && amountOk && check.ok
+    : recipe
+      ? !!chosen && !!flavors && (!asks || !!picked) && check.ok
+      : (picking ? !!chosen : !!name.trim()) && check.ok;
+  // Above the limit Culinária sets, the ingredients are still added: it only warns.
+  const carrying =
+    ingredient && flavorId && amountOk
+      ? ingredientWarning({
+          ...others,
+          features: [
+            ...others.features,
+            {
+              id: '',
+              kind: 'ingredient',
+              name: '',
+              description: '',
+              slug: null,
+              quantity: amount,
+            },
+          ],
+        })
+      : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!kind || !ready) return;
+    if (ingredient && flavorId) {
+      onSave({
+        kind,
+        name: name.trim() || flavorLabel(flavorId),
+        description: description.trim(),
+        slug: null,
+        flavor: flavorId,
+        quantity: amount,
+      });
+      onClose();
+      return;
+    }
     onSave({
       kind,
       name: chosen ? chosen.name : name.trim(),
       description: picking && !showNote ? '' : description.trim(),
       slug: chosen ? chosen.slug : null,
+      ...(recipe && flavors && { flavors }),
+      ...(picked && { choice: picked }),
     });
     onClose();
   };
@@ -340,16 +414,26 @@ export function FeatureDialog({
             )}
             {picking ? (
               <>
+                {recipe && (
+                  <PairSelect others={others} value={pair} onChange={setPair} />
+                )}
                 <label className="flex flex-col gap-1">
-                  <span className={LABEL}>{kindInfo(kind).label}</span>
+                  <span className={LABEL}>
+                    {recipe ? 'Efeito' : kindInfo(kind).label}
+                  </span>
                   <select
                     className="field min-w-0"
                     value={chosen?.slug ?? ''}
-                    onChange={(event) => setSlug(event.target.value)}
+                    onChange={(event) => {
+                      setSlug(event.target.value);
+                      // Each effect asks for its own choice.
+                      setChoice('');
+                    }}
                   >
                     <option value="">
-                      Escolha {kindInfo(kind).article}{' '}
-                      {kindInfo(kind).label.toLowerCase()}
+                      {recipe
+                        ? 'Escolha um efeito'
+                        : `Escolha ${kindInfo(kind).article} ${kindInfo(kind).label.toLowerCase()}`}
                     </option>
                     {choices.map((c) => (
                       <option key={c.slug} value={c.slug}>
@@ -368,10 +452,31 @@ export function FeatureDialog({
                     label={`Ver ${chosen.name}`}
                   />
                 )}
+                {recipe && chosen && (
+                  <ChoiceSelect
+                    others={others}
+                    effect={chosen}
+                    value={picked}
+                    onChange={setChoice}
+                  />
+                )}
                 {requirement && (
                   <p className="text-meta">Requisito: {requirement}</p>
                 )}
                 {showNote && descriptionField}
+              </>
+            ) : ingredient ? (
+              <>
+                <IngredientFields
+                  flavor={flavor}
+                  name={name}
+                  quantity={quantity}
+                  onFlavor={setFlavor}
+                  onName={setName}
+                  onQuantity={setQuantity}
+                />
+                {descriptionField}
+                {carrying && <p className="text-meta">{carrying}</p>}
               </>
             ) : (
               <>

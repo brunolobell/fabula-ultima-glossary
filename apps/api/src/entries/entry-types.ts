@@ -135,6 +135,14 @@ export const TIERED_KINDS: readonly FeatureKind[] = [
  */
 export const OPENED_KINDS: readonly FeatureKind[] = ['invocation'];
 
+/** What a Gourmet recipe effect asks the player to pick: a condition, a damage type or an Attribute. */
+export const FEATURE_CHOICES = [
+  'condition',
+  'damage-type',
+  'attribute',
+] as const;
+export type FeatureChoice = (typeof FEATURE_CHOICES)[number];
+
 export interface FeatureDetails {
   kind: FeatureKind;
   /** Slug of the Class whose sub-system it belongs to; null for a Camp Activity. */
@@ -146,6 +154,8 @@ export interface FeatureDetails {
   tier?: 1 | 2 | 3;
   /** Spells this option gives once the character owns it (the Magisferas). */
   grants?: { spells: SkillSpellGrant };
+  /** Recipe effects (`cookbook`) only: what the effect asks the player to pick. */
+  choice?: FeatureChoice;
 }
 
 /** One pool of Character Features a Skill gives: perLevel × NP + base, over every kind in `kinds`. */
