@@ -185,7 +185,7 @@ export interface FeatureInput {
    * (the Livro Básico's Arcanista sets it on its Vol. I and Atlas Arcana).
    */
   source?: EntrySource;
-  /** Tiered kinds only. */
+  /** Tiered kinds and the opened kind (Invocação) only. */
   tier?: 1 | 2 | 3;
 }
 
