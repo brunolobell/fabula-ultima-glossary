@@ -49,17 +49,6 @@ Com um módulo de armadura ativo, o piloto **não usa seu espaço de armadura** 
 
 ${armorModuleTable}
 
-### Módulos de armadura
-
-Com um módulo de armadura ativo, o piloto **não usa seu espaço de armadura** (ele passa a ser ocupado pelo módulo). Ao parar de pilotar, volta a usar sua armadura. Os marcados como marciais contam como armadura marcial e dão Def. e Def.M fixas (bônus de escudo e outros efeitos ainda valem); o piloto pode ativá-los mesmo sem poder equipar armadura marcial.
-
-| Módulo | Defesa | Def.M | Marcial |
-| --- | --- | --- | --- |
-| Cobertura Flexível | dado de DES + 2 | dado de AST + 1 | não |
-| Cobertura Pesada | 12 | 8 | sim |
-| Cobertura Rúnica | 10 | 11 | sim |
-| Cobertura Padrão | 11 | 10 | sim |
-
 ### Módulos de arma
 
 Com um ou mais módulos de arma ativos, o piloto **não usa seus espaços de mão**. Cada módulo conta como arma de uma mão, **não marcial** (exceto o Escudo, tratado como escudo); declare qual ocupa a mão dominante e qual a secundária. Dois módulos da mesma categoria permitem as regras de ataque com duas armas (com Ambidestria, quaisquer dois). Regras especiais de módulos **não são características**.

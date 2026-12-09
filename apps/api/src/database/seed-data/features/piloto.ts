@@ -217,7 +217,7 @@ const weaponModule = (
 
 **Alcance:** ${range}
 
-${note ? `**Observação:** ${note}\n\n` : ''}${extra ? `${extra}\n\n` : ''}Conta como arma de uma mão, não marcial, nos espaços de mão do piloto enquanto estiver ativo; não tem características, e as regras especiais dele não são características. O mesmo módulo pode ser instalado duas vezes (como a Lâmina × 2 dos exemplos de veículos).
+${note ? `**Observação:** ${note}\n\n` : ''}${extra ? `${extra}\n\n` : ''}${accuracy === '—' ? 'Conta como escudo, não como arma, enquanto estiver ativo.' : 'Conta como arma de uma mão, não marcial, nos espaços de mão do piloto enquanto estiver ativo; não tem características, e as regras especiais dele não são características. Os exemplos de veículos do livro mostram módulos de arma repetidos (como a Lâmina × 2).'}
 
 ${SEE_RULES}`,
   }),
