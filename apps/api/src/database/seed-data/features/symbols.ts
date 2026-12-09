@@ -110,8 +110,8 @@ const rows: Row[] = [
   symbol(
     'Símbolo da Prosperidade',
     146,
-    'Quando gasta 1 Ponto de Fabula para invocar um Traço ou Laço, a criatura também recebe 100 zênites.',
-    'Quando a criatura com este símbolo gastar **1 Ponto de Fabula** para invocar um Traço ou Laço, ela também recebe **100 zênites**.',
+    'Cada vez que a criatura marcada paga 1 Ponto de Fabula para evocar um Traço ou um Laço, ela ganha 100 zênites de bônus.',
+    'Sempre que a criatura marcada por este símbolo **paga 1 Ponto de Fabula** para evocar um Traço ou um Laço, ela ganha **100 zênites** de bônus.',
   ),
   symbol(
     'Símbolo da Proteção',
