@@ -469,19 +469,39 @@ function validateGrants(
   typedInSkills: Set<string>,
 ) {
   if (spells) {
-    const { lists, perLevel, base, sameList, known } = spells;
+    const { lists, perLevel, base, sameList, known, atLevels } = spells;
     for (const list of lists) {
       if (!classesWithSpells.has(list))
         fail(`grants.spells.lists "${list}" is not a class with spells`);
     }
-    if (!isPositive(perLevel))
-      fail('grants.spells.perLevel must be a positive integer');
+    // A Spell per level is optional only for a fixed number of Spells (the Magisferas).
+    if (!isPositive(perLevel) && !(perLevel === 0 && base !== undefined))
+      fail(
+        'grants.spells.perLevel must be a positive integer (0 only with a base)',
+      );
     if (base !== undefined && !isPositive(base))
       fail('grants.spells.base must be a positive integer');
     if (sameList && lists.length < 2)
       fail('grants.spells.sameList needs at least two lists');
     if (typeof known !== 'boolean')
       fail('grants.spells.known must be a boolean');
+    if (
+      atLevels !== undefined &&
+      !(
+        Array.isArray(atLevels) &&
+        atLevels.length > 0 &&
+        atLevels.every(
+          (level, i) =>
+            Number.isInteger(level) &&
+            level >= 2 &&
+            level <= 50 &&
+            (i === 0 || level > atLevels[i - 1]),
+        )
+      )
+    )
+      fail(
+        'grants.spells.atLevels must be a list of ascending levels from 2 to 50',
+      );
   }
   if (spellLimit) {
     if (!typedInSkills.has(spellLimit.skill))
@@ -807,6 +827,7 @@ export function validateSeed(entries: SeedEntry[]): string[] {
           projectClasses,
           tiers,
         );
+        if (entry.details.grants) checkGrants(entry.details.grants);
         break;
       }
       case 'peculiarity': {

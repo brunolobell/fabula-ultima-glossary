@@ -89,6 +89,8 @@ export interface FeatureDetails {
    * kinds: the NP that opens it. No other kind has one.
    */
   tier?: 1 | 2 | 3;
+  /** Spells this option gives once the character owns it (the Magisferas). */
+  grants?: { spells: SkillSpellGrant };
 }
 
 /** One pool of Character Features a Skill gives: perLevel × NP + base, over every kind in `kinds`. */
@@ -118,6 +120,8 @@ export interface SkillSpellGrant {
   sameList?: true;
   /** Whether these count as Spells the character knows (Heroic requirements). */
   known: boolean;
+  /** One more Spell at each of these character levels (ascending, 2 to 50). */
+  atLevels?: number[];
 }
 
 /** What taking a Skill or Heroic Skill gives a character, as data. */

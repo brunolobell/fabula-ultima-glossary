@@ -617,6 +617,41 @@ describe('validateSeed', () => {
       );
     });
 
+    it('accepts no Spell per level when a base is given, with extra Spells at levels', () => {
+      const grant = {
+        spells: {
+          lists: ['elementalista', 'entropista'],
+          perLevel: 0,
+          base: 3,
+          atLevels: [20, 40],
+          known: false,
+        },
+      };
+      expect(messagesFor(grant)).toEqual(['', '']);
+    });
+
+    it('rejects perLevel 0 without a base', () => {
+      expectRejected(
+        { spells: { ...valid, perLevel: 0 } },
+        'grants.spells.perLevel must be a positive integer (0 only with a base)',
+      );
+    });
+
+    it.each<[string, unknown]>([
+      ['an empty list', []],
+      ['level 1', [1, 20]],
+      ['a level above 50', [20, 51]],
+      ['a fraction', [20.5]],
+      ['a repeat', [20, 20]],
+      ['a descending order', [40, 20]],
+      ['something that is not a list', 20],
+    ])('rejects atLevels with %s', (_name, atLevels) => {
+      expectRejected(
+        { spells: { ...valid, perLevel: 0, base: 3, atLevels } },
+        'grants.spells.atLevels must be a list of ascending levels from 2 to 50',
+      );
+    });
+
     it.each(['ninguem', 'magia-de-lista', 'elementalista'])(
       'rejects a spellLimit on "%s", which takes no typed-in Spells',
       (target) => {
@@ -2862,6 +2897,53 @@ describe('character features', () => {
       );
       expect(errorsFor(dance, heroic).join('\n')).toContain(
         'passo-extra: only a Skill grants features',
+      );
+    });
+  });
+
+  describe('grants.spells on a feature', () => {
+    const elementalista = classOf('Elementalista', ['mp']);
+    const elementalSpell = spell('Elementalista', {
+      name: 'Raio',
+      page: 190,
+      mpCost: '10',
+      target: 'Uma criatura',
+      duration: 'Instantânea',
+      summary: 'Dano.',
+    });
+    const magisferas = (spells: unknown) =>
+      ({
+        ...alchemy,
+        details: { ...alchemy.details, grants: { spells } },
+      }) as SeedEntry;
+    const messages = (spells: unknown) =>
+      validateSeed([
+        inventor,
+        elementalista,
+        elementalSpell,
+        magisferas(spells),
+      ]).join('\n');
+    const valid = {
+      lists: ['elementalista'],
+      perLevel: 0,
+      base: 3,
+      atLevels: [20, 40],
+      known: false,
+    };
+
+    it('accepts a base and extra Spells at levels', () => {
+      expect(messages(valid)).toBe('');
+    });
+
+    it('checks the lists, the levels and the base like a Skill does', () => {
+      expect(messages({ ...valid, lists: ['inventor'] })).toContain(
+        'grants.spells.lists "inventor" is not a class with spells',
+      );
+      expect(messages({ ...valid, atLevels: [40, 20] })).toContain(
+        'grants.spells.atLevels must be a list of ascending levels',
+      );
+      expect(messages({ ...valid, base: undefined })).toContain(
+        'grants.spells.perLevel must be a positive integer (0 only with a base)',
       );
     });
   });
