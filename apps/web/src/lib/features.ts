@@ -18,14 +18,48 @@ export interface FeatureKindInfo {
    * exception: it follows the `projects` trait of any Class.
    */
   classes: string[];
+  /** A line about the kind, shown in the dialog and over its group in the tab. */
+  note: string | null;
+  /**
+   * Set for a read-only kind: nothing is picked or typed, and the options the
+   * NP of this Skill opens are listed instead. `np` gives the NP that opens an
+   * option, from its name.
+   */
+  opened: { skill: string; np: (name: string) => number } | null;
 }
+
+/**
+ * The NP of the Poder Invocação that opens an Invocação: an Explosão 1, a Praga
+ * 2, the others 3. The Entries carry no tier for it, so the printed name decides.
+ */
+export function invocationNp(name: string): 1 | 2 | 3 {
+  if (/\bExplosão$/.test(name)) return 1;
+  if (/\bPraga$/.test(name)) return 2;
+  return 3;
+}
+
+const NOTES: Partial<Record<FeatureKind, string>> = {
+  // No limit is the decision: the first comes at creation, the others from the story.
+  arcanum: 'Um Arcano na criação; os outros vêm da história.',
+};
+
+const OPENED: Partial<Record<FeatureKind, FeatureKindInfo['opened']>> = {
+  invocation: { skill: 'invocacao', np: invocationNp },
+};
 
 const kind = (
   id: FeatureKind,
   label: string,
   article: FeatureKindInfo['article'],
   ...classes: string[]
-): FeatureKindInfo => ({ id, label, article, classes });
+): FeatureKindInfo => ({
+  id,
+  label,
+  article,
+  classes,
+  note: NOTES[id] ?? null,
+  opened: OPENED[id] ?? null,
+});
 
 export const FEATURE_KINDS: readonly FeatureKindInfo[] = [
   kind('alchemy', 'Alquimia', 'uma', 'inventor'),
@@ -57,6 +91,10 @@ export const FEATURE_KINDS: readonly FeatureKindInfo[] = [
 export const kindInfo = (id: FeatureKind): FeatureKindInfo =>
   FEATURE_KINDS.find((k) => k.id === id)!;
 
+/** The kinds a character picks or types: every one that is not read-only. */
+export const pickableKinds = (): readonly FeatureKindInfo[] =>
+  FEATURE_KINDS.filter((k) => !k.opened);
+
 /** The camp activities a character knows: 2, or 3 with the Peculiaridade Irmãozão. */
 export function campActivityLimit(ch: Character): number {
   return ch.features.some((f) => f.slug === 'irmaozao') ? 3 : 2;
@@ -68,10 +106,14 @@ export function offeredKinds(
   classTraits: (slug: string) => string[],
 ): FeatureKind[] {
   const projects = classSlugs.some((s) => classTraits(s).includes('projects'));
-  return FEATURE_KINDS.filter(({ id, classes }) => {
-    if (id === 'project') return projects;
-    return classes.length === 0 || classes.some((c) => classSlugs.includes(c));
-  }).map((k) => k.id);
+  return pickableKinds()
+    .filter(({ id, classes }) => {
+      if (id === 'project') return projects;
+      return (
+        classes.length === 0 || classes.some((c) => classSlugs.includes(c))
+      );
+    })
+    .map((k) => k.id);
 }
 
 /** `slug` is the Entry's (a Peculiaridade always has one); null when typed in. */

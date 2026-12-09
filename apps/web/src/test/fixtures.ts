@@ -919,6 +919,18 @@ const featureEntries: Entry[] = [
   option('99', 'colheita', 'Colheita', 'camp-activity', null),
   option('100', 'porcao-dupla', 'Porção Dupla', 'camp-activity', null),
   option('101', 'sono-profundo', 'Sono Profundo', 'camp-activity', null),
+  {
+    ...danca,
+    id: '102',
+    slug: 'invocacao',
+    name: 'Invocação',
+    page: 155,
+    source: 'natural-fantasy',
+    details: { classSlug: 'invocador', maxLevel: 3 },
+  },
+  option('103', 'aero-explosao', 'Aero Explosão', 'invocation', 'invocador'),
+  option('104', 'aero-praga', 'Aero Praga', 'invocation', 'invocador'),
+  option('105', 'brisa', 'Brisa', 'invocation', 'invocador'),
 ];
 
 const HEAVY_FORGES = ['quick-assembly', 'quick-assembly-role', 'npc-spells'];
@@ -963,7 +975,8 @@ const fold = (s: string) =>
  * rare accessory, the Guardião with Duplo Escudeiro and the two
  * Peculiarities, for the Character Builder. Also what its Características tab
  * picks: a third Dança, the Virtuoso with Magicanto (two Escalas, one Tom),
- * the Peculiaridade Irmãozão and three camp activities.
+ * the Peculiaridade Irmãozão and three camp activities, and what it lists
+ * read-only: the Poder Invocação and three Invocações (Explosão, Praga, Brisa).
  * `spellLists`: also serve Feitiços Extras, with the Entropista and
  * Espiritualista Classes and one Spell of each.
  */

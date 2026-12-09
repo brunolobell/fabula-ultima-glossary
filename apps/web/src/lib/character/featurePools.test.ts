@@ -10,6 +10,7 @@ import {
   featureCandidates,
   featurePools,
   kindsWithEntries,
+  openedFeatures,
   poolOf,
   suggestedEntry,
 } from './featurePools';
@@ -107,6 +108,10 @@ const ENTRIES: EntrySummary[] = [
   option('colheita', 'camp-activity'),
   option('vigia', 'camp-activity'),
   option('hidra', 'arcanum'),
+  option('aero-explosao', 'invocation', undefined, 'Aero Explosão'),
+  option('hidro-praga', 'invocation', undefined, 'Hidro Praga'),
+  option('brisa', 'invocation', undefined, 'Brisa'),
+  option('congelamento', 'invocation', undefined, 'Congelamento'),
 ];
 const lookup = (slug: string) => ENTRIES.find((e) => e.slug === slug);
 const byslug = (slug: string) => lookup(slug)!;
@@ -345,6 +350,44 @@ describe('Atividades de acampamento', () => {
     };
     expect(campActivityLimit(big)).toBe(3);
     expect(check(big, 'camp-activity', 'vigia')).toEqual({ ok: true });
+  });
+});
+
+describe('Invocações: opened by the NP, nothing picked', () => {
+  const names = (skills: Record<string, number>) =>
+    openedFeatures(holding(skills), ENTRIES).map((o) => ({
+      kind: o.kind.id,
+      np: o.np,
+      options: o.options.map((e) => e.name),
+    }));
+
+  it('lists nothing without the Poder Invocação', () => {
+    expect(names({})).toEqual([]);
+    expect(names({ danca: 3 })).toEqual([]);
+  });
+
+  it('NP 1 opens the Explosões', () => {
+    expect(names({ invocacao: 1 })).toEqual([
+      { kind: 'invocation', np: 1, options: ['Aero Explosão'] },
+    ]);
+  });
+
+  it('NP 2 adds the Pragas and NP 3 all of them, in NP then name order', () => {
+    expect(names({ invocacao: 2 })[0].options).toEqual([
+      'Aero Explosão',
+      'Hidro Praga',
+    ]);
+    expect(names({ invocacao: 3 })[0].options).toEqual([
+      'Aero Explosão',
+      'Hidro Praga',
+      'Brisa',
+      'Congelamento',
+    ]);
+  });
+
+  it('is not a pool: a held Invocação counts against nothing', () => {
+    const ch = holding({ invocacao: 1 }, typed('invocation', 'Brisa'));
+    expect(poolOf('invocation', featurePools(ch, lookup, ENTRIES))).toBeNull();
   });
 });
 

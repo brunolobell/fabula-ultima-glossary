@@ -6,9 +6,11 @@ import type {
 } from '../../api/types';
 import {
   campActivityLimit,
+  FEATURE_KINDS,
   kindInfo,
   type CharacterFeature,
   type FeatureKind,
+  type FeatureKindInfo,
 } from '../features';
 import type { Character } from './model';
 import type { Lookup } from './spells';
@@ -255,4 +257,36 @@ export function suggestedEntry(
     (e) => fold(e.name) === name,
   );
   return matches.length === 1 ? matches[0] : null;
+}
+
+/** A read-only kind and the options a character's NP in its Poder opens. */
+export interface OpenedFeatures {
+  kind: FeatureKindInfo;
+  /** The Poder's name, as the character holds it. */
+  skill: string;
+  np: number;
+  /** Opened by `np`, by the NP that opens each and then by name. */
+  options: EntrySummary[];
+}
+
+/**
+ * The options of each read-only kind (the Invocações) that the character's Poder
+ * opens. Not a pool: nothing is picked, counted or stored, so a character without
+ * the Poder has none, and one that holds typed or linked ones keeps them.
+ */
+export function openedFeatures(
+  ch: Character,
+  entries: EntrySummary[],
+): OpenedFeatures[] {
+  const skills = ch.classes.flatMap((c) => c.skills);
+  return FEATURE_KINDS.flatMap((kind) => {
+    const { opened } = kind;
+    const held = opened && skills.find((s) => s.slug === opened.skill);
+    if (!opened || !held) return [];
+    const np = (e: EntrySummary) => opened.np(e.name);
+    const options = optionsOf(kind.id, entries)
+      .filter((e) => np(e) <= held.level)
+      .sort((a, b) => np(a) - np(b) || a.name.localeCompare(b.name, 'pt'));
+    return [{ kind, skill: held.name, np: held.level, options }];
+  });
 }

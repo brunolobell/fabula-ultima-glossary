@@ -14,8 +14,8 @@ import {
 import type { Character } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
 import {
-  FEATURE_KINDS,
   kindInfo,
+  pickableKinds,
   type CharacterFeature,
   type FeatureKind,
 } from '../../lib/features';
@@ -226,8 +226,8 @@ export function FeatureDialog({
   const link = kind && whereListed(kind, bySlug);
   const kinds = (
     showAll
-      ? FEATURE_KINDS
-      : FEATURE_KINDS.filter((k) => offered.includes(k.id))
+      ? pickableKinds()
+      : pickableKinds().filter((k) => offered.includes(k.id))
   ).map((k) => {
     const limit = k.id === 'peculiarity' ? null : poolOf(k.id, pools);
     const added = limit ? canAddFeature(others, k.id, null, limit) : OK;
@@ -335,10 +335,8 @@ export function FeatureDialog({
           </>
         ) : (
           <form className="mt-4 grid gap-3" onSubmit={submit}>
-            {kind === 'arcanum' && (
-              <p className="text-meta">
-                Um Arcano na criação; os outros vêm da história.
-              </p>
+            {kindInfo(kind).note && (
+              <p className="text-meta">{kindInfo(kind).note}</p>
             )}
             {picking ? (
               <>
