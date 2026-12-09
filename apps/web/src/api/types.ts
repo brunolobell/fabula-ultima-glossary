@@ -80,6 +80,9 @@ export type FeatureKind =
   | 'camp-activity'
   | 'misc';
 
+/** What a Gourmet recipe effect asks the player to pick; mirrors `FEATURE_CHOICES` in the API. */
+export type FeatureChoice = 'condition' | 'damage-type' | 'attribute';
+
 export interface FeatureDetails {
   kind: FeatureKind;
   /** Slug of the Class whose sub-system it belongs to; null for a Camp Activity. */
@@ -89,6 +92,8 @@ export interface FeatureDetails {
    * kinds: the NP that opens it. No other kind has one.
    */
   tier?: 1 | 2 | 3;
+  /** Recipe effects (`cookbook`) only: what the effect asks the player to pick. */
+  choice?: FeatureChoice;
 }
 
 /** One pool of Character Features a Skill gives: perLevel × NP + base, over every kind in `kinds`. */

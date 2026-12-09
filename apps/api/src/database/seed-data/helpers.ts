@@ -2,6 +2,7 @@ import {
   ClassTrait,
   CreatureDetails,
   EntrySource,
+  FeatureChoice,
   FeatureKind,
   Grants,
   Medium,
@@ -187,13 +188,15 @@ export interface FeatureInput {
   source?: EntrySource;
   /** Tiered kinds and the opened kind (Invocação) only. */
   tier?: 1 | 2 | 3;
+  /** Recipe effects only: what the effect asks the player to pick. */
+  choice?: FeatureChoice;
 }
 
 /** A Character Feature of `kind`; `className` null only for kinds that belong to no Class. */
 export const feature = (
   kind: FeatureKind,
   className: string | null,
-  { tier, ...rest }: FeatureInput,
+  { tier, choice, ...rest }: FeatureInput,
 ): Of<'feature'> => ({
   type: 'feature',
   tags: [
@@ -205,6 +208,7 @@ export const feature = (
     kind,
     classSlug: className ? slugify(className) : null,
     ...(tier !== undefined && { tier }),
+    ...(choice !== undefined && { choice }),
   },
   ...rest,
 });
