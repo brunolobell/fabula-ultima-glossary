@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { EntrySummary, EquipmentDetails } from '../../api/types';
-import { characterToFoundry } from './foundry';
+import { characterToFoundry, foundryTextSlugs } from './foundry';
+import { slugify } from '../../../../api/src/entries/slug';
+import { seedEntries } from '../../../../api/src/database/seed-data';
 import { equip } from './equipment';
 import { newCharacter, type Character, type OwnedItem } from './model';
 
@@ -486,5 +488,647 @@ describe('characterToFoundry: equipment', () => {
     expect(convert(ch).afterImport).toEqual([
       'No FU Parser, equipe à mão: Mão principal: Espada, Armadura: Placa, Acessório: Anel.',
     ]);
+  });
+});
+
+function entry(
+  slug: string,
+  name: string,
+  type: EntrySummary['type'],
+  details: unknown,
+  summary = `Resumo de ${name}.`,
+): EntrySummary {
+  return {
+    id: slug,
+    slug,
+    name,
+    type,
+    summary,
+    source: 'livro-basico',
+    page: 1,
+    tags: [],
+    details: details as EntrySummary['details'],
+  };
+}
+
+const classDetails = (traits: string[], hpOrMp?: true) => ({
+  otherNames: [],
+  freeBenefits: [],
+  traits,
+  ...(hpOrMp ? { hpOrMp } : {}),
+  quote: null,
+});
+const heroicDetails = (classes: string[]) => ({
+  requirements: {
+    classes,
+    required: classes.length > 0 ? 1 : 0,
+    alsoRequires: [],
+    note: null,
+  },
+  repeatable: false,
+});
+const spellDetails = (
+  mpCost: string,
+  target: string,
+  duration: string,
+  offensive: boolean,
+) => ({ classSlug: 'elementalista', mpCost, target, duration, offensive });
+
+const MORE: EntrySummary[] = [
+  entry(
+    'guardiao',
+    'Guardião',
+    'class',
+    classDetails(['hp', 'armor', 'shield', 'melee-weapon', 'rituals']),
+  ),
+  entry('dancarino', 'Dançarino', 'class', classDetails(['hp', 'mp'], true)),
+  entry('elementalista', 'Elementalista', 'class', classDetails(['mp'])),
+  entry('quimerista', 'Quimerista', 'class', classDetails(['mp'])),
+  entry(
+    'fortaleza',
+    'Fortaleza',
+    'skill',
+    { classSlug: 'guardiao', maxLevel: 5 },
+    'Sobe os PV.',
+  ),
+  entry('escudeiro', 'Escudeiro', 'skill', {
+    classSlug: 'guardiao',
+    maxLevel: 4,
+  }),
+  entry('danca', 'Dança', 'skill', { classSlug: 'dancarino', maxLevel: 4 }),
+  entry('magia-elemental', 'Magia Elemental', 'skill', {
+    classSlug: 'elementalista',
+    maxLevel: 10,
+    grants: { spells: { lists: ['elementalista'], perLevel: 1, known: true } },
+  }),
+  entry('imitacao-magica', 'Imitação Mágica', 'skill', {
+    classSlug: 'quimerista',
+    maxLevel: 1,
+    grants: { spells: { lists: [], perLevel: 0, base: 2, known: false } },
+  }),
+  entry(
+    'golpe-heroico',
+    'Golpe Heroico',
+    'heroic-skill',
+    heroicDetails(['guardiao']),
+  ),
+  entry('bravura', 'Bravura', 'heroic-skill', heroicDetails(['dancarino'])),
+  entry('livre', 'Livre', 'heroic-skill', heroicDetails([])),
+  entry('feitico-extra', 'Feitiço Extra', 'heroic-skill', {
+    ...heroicDetails(['elementalista']),
+    grants: { spells: { lists: ['elementalista'], perLevel: 1, known: true } },
+  }),
+  entry(
+    'raio',
+    'Raio',
+    'spell',
+    spellDetails('10 × A', 'Até três criaturas', 'Instantânea', true),
+  ),
+  entry(
+    'chama',
+    'Chama',
+    'spell',
+    spellDetails('até 20', 'Uma criatura', 'Cena', false),
+  ),
+  entry(
+    'escudo-magico',
+    'Escudo Mágico',
+    'spell',
+    spellDetails('15', 'Pessoal', 'Cena', false),
+  ),
+  entry('voo', 'Voo', 'peculiarity', { requirement: null }, 'Você voa.'),
+  entry(
+    'valsa',
+    'Valsa',
+    'feature',
+    { kind: 'dance', classSlug: 'dancarino' },
+    'Gira.',
+  ),
+];
+for (const e of MORE) bySlug.set(e.slug, e);
+
+const klass = (
+  slug: string,
+  name: string,
+  skills: [string, string, number][],
+  benefit: 'hp' | 'mp' | null = null,
+) => ({
+  slug,
+  name,
+  benefit,
+  skills: skills.map(([s, n, level]) => ({ slug: s, name: n, level })),
+});
+const GUARDIAO = (a: number, b: number) =>
+  klass('guardiao', 'Guardião', [
+    ['fortaleza', 'Fortaleza', a],
+    ['escudeiro', 'Escudeiro', b],
+  ]);
+const MASTERED = GUARDIAO(5, 4);
+
+describe('characterToFoundry: Classes', () => {
+  it('writes a Class with its benefits, martials and Skills', () => {
+    const { pc, afterImport } = convert(
+      base({ level: 5, classes: [GUARDIAO(3, 2)] }),
+    );
+    expect(pc.classes).toHaveLength(1);
+    const c = pc.classes[0];
+    expect(c.name).toBe('Guardião');
+    expect(c.lvl).toBe(5);
+    expect(c.benefits).toEqual({
+      hpplus: 5,
+      mpplus: 0,
+      ipplus: 0,
+      martials: { melee: true, ranged: false, armor: true, shields: true },
+      rituals: { ritualism: true },
+    });
+    expect(c.skills[0]).toEqual({
+      skillName: 'Fortaleza',
+      currentLvl: 3,
+      maxLvl: 5,
+      description: 'Sobe os PV.',
+    });
+    expect(c.skills[1].maxLvl).toBe(4);
+    expect(c).not.toHaveProperty('heroic');
+    expect(afterImport).toContain(
+      'No FU Parser, os Poderes chegam sem Classe: escolha a Classe em cada um para o nível dela aparecer.',
+    );
+  });
+
+  it('puts the PV or PM choice in the Class', () => {
+    const pick = (benefit: 'hp' | 'mp' | null) =>
+      convert(
+        base({
+          classes: [
+            klass('dancarino', 'Dançarino', [['danca', 'Dança', 1]], benefit),
+          ],
+        }),
+      );
+    expect(pick('mp').pc.classes[0].benefits).toMatchObject({
+      mpplus: 5,
+      hpplus: 0,
+    });
+    const open = pick(null);
+    expect(open.pc.classes[0].benefits).toMatchObject({ mpplus: 0, hpplus: 0 });
+    expect(open.warnings).toContain(
+      'Dançarino: falta escolher PV ou PM; a Classe vai sem os +5.',
+    );
+  });
+
+  it('uses the Skill Entry text, else the summary, and the level for a Skill gone', () => {
+    const ch = base({
+      classes: [
+        klass('guardiao', 'Guardião', [
+          ['fortaleza', 'Fortaleza', 2],
+          ['sumiu', 'Sumiu', 3],
+        ]),
+      ],
+    });
+    const { pc, warnings } = characterToFoundry(ch, lookup, (slug) =>
+      slug === 'fortaleza' ? 'Texto **cheio**.' : undefined,
+    );
+    expect(pc.classes[0].skills[0].description).toBe('Texto **cheio**.');
+    expect(pc.classes[0].skills[1]).toEqual({
+      skillName: 'Sumiu',
+      currentLvl: 3,
+      maxLvl: 3,
+      description: '',
+    });
+    expect(warnings).toContain(
+      'Entrada não encontrada: Sumiu; vai só com o nome.',
+    );
+  });
+
+  it('keeps a Class the data lost, with no benefits', () => {
+    const { pc, warnings } = convert(
+      base({ classes: [klass('perdida', 'Perdida', [['x', 'X', 1]])] }),
+    );
+    expect(pc.classes[0].benefits.hpplus).toBe(0);
+    expect(warnings).toContain(
+      'Entrada não encontrada: Perdida; vai só com o nome.',
+    );
+  });
+
+  it('counts the free benefits in the maximums the Foundry will show', () => {
+    const { pc } = convert(base({ classes: [GUARDIAO(1, 0)] }));
+    expect(pc.stats.hp.max).toBe(50);
+  });
+});
+
+describe('characterToFoundry: Heroic Skills', () => {
+  const heroic = (...slugs: string[]) =>
+    slugs.map((slug) => ({ slug, name: bySlug.get(slug)!.name }));
+
+  it('keeps a Heroic Skill as a note while no Class is mastered', () => {
+    const { pc, warnings } = convert(
+      base({
+        level: 10,
+        classes: [MASTERED],
+        heroicSkills: heroic('golpe-heroico', 'livre'),
+      }),
+    );
+    expect(pc.classes[0].lvl).toBe(9);
+    // Not mastered yet: level 9 cannot hold one.
+    expect(pc.classes[0].heroic).toBeUndefined();
+    expect(warnings).toContain(
+      'Golpe Heroico: sem Classe dominada para recebê-lo; vai como anotação.',
+    );
+  });
+
+  it('writes the first in the Class and the second in the notes', () => {
+    const ch = base({
+      level: 10,
+      classes: [
+        klass('guardiao', 'Guardião', [
+          ['fortaleza', 'Fortaleza', 5],
+          ['escudeiro', 'Escudeiro', 5],
+        ]),
+      ],
+      heroicSkills: heroic('golpe-heroico', 'livre'),
+    });
+    const { pc, warnings } = convert(ch);
+    expect(pc.classes[0].heroic).toEqual({
+      name: 'Golpe Heroico',
+      description: 'Resumo de Golpe Heroico.',
+    });
+    expect(pc.notes).toEqual([
+      { name: 'Poder Heroico: Livre', description: 'Resumo de Livre.' },
+    ]);
+    expect(warnings).toEqual([
+      'Livre: sem Classe dominada para recebê-lo; vai como anotação.',
+    ]);
+  });
+
+  it('prefers the mastered Class its requirements list', () => {
+    const full = (slug: string, name: string, s: string) =>
+      klass(slug, name, [[s, s, 10]]);
+    const ch = base({
+      level: 20,
+      classes: [
+        full('guardiao', 'Guardião', 'fortaleza'),
+        full('dancarino', 'Dançarino', 'danca'),
+      ],
+      heroicSkills: heroic('bravura'),
+    });
+    const { pc } = convert(ch);
+    expect(pc.classes[0].heroic).toBeUndefined();
+    expect(pc.classes[1].heroic?.name).toBe('Bravura');
+  });
+});
+
+describe('characterToFoundry: Spells', () => {
+  const elemental = (level: number) =>
+    klass('elementalista', 'Elementalista', [
+      ['magia-elemental', 'Magia Elemental', level],
+    ]);
+  const pick = (
+    source: string,
+    slug: string | null,
+    name: string,
+    typed: SpellPickTyped | null = null,
+  ) => ({
+    source,
+    slug,
+    name,
+    typed,
+  });
+  type SpellPickTyped = NonNullable<Character['spells'][number]['typed']>;
+
+  it('converts a Spell from a list under the Class of its Skill', () => {
+    const ch = base({
+      classes: [GUARDIAO(1, 0), elemental(2)],
+      spells: [pick('magia-elemental', 'raio', 'Raio')],
+    });
+    const { pc, warnings } = convert(ch);
+    expect(pc.classes[0].spells).toEqual([]);
+    expect(pc.classes[1].spells).toEqual([
+      {
+        spellType: 'default',
+        name: 'Raio',
+        mp: '10 × T',
+        maxTargets: 3,
+        targetDesc: 'Up to three creatures',
+        duration: 'Instantaneous',
+        description: 'Resumo de Raio.',
+        isOffensive: true,
+        attr1: 'insight',
+        attr2: 'will',
+      },
+    ]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('maps the targets and the durations of the book', () => {
+    const ch = base({
+      classes: [elemental(3)],
+      spells: [
+        pick('magia-elemental', 'chama', 'Chama'),
+        pick('magia-elemental', 'escudo-magico', 'Escudo Mágico'),
+      ],
+    });
+    const [chama, escudo] = convert(ch).pc.classes[0].spells;
+    expect(chama).toMatchObject({
+      mp: '20',
+      targetDesc: 'One creature',
+      maxTargets: 1,
+      duration: 'Scene',
+      isOffensive: false,
+    });
+    expect(chama).not.toHaveProperty('attr1');
+    expect(escudo).toMatchObject({
+      mp: '15',
+      targetDesc: 'Self',
+      maxTargets: 0,
+    });
+  });
+
+  it('warns that "até 20" goes as 20', () => {
+    const ch = base({
+      classes: [elemental(1)],
+      spells: [pick('magia-elemental', 'chama', 'Chama')],
+    });
+    expect(convert(ch).warnings).toEqual([
+      'Chama: o custo "até 20" vai como 20 PM.',
+    ]);
+  });
+
+  it('warns that an offensive typed Spell is AST + VON and keeps its Species', () => {
+    const typed: SpellPickTyped = {
+      mpCost: '10 PM',
+      target: 'Uma criatura',
+      duration: '1 rodada',
+      offensive: true,
+      species: 'beast',
+    };
+    const ch = base({
+      classes: [
+        klass('quimerista', 'Quimerista', [
+          ['imitacao-magica', 'Imitação Mágica', 1],
+        ]),
+      ],
+      spells: [pick('imitacao-magica', null, 'Mordida', typed)],
+    });
+    const { pc, warnings } = convert(ch);
+    expect(pc.classes[0].spells[0]).toMatchObject({
+      name: 'Mordida',
+      mp: '10',
+      duration: 'Special',
+      isOffensive: true,
+      attr1: 'insight',
+      attr2: 'will',
+    });
+    expect(pc.classes[0].spells[0].description).toContain('1 rodada');
+    expect(pc.classes[0].spells[0].description).toContain('Fera');
+    expect(warnings).toEqual(['Mordida: o teste de Magia vai como AST + VON.']);
+  });
+
+  it('keeps an unknown target as typed with one target', () => {
+    const typed: SpellPickTyped = {
+      mpCost: '5',
+      target: 'Uma área',
+      duration: 'Cena',
+      offensive: false,
+      species: null,
+    };
+    const ch = base({
+      classes: [
+        klass('quimerista', 'Quimerista', [
+          ['imitacao-magica', 'Imitação Mágica', 1],
+        ]),
+      ],
+      spells: [pick('imitacao-magica', null, 'Névoa', typed)],
+    });
+    expect(convert(ch).pc.classes[0].spells[0]).toMatchObject({
+      targetDesc: 'Uma área',
+      maxTargets: 1,
+      duration: 'Scene',
+    });
+  });
+
+  it('leaves out a Spell whose Skill is gone, with a warning', () => {
+    const ch = base({
+      classes: [elemental(1)],
+      spells: [pick('sumiu', 'raio', 'Raio')],
+    });
+    const { pc, warnings } = convert(ch);
+    expect(pc.classes[0].spells).toEqual([]);
+    expect(warnings).toEqual(['Raio: sem Poder que o conceda; ficou de fora.']);
+  });
+
+  it('puts a Spell of a Heroic Skill in the Class that holds it, else the first', () => {
+    const full = klass('elementalista', 'Elementalista', [
+      ['magia-elemental', 'Magia Elemental', 10],
+    ]);
+    const ch = base({
+      level: 12,
+      classes: [GUARDIAO(1, 0), full],
+      heroicSkills: [{ slug: 'feitico-extra', name: 'Feitiço Extra' }],
+      spells: [pick('feitico-extra', 'chama', 'Chama')],
+    });
+    expect(convert(ch).pc.classes[1].heroic?.name).toBe('Feitiço Extra');
+    expect(convert(ch).pc.classes[1].spells.map((s) => s.name)).toEqual([
+      'Chama',
+    ]);
+
+    const open = { ...ch, classes: [GUARDIAO(1, 0), elemental(1)] };
+    const { pc } = convert(open);
+    expect(pc.classes[0].spells.map((s) => s.name)).toEqual(['Chama']);
+  });
+});
+
+describe('characterToFoundry: Características', () => {
+  const feature = (
+    kind: Character['features'][number]['kind'],
+    name: string,
+    slug: string | null,
+    description = '',
+  ) => ({
+    id: `f-${name}`,
+    kind,
+    name,
+    description,
+    slug,
+  });
+
+  it('writes a feature as a note named after its kind', () => {
+    const { pc } = convert(
+      base({
+        features: [
+          feature('dance', 'Valsa', 'valsa'),
+          feature('misc', 'Truque', null, 'Faz um truque.'),
+        ],
+      }),
+    );
+    expect(pc.notes).toEqual([
+      { name: 'Dança: Valsa', description: 'Gira.' },
+      { name: 'Habilidade diversa: Truque', description: 'Faz um truque.' },
+    ]);
+  });
+
+  it("adds the Reader's note after the Entry text of a linked feature", () => {
+    const { pc } = characterToFoundry(
+      base({ features: [feature('dance', 'Valsa', 'valsa', 'Minha nota.')] }),
+      lookup,
+      () => 'Texto da Valsa.',
+    );
+    expect(pc.notes[0].description).toBe('Texto da Valsa.\n\nMinha nota.');
+  });
+
+  it('writes the Peculiaridade as the quirk, not as a note', () => {
+    const { pc } = convert(
+      base({ features: [feature('peculiarity', 'Voo', 'voo')] }),
+    );
+    expect(pc.quirk).toEqual({
+      name: 'Voo',
+      description: 'Você voa.',
+      effect: '',
+    });
+    expect(pc.notes).toEqual([]);
+  });
+
+  it('has no quirk without a Peculiaridade', () => {
+    expect(convert(base()).pc).not.toHaveProperty('quirk');
+  });
+
+  it('keeps a feature whose Entry is gone, with what was typed', () => {
+    const { pc, warnings } = convert(
+      base({ features: [feature('dance', 'Antiga', 'sumiu', 'Nota.')] }),
+    );
+    expect(pc.notes).toEqual([{ name: 'Dança: Antiga', description: 'Nota.' }]);
+    expect(warnings).toEqual([
+      'Entrada não encontrada: Antiga; vai só com o nome.',
+    ]);
+  });
+});
+
+describe('foundryTextSlugs', () => {
+  it('lists the Entries whose text the file carries, once each', () => {
+    const ch = owning(
+      ['espada', 'espada', 'sumiu'],
+      {},
+      {
+        level: 12,
+        classes: [
+          klass('elementalista', 'Elementalista', [
+            ['magia-elemental', 'Magia Elemental', 2],
+            ['sumiu', 'Sumiu', 1],
+          ]),
+        ],
+        heroicSkills: [{ slug: 'livre', name: 'Livre' }],
+        spells: [
+          {
+            source: 'magia-elemental',
+            slug: 'raio',
+            name: 'Raio',
+            typed: null,
+          },
+          {
+            source: 'magia-elemental',
+            slug: 'raio',
+            name: 'Raio',
+            typed: null,
+          },
+        ],
+        features: [
+          {
+            id: 'p',
+            kind: 'peculiarity',
+            name: 'Voo',
+            description: '',
+            slug: 'voo',
+          },
+          {
+            id: 't',
+            kind: 'misc',
+            name: 'Truque',
+            description: 'x',
+            slug: null,
+          },
+        ],
+      },
+    );
+    expect(foundryTextSlugs(ch, lookup).sort()).toEqual(
+      ['espada', 'livre', 'magia-elemental', 'raio', 'voo'].sort(),
+    );
+  });
+});
+
+describe('characterToFoundry: the data', () => {
+  const summaries: EntrySummary[] = seedEntries.map((e) => ({
+    id: e.slug ?? slugify(e.name),
+    slug: e.slug ?? slugify(e.name),
+    name: e.name,
+    type: e.type,
+    summary: e.summary,
+    source: e.source ?? 'livro-basico',
+    page: e.page ?? null,
+    tags: e.tags ?? [],
+    details: e.details as EntrySummary['details'],
+  }));
+  const all = new Map(summaries.map((e) => [e.slug, e]));
+  const seedLookup = (slug: string) => all.get(slug);
+
+  it('knows the category, damage type and defense of every weapon, armor and shield', () => {
+    const items = summaries.filter((e) => e.type === 'equipment');
+    const ch = {
+      ...base(),
+      equipment: {
+        items: items.map((e, i) => ({
+          id: `i${i}`,
+          slug: e.slug,
+          name: e.name,
+        })),
+        slots: { mainHand: null, offHand: null, armor: null, accessory: null },
+      },
+    };
+    const { pc, warnings } = characterToFoundry(ch, seedLookup, noText);
+    expect(warnings).toEqual([]);
+    expect(
+      pc.weapons.length +
+        pc.armor.length +
+        pc.shields.length +
+        pc.accessories.length +
+        pc.items.length,
+    ).toBe(items.length);
+    for (const w of pc.weapons)
+      expect(w.hands === 1 || w.hands === 2).toBe(true);
+  });
+
+  it('maps the target and the duration of every Spell', () => {
+    const spells = summaries.filter((e) => e.type === 'spell');
+    const skill = entry('todos', 'Todos', 'skill', {
+      classSlug: 'x',
+      maxLevel: 1,
+      grants: { spells: { lists: [], perLevel: 0, base: 999, known: false } },
+    });
+    const withSkill = (slug: string) =>
+      slug === 'todos' ? skill : seedLookup(slug);
+    const ch = base({
+      classes: [klass('x', 'X', [['todos', 'Todos', 1]])],
+      spells: spells.map((e) => ({
+        source: 'todos',
+        slug: e.slug,
+        name: e.name,
+        typed: null,
+      })),
+    });
+    const { pc, warnings } = characterToFoundry(ch, withSkill, noText);
+    const out = pc.classes[0].spells;
+    expect(out).toHaveLength(spells.length);
+    const targets = new Set([
+      'One creature',
+      'Up to three creatures',
+      'Self',
+      'One equipped weapon',
+      'Special',
+    ]);
+    for (const s of out) {
+      expect(targets.has(s.targetDesc)).toBe(true);
+      expect(['Scene', 'Instantaneous']).toContain(s.duration);
+      expect(s.mp).toMatch(/^\d+( × T)?$/);
+    }
+    // The stand-in Class "X" is the only thing the data does not have.
+    expect(
+      warnings.filter((w) => !w.includes('até 20') && !w.includes(': X;')),
+    ).toEqual([]);
   });
 });

@@ -1,10 +1,18 @@
 import type {
   ClassDetails,
+  ClassTrait,
   DamageType,
   EntrySummary,
   EquipmentDetails,
+  HeroicSkillDetails,
+  SkillDetails,
+  SpellDetails,
 } from '../../api/types';
+import { classTraitsOf } from '../classTraits';
+import { SPECIES_LABEL } from '../creatures';
+import { FEATURE_KINDS, type CharacterFeature } from '../features';
 import { detailsOf, fitsSlot, itemIn, SLOT_LABEL } from './equipment';
+import { classLevel, isMastered } from './levels';
 import {
   displayName,
   SLOT_IDS,
@@ -12,11 +20,18 @@ import {
   type AffinityCode,
   type Character,
   type Emotion,
+  type ClassPick,
   type OwnedItem,
   type SlotId,
+  type SpellPick,
 } from './model';
-import type { Lookup } from './spells';
-import { computeStats, currentValue, type ClassLookup } from './stats';
+import { costOnly, orphanSpells, type Lookup } from './spells';
+import {
+  classBenefits,
+  computeStats,
+  currentValue,
+  type ClassLookup,
+} from './stats';
 
 /**
  * The character as the player JSON of Fultimator (`dataType: "pc"`), the file the
@@ -442,6 +457,277 @@ function convertEquipment(
   return out;
 }
 
+type EntryText = (slug: string) => string | undefined;
+
+/** An Entry's text for the file: the loaded text, else its summary. */
+const entryDescription = (entry: EntrySummary, entryText: EntryText) =>
+  entryText(entry.slug)?.trim() || entry.summary;
+
+const goneWarning = (name: string) =>
+  `Entrada não encontrada: ${name}; vai só com o nome.`;
+
+const TRAIT_MARTIAL = {
+  melee: 'melee-weapon',
+  ranged: 'ranged-weapon',
+  armor: 'armor',
+  shields: 'shield',
+} as const satisfies Record<string, ClassTrait>;
+
+/** What the module's "target" check and the number of targets make of a Spell's target. */
+const TARGET: Record<string, [string, number]> = {
+  'uma criatura': ['One creature', 1],
+  'ate duas criaturas': ['Up to two creatures', 2],
+  'ate tres criaturas': ['Up to three creatures', 3],
+  'ate quatro criaturas': ['Up to four creatures', 4],
+  'ate cinco criaturas': ['Up to five creatures', 5],
+  pessoal: ['Self', 0],
+  'uma arma': ['One equipped weapon', 1],
+  'uma arma equipada': ['One equipped weapon', 1],
+  especial: ['Special', 0],
+};
+
+const DURATION: Record<string, string> = {
+  cena: 'Scene',
+  instantanea: 'Instantaneous',
+};
+
+const fold = (value: string) =>
+  value.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+
+/** "10 PM" to "10", "10 × A" (per target) to "10 × T", "até 20" to "20". */
+function spellCost(cost: string, name: string, warnings: Notes): string {
+  const text = costOnly(cost);
+  if (/^até\s*\d+$/i.test(text)) {
+    warnings.add(`${name}: o custo "até 20" vai como 20 PM.`);
+    return text.replace(/\D/g, '');
+  }
+  const perTarget = /^(\d+)\s*[×x]\s*[AT]$/i.exec(text);
+  return perTarget ? `${perTarget[1]} × T` : text || '0';
+}
+
+/** The facts of a Spell, from its Entry or typed in. */
+interface SpellFacts {
+  mpCost: string;
+  target: string;
+  duration: string;
+  offensive: boolean;
+}
+
+function convertSpell(
+  pick: SpellPick,
+  lookup: Lookup,
+  entryText: EntryText,
+  warnings: Notes,
+): FoundrySpell {
+  const entry = pick.slug ? lookup(pick.slug) : undefined;
+  const name = entry?.name ?? pick.name;
+  let facts: SpellFacts;
+  const description: string[] = [];
+  if (pick.typed) {
+    facts = pick.typed;
+    if (pick.typed.species) {
+      description.push(`**Espécie:** ${SPECIES_LABEL[pick.typed.species]}`);
+    }
+  } else if (entry?.type === 'spell') {
+    facts = entry.details as SpellDetails;
+    description.push(entryDescription(entry, entryText));
+  } else {
+    warnings.add(goneWarning(pick.name));
+    facts = { mpCost: '0', target: '', duration: '', offensive: false };
+  }
+
+  const [targetDesc, maxTargets] = TARGET[fold(facts.target)] ?? [
+    facts.target.trim(),
+    1,
+  ];
+  const duration = DURATION[fold(facts.duration)] ?? 'Special';
+  if (duration === 'Special' && facts.duration.trim()) {
+    description.push(`**Duração:** ${facts.duration.trim()}`);
+  }
+  if (pick.typed?.offensive) {
+    warnings.add(`${name}: o teste de Magia vai como AST + VON.`);
+  }
+  return {
+    spellType: 'default',
+    name,
+    mp: spellCost(facts.mpCost, name, warnings),
+    maxTargets,
+    targetDesc,
+    duration,
+    description: description.join('\n'),
+    isOffensive: facts.offensive,
+    ...(facts.offensive
+      ? { attr1: 'insight' as const, attr2: 'will' as const }
+      : {}),
+  };
+}
+
+function convertClass(
+  ch: Character,
+  pick: ClassPick,
+  lookup: Lookup,
+  entryText: EntryText,
+  classDetails: ClassLookup,
+  warnings: Notes,
+): FoundryClass {
+  const entry = lookup(pick.slug);
+  const known = entry?.type === 'class';
+  if (!known) warnings.add(goneWarning(pick.name));
+  const traits = known ? classTraitsOf(entry) : [];
+  const benefit = classBenefits({ ...ch, classes: [pick] }, classDetails);
+  if (benefit.pending.length > 0) {
+    warnings.add(
+      `${entry?.name ?? pick.name}: falta escolher PV ou PM; a Classe vai sem os +5.`,
+    );
+  }
+  return {
+    name: entry?.name ?? pick.name,
+    lvl: classLevel(pick),
+    benefits: {
+      hpplus: benefit.pv,
+      mpplus: benefit.pm,
+      ipplus: benefit.pi,
+      martials: {
+        melee: traits.includes(TRAIT_MARTIAL.melee),
+        ranged: traits.includes(TRAIT_MARTIAL.ranged),
+        armor: traits.includes(TRAIT_MARTIAL.armor),
+        shields: traits.includes(TRAIT_MARTIAL.shields),
+      },
+      rituals: { ritualism: traits.includes('rituals') },
+    },
+    skills: pick.skills.map((skill) => {
+      const skillEntry = lookup(skill.slug);
+      if (skillEntry?.type !== 'skill') warnings.add(goneWarning(skill.name));
+      const max = (skillEntry?.details as SkillDetails | undefined)?.maxLevel;
+      return {
+        skillName: skillEntry?.name ?? skill.name,
+        currentLvl: skill.level,
+        maxLvl: Math.max(skill.level, max ?? 0),
+        description: skillEntry ? entryDescription(skillEntry, entryText) : '',
+      };
+    }),
+    spells: [],
+  };
+}
+
+/**
+ * The Classes with their Skills, Heroic Skills and Spells, plus the notes that
+ * hold what no Class can: a Heroic Skill with no mastered Class free for it.
+ */
+function convertClasses(
+  ch: Character,
+  lookup: Lookup,
+  entryText: EntryText,
+  classDetails: ClassLookup,
+  warnings: Notes,
+): { classes: FoundryClass[]; notes: FoundryNote[] } {
+  const classes = ch.classes.map((pick) =>
+    convertClass(ch, pick, lookup, entryText, classDetails, warnings),
+  );
+  const notes: FoundryNote[] = [];
+
+  // The importer reads one Heroic Skill per Class, and only from level 10.
+  const holder = new Map<string, number>();
+  const taken = new Set<number>();
+  for (const heroic of ch.heroicSkills) {
+    const entry = lookup(heroic.slug);
+    const name = entry?.name ?? heroic.name;
+    const wanted =
+      (entry?.details as HeroicSkillDetails | undefined)?.requirements
+        ?.classes ?? [];
+    const free = ch.classes.flatMap((pick, i) =>
+      isMastered(pick) && !taken.has(i) ? [i] : [],
+    );
+    const target =
+      free.find((i) => wanted.includes(ch.classes[i].slug)) ?? free[0];
+    const description = entry ? entryDescription(entry, entryText) : '';
+    if (!entry) warnings.add(goneWarning(heroic.name));
+    if (target === undefined) {
+      warnings.add(
+        `${name}: sem Classe dominada para recebê-lo; vai como anotação.`,
+      );
+      notes.push({ name: `Poder Heroico: ${name}`, description });
+      continue;
+    }
+    taken.add(target);
+    if (!holder.has(heroic.slug)) holder.set(heroic.slug, target);
+    classes[target].heroic = { name, description };
+  }
+
+  const orphans = new Set(orphanSpells(ch, lookup));
+  for (const pick of ch.spells) {
+    if (orphans.has(pick)) {
+      warnings.add(`${pick.name}: sem Poder que o conceda; ficou de fora.`);
+      continue;
+    }
+    const owner = ch.classes.findIndex((c) =>
+      c.skills.some((s) => s.slug === pick.source),
+    );
+    // A Heroic Skill's Spells go to the Class that holds it, else the first.
+    const target = owner >= 0 ? owner : (holder.get(pick.source) ?? 0);
+    if (!classes[target]) {
+      warnings.add(`${pick.name}: sem Classe para recebê-lo; ficou de fora.`);
+      continue;
+    }
+    classes[target].spells.push(
+      convertSpell(pick, lookup, entryText, warnings),
+    );
+  }
+  return { classes, notes };
+}
+
+const kindLabel = (kind: CharacterFeature['kind']) =>
+  FEATURE_KINDS.find((k) => k.id === kind)?.label ?? kind;
+
+/** A linked feature carries its Entry text, then the note the Reader kept. */
+function featureDescription(
+  feature: CharacterFeature,
+  entry: EntrySummary | undefined,
+  entryText: EntryText,
+): string {
+  const own = feature.description.trim();
+  if (!entry) return own;
+  return [entryDescription(entry, entryText), own].filter(Boolean).join('\n\n');
+}
+
+/** The Peculiaridade as the quirk, every other feature as a note. */
+function convertFeatures(
+  ch: Character,
+  lookup: Lookup,
+  entryText: EntryText,
+  warnings: Notes,
+): { notes: FoundryNote[]; quirk?: FoundryQuirk } {
+  const notes: FoundryNote[] = [];
+  let quirk: FoundryQuirk | undefined;
+  for (const feature of ch.features) {
+    const entry = feature.slug ? lookup(feature.slug) : undefined;
+    if (feature.slug && !entry) warnings.add(goneWarning(feature.name));
+    const name = entry?.name ?? feature.name;
+    const description = featureDescription(feature, entry, entryText);
+    if (feature.kind === 'peculiarity' && !quirk) {
+      quirk = { name, description, effect: '' };
+    } else {
+      notes.push({ name: `${kindLabel(feature.kind)}: ${name}`, description });
+    }
+  }
+  return { notes, ...(quirk ? { quirk } : {}) };
+}
+
+/**
+ * The Entries whose full text the file carries: the Skills, Heroic Skills,
+ * Spells, owned items and linked features that the data still has. Unique.
+ */
+export function foundryTextSlugs(ch: Character, lookup: Lookup): string[] {
+  const slugs = [
+    ...ch.classes.flatMap((c) => c.skills.map((s) => s.slug)),
+    ...ch.heroicSkills.map((h) => h.slug),
+    ...ch.spells.flatMap((s) => (s.slug ? [s.slug] : [])),
+    ...ch.equipment.items.map((i) => i.slug),
+    ...ch.features.flatMap((f) => (f.slug ? [f.slug] : [])),
+  ];
+  return [...new Set(slugs)].filter((slug) => lookup(slug));
+}
+
 function adjustmentTotals(ch: Character): FoundryModifiers {
   const totals: FoundryModifiers = {
     hp: 0,
@@ -518,6 +804,20 @@ export function characterToFoundry(
     );
   }
 
+  const { classes, notes: heroicNotes } = convertClasses(
+    ch,
+    lookup,
+    entryText,
+    classDetails,
+    warnings,
+  );
+  if (classes.some((c) => c.skills.length > 0)) {
+    afterImport.add(
+      'No FU Parser, os Poderes chegam sem Classe: escolha a Classe em cada um para o nível dela aparecer.',
+    );
+  }
+  const features = convertFeatures(ch, lookup, entryText, warnings);
+
   const equipment = convertEquipment(ch, lookup, entryText, warnings);
   if (equipment.worn.length > 0) {
     const list = equipment.worn
@@ -586,7 +886,7 @@ export function characterToFoundry(
     },
     modifiers,
     affinities,
-    classes: [],
+    classes,
     weapons: equipment.weapons,
     customWeapons: [],
     armor: equipment.armor,
@@ -594,7 +894,8 @@ export function characterToFoundry(
     accessories: equipment.accessories,
     items: equipment.items,
     consumables: [],
-    notes: [],
+    notes: [...heroicNotes, ...features.notes],
+    ...(features.quirk ? { quirk: features.quirk } : {}),
   };
 
   return { pc, warnings: warnings.lines, afterImport: afterImport.lines };
