@@ -2704,6 +2704,17 @@ describe('character features', () => {
       );
     });
 
+    it.each([
+      ['bold text', 'Uma **boa** opção.'],
+      ['an entry link', 'Veja [[danca]].'],
+      ['a table pipe', 'Cura | ou dano.'],
+    ])('rejects a summary with %s', (_, summary) => {
+      const entry = feature('dance', 'Dançarino', { ...input('X'), summary });
+      expect(errorsFor(entry).join('\n')).toContain(
+        'x: summary must be plain text without "**", "[[" or "|"',
+      );
+    });
+
     it('lets a Project belong to any Class with that trait only', () => {
       const project = (className: string) =>
         feature('project', className, input('Balão'));

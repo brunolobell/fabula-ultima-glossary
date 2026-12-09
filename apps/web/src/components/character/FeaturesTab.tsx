@@ -51,19 +51,21 @@ function heading(kind: FeatureKindInfo, pool: FeaturePool | null): string {
 
 /** What a pool asks of the Reader. Nothing is removed on its own. */
 function poolNotes(pool: FeaturePool): string[] {
-  const notes: string[] = [];
+  // A kind the pool still needs has no slot when the pool is full: one of the
+  // others has to go, and that also brings it back to the limit.
+  const toFree = pool.count + pool.missing.length - pool.size;
+  if (pool.missing.length > 0 && toFree > 0) {
+    const names = pool.missing.map((k) => kindInfo(k).label).join(' e ');
+    return [`Remova ${toFree} para escolher: ${names}.`];
+  }
   if (pool.over > 0) {
-    notes.push(
+    return [
       pool.size === 0
         ? `Remova ${pool.over}, ou adquira o Poder ${pool.label}.`
         : `Remova ${pool.over} para ficar no limite.`,
-    );
+    ];
   }
-  if (pool.missing.length > 0 && pool.count >= pool.size) {
-    const names = pool.missing.map((k) => kindInfo(k).label).join(' e ');
-    notes.push(`Escolha também: ${names}.`);
-  }
-  return notes;
+  return [];
 }
 
 /** One feature: its name and text, with Editar and Remover. */

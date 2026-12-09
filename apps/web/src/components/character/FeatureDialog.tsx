@@ -397,7 +397,9 @@ export function FeatureDialog({
                   aria-pressed={writing}
                   onClick={() => setWriting((v) => !v)}
                 >
-                  Escrever outra
+                  {kindInfo(kind).article === 'um'
+                    ? 'Escrever outro'
+                    : 'Escrever outra'}
                 </button>
               </div>
             )}

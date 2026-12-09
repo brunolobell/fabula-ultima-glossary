@@ -796,6 +796,9 @@ export function validateSeed(entries: SeedEntry[]): string[] {
         break;
       }
       case 'feature': {
+        // The summary is shown in lists and is a cell of the generated table.
+        if (/\*\*|\[\[|\|/.test(entry.summary))
+          fail('summary must be plain text without "**", "[[" or "|"');
         validateFeature(
           entry.details,
           fail,

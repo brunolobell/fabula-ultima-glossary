@@ -238,7 +238,11 @@ export function canAddFeature(
 
 /** Case, accents and outer spaces do not tell two names apart. */
 const fold = (name: string) =>
-  name.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
 
 /** The one Entry a typed feature's name matches, which it can be linked to. */
 export function suggestedEntry(

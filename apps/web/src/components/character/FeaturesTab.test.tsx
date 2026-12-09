@@ -508,6 +508,20 @@ describe('picking a Feature from its Entries', () => {
     expect(kind('Dança')).toBeDisabled();
   });
 
+  it('writes "Escrever outro" for a masculine kind and "outra" for a feminine one', async () => {
+    await openEditor({ classes: [BARD, dancer(1)] });
+    open();
+    choose('Tom');
+    expect(
+      inDialog().getByRole('button', { name: 'Escrever outro' }),
+    ).toBeVisible();
+    click('Voltar');
+    choose('Dança');
+    expect(
+      inDialog().getByRole('button', { name: 'Escrever outra' }),
+    ).toBeVisible();
+  });
+
   it('keeps the last Magicanto slot for the Tom', async () => {
     await openEditor({ classes: [BARD] });
     open();
@@ -530,7 +544,7 @@ describe('picking a Feature from its Entries', () => {
     ]);
   });
 
-  it('asks for the missing kind when the pool is full without it', async () => {
+  it('asks to swap for the missing kind when the pool is full without it', async () => {
     const key = (id: string, slug: string): CharacterFeature => ({
       id,
       kind: 'key',
@@ -542,7 +556,29 @@ describe('picking a Feature from its Entries', () => {
       classes: [BARD],
       features: [key('k1', 'escala-da-chama'), key('k2', 'escala-da-geada')],
     });
-    expect(panel().getByText('Escolha também: Tom.')).toBeVisible();
+    // The pool is full (2 of 2): the Tom needs a slot, so one Escala must go.
+    expect(panel().getByText('Remova 1 para escolher: Tom.')).toBeVisible();
+    expect(panel().queryByText(/ficar no limite|Escolha também/)).toBeNull();
+  });
+
+  it('counts the picks over the limit in what to remove for the missing kind', async () => {
+    const key = (id: string, slug: string): CharacterFeature => ({
+      id,
+      kind: 'key',
+      name: slug,
+      description: '',
+      slug,
+    });
+    await openEditor({
+      classes: [BARD],
+      features: [
+        key('k1', 'escala-da-chama'),
+        key('k2', 'escala-da-geada'),
+        key('k3', 'escala-extra'),
+      ],
+    });
+    expect(panel().getByText('Remova 2 para escolher: Tom.')).toBeVisible();
+    expect(panel().queryByText(/ficar no limite/)).toBeNull();
   });
 
   it('says how many to remove and keeps them all', async () => {

@@ -33,7 +33,7 @@ export const FEATURE_KINDS: readonly FeatureKindInfo[] = [
   kind('magitech', 'Tecnomagia', 'uma', 'inventor'),
   kind('project', 'Projeto', 'um'),
   kind('arcanum', 'Arcano', 'um', 'arcanista'),
-  kind('vehicle', 'Veículo', 'um', 'piloto'),
+  kind('vehicle', 'Estrutura', 'uma', 'piloto'),
   kind('armor-module', 'Módulo de armadura', 'um', 'piloto'),
   kind('weapon-module', 'Módulo de arma', 'um', 'piloto'),
   kind('support-module', 'Módulo de suporte', 'um', 'piloto'),

@@ -48,7 +48,7 @@ describe('FEATURE_KINDS', () => {
       magitech: 'Tecnomagia',
       project: 'Projeto',
       arcanum: 'Arcano',
-      vehicle: 'Veículo',
+      vehicle: 'Estrutura',
       'armor-module': 'Módulo de armadura',
       'weapon-module': 'Módulo de arma',
       'support-module': 'Módulo de suporte',

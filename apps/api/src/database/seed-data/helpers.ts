@@ -180,7 +180,10 @@ export interface FeatureInput {
   /** Plain text: it is also the effect column of the Class table. */
   summary: string;
   body: string;
-  /** Only when the Class file's own book is not this one's. */
+  /**
+   * Only in a file that `inBook()` does not wrap: it overwrites `source`
+   * (the Livro Básico's Arcanista sets it on its Vol. I and Atlas Arcana).
+   */
   source?: EntrySource;
   /** Tiered kinds only. */
   tier?: 1 | 2 | 3;

@@ -21,4 +21,4 @@ Decision:
 
 ## Consequences
 
-Adding the type needs a migration of `entries_type_enum` on every database, then `db:seed`. `src/api/types.ts` and `lib/entryTypes.ts` must mirror the new type.
+Adding the type needs a migration of `entries_type_enum` on every database, then `db:seed`, and the seed must wait until the new web is deployed: a web bundle from before the type crashes on a `feature` Entry (it has no `TYPE_INFO` for it). Order: deploy the web and API code, build, `migration:run`, `db:seed`. `src/api/types.ts` and `lib/entryTypes.ts` must mirror the new type.
