@@ -1,5 +1,6 @@
 import type {
   EntrySummary,
+  FeatureDetails,
   Grants,
   SkillSpellGrant,
   Species,
@@ -50,6 +51,11 @@ function grantsOf(entry: EntrySummary | undefined): Grants | undefined {
   return (entry?.details as { grants?: Grants } | undefined)?.grants;
 }
 
+/** One more Spell at each character level the grant lists that the character has reached. */
+function levelBonus(ch: Character, grant: SkillSpellGrant): number {
+  return (grant.atLevels ?? []).filter((level) => ch.level >= level).length;
+}
+
 /** What taken Heroic Skills add to a Skill's limit, once per take. */
 function extraLimit(ch: Character, skillSlug: string, lookup: Lookup): number {
   return ch.heroicSkills.reduce((sum, h) => {
@@ -84,7 +90,7 @@ function toGroup(
   };
 }
 
-/** Class Skills in class order, then Heroic Skills. */
+/** Class Skills in class order, then owned features, then Heroic Skills. */
 export function spellGroups(ch: Character, lookup: Lookup): SpellGroup[] {
   const groups: SpellGroup[] = [];
   for (const skill of ch.classes.flatMap((c) => c.skills)) {
@@ -94,7 +100,20 @@ export function spellGroups(ch: Character, lookup: Lookup): SpellGroup[] {
     const size =
       grant.perLevel * skill.level +
       (grant.base ?? 0) +
+      levelBonus(ch, grant) +
       extraLimit(ch, skill.slug, lookup);
+    groups.push(toGroup(ch, entry, grant, size, lookup));
+  }
+  // An owned feature Entry that grants Spells (the Magisferas): a fixed number,
+  // since a feature has no Skill Level. A feature typed in by name has no slug.
+  for (const slug of new Set(
+    ch.features.flatMap((f) => (f.slug ? [f.slug] : [])),
+  )) {
+    const entry = lookup(slug);
+    const grant = (entry?.details as FeatureDetails | undefined)?.grants
+      ?.spells;
+    if (!entry || entry.type !== 'feature' || !grant) continue;
+    const size = (grant.base ?? 0) + levelBonus(ch, grant);
     groups.push(toGroup(ch, entry, grant, size, lookup));
   }
   // A Heroic Skill taken twice is one group.
@@ -103,7 +122,15 @@ export function spellGroups(ch: Character, lookup: Lookup): SpellGroup[] {
     const grant = grantsOf(entry)?.spells;
     if (!entry || !grant) continue;
     const takes = ch.heroicSkills.filter((h) => h.slug === slug).length;
-    groups.push(toGroup(ch, entry, grant, grant.perLevel * takes, lookup));
+    groups.push(
+      toGroup(
+        ch,
+        entry,
+        grant,
+        grant.perLevel * takes + levelBonus(ch, grant),
+        lookup,
+      ),
+    );
   }
   return groups;
 }

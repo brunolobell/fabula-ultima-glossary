@@ -1,4 +1,10 @@
-import { classEntry, skill } from '../helpers';
+import {
+  alchemyTable,
+  infusionTable,
+  inventorFeatures,
+  magitechTable,
+} from '../features/inventor';
+import { classEntry, skill, withGrants } from '../helpers';
 import { SeedEntry } from '../types';
 
 const CLASS = 'Inventor';
@@ -32,11 +38,7 @@ O Poder [[engenhocas]] dá acesso a três tipos de invenção: **alquimia**, **i
 
 Você faz a ação [[inventario]] para criar rapidamente uma poção com efeitos poderosos e um tanto imprevisíveis. Escolha um tipo de mistura entre os que já desbloqueou (básica, avançada ou superior) e gaste os PI necessários.
 
-| Mistura | Custo de PI | Dados |
-| --- | --- | --- |
-| Básica | 3 | Role 2d20 |
-| Avançada | 4 | Role 3d20 |
-| Superior | 5 | Role 4d20 |
+${alchemyTable}
 
 Ao criar uma mistura, role a quantidade de d20 indicada. Atribua **um** dado à tabela de **alvo** e **um** à tabela de **efeito**, e descarte os outros. Depois, descreva os efeitos da mistura.
 
@@ -90,20 +92,7 @@ Quando atinge um ou mais alvos com um ataque, você pode gastar **2 PI** para pr
 - Não dá para aplicar mais de uma infusão ao mesmo ataque.
 - Produzir e usar uma infusão fazem parte da ação de atacar com a arma.
 
-| Infusão | Efeito |
-| --- | --- |
-| **Infusões básicas** | |
-| Crio | O ataque causa 5 pontos de dano adicional e o dano vira de gelo. |
-| Piro | O ataque causa 5 pontos de dano adicional e o dano vira de fogo. |
-| Volt | O ataque causa 5 pontos de dano adicional e o dano vira de raio. |
-| **Infusões avançadas** | |
-| Ciclone | O ataque causa 5 pontos de dano adicional e o dano vira de ar. |
-| Exorcismo | O ataque causa 5 pontos de dano adicional e o dano vira de luz. |
-| Sísmico | O ataque causa 5 pontos de dano adicional e o dano vira de terra. |
-| Sombra | O ataque causa 5 pontos de dano adicional e o dano vira de trevas. |
-| **Infusões superiores** | |
-| Vampiro | Escolha um: você recupera PV igual à metade dos PV perdidos pelo alvo, ou recupera PM igual à metade dos PV perdidos pelo alvo. Só pode ser usada se o ataque tiver uma única criatura como alvo. |
-| Peçonha | O ataque causa 5 pontos de dano adicional, o dano vira de veneno e cada criatura atingida fica envenenada. |
+${infusionTable}
 
 ### Tecnomagia
 
@@ -111,27 +100,7 @@ Quando atinge um ou mais alvos com um ataque, você pode gastar **2 PI** para pr
 
 Este tipo de invenção concede uma variedade de benefícios.
 
-#### Sobreposição Tecnomágica (básica)
-
-Em um conflito, você pode usar uma **ação** e gastar **10 PM** para escolher um inimigo **construto** ou **elemental não senciente** que você veja e que esteja sofrendo uma ou mais condições. O inimigo se recupera de todas as condições, mas o Mestre deve **revelar toda a ficha dele** e você escolhe uma ação para forçá-lo a fazer. Durante essa ação, a criatura é considerada um **aliado** do seu grupo.
-
-#### Magicanhão (avançada)
-
-Você pode fazer a ação **Inventário** e gastar **2 PI** para criar uma arma de fogo chamada **magicanhão**, destruindo qualquer magicanhão que tenha criado antes. Se seus dois espaços de mão estiverem vazios, você pode equipar o novo magicanhão na hora e fazer um **ataque livre** com ele. Sempre que criar um, escolha o tipo de dano dele: ar, físico, fogo, gelo, raio ou terra.
-
-| Arma | Precisão | Dano |
-| --- | --- | --- |
-| Magicanhão | (DES + AST) +1 | (RA + 10) |
-
-Duas mãos, à distância. Não pode ter características especiais.
-
-#### Magisferas (superior)
-
-Você cria **três magisferas**. Cada uma representa um feitiço escolhido entre as listas de Elementalista, Entropista e Espiritualista (da mesma lista ou de listas diferentes). Isso não conta como "aprender" ou "conhecer" esses feitiços.
-
-No 20º nível você cria mais uma magisfera, e outra ao alcançar o 40º (também vale se você receber este Poder já nesses níveis).
-
-Você pode fazer a ação **Inventário** e gastar **2 PI** para fazer a ação **Feitiço** imediatamente e sem gastar uma ação, lançando um dos feitiços para os quais criou uma magisfera. O feitiço segue as regras normais, inclusive custo em PM e teste de Magia. Veja [[elementalista]], [[entropista]] e [[espiritualista]].`,
+${magitechTable}`,
     otherNames: ['Alquimista', 'Engenheiro Tecnomágico', 'Mecânico'],
     quote:
       'Gosto de imaginar que aquilo que temos hoje não foi um presente dos deuses.',
@@ -150,19 +119,31 @@ Você pode fazer a ação **Inventário** e gastar **2 PI** para fazer a ação 
     'Ao criar uma poção que restaura PV e/ou PM de uma única criatura, ela pode afetar até (NP) criaturas adicionais, mas cada uma restaura só metade da quantidade normal.',
   ),
 
-  skill(
-    CLASS,
-    'Engenhocas',
-    207,
-    5,
-    'Na primeira vez, você escolhe um tipo de invenção (alquimia, infusões ou tecnomagia) e ganha os benefícios básicos; a cada nova aquisição, ganha um novo tipo ou sobe um tipo que já tem para avançado ou superior.',
-    `Na **primeira vez** que adquire este Poder, escolha um tipo de engenhoca: **alquimia**, **infusões** ou **tecnomagia** (veja a página da classe [[inventor]]). Você recebe os **benefícios básicos** desse tipo.
+  withGrants(
+    skill(
+      CLASS,
+      'Engenhocas',
+      207,
+      5,
+      'Na primeira vez, você escolhe um tipo de invenção (alquimia, infusões ou tecnomagia) e ganha os benefícios básicos; a cada nova aquisição, ganha um novo tipo ou sobe um tipo que já tem para avançado ou superior.',
+      `Na **primeira vez** que adquire este Poder, escolha um tipo de engenhoca: **alquimia**, **infusões** ou **tecnomagia** (veja a página da classe [[inventor]]). Você recebe os **benefícios básicos** desse tipo.
 
-Sempre que adquirir este Poder de novo, escolha uma opção:
+  Sempre que adquirir este Poder de novo, escolha uma opção:
 
-- os **benefícios básicos** de um novo tipo de engenhoca;
-- os **benefícios avançados** de uma engenhoca cujos benefícios básicos você já tem; ou
-- os **benefícios superiores** de uma engenhoca cujos benefícios avançados você já tem.`,
+  - os **benefícios básicos** de um novo tipo de engenhoca;
+  - os **benefícios avançados** de uma engenhoca cujos benefícios básicos você já tem; ou
+  - os **benefícios superiores** de uma engenhoca cujos benefícios avançados você já tem.`,
+    ),
+    {
+      // One tier step per Skill Level, across the three kinds; each needs the tier below it.
+      features: [
+        {
+          kinds: ['alchemy', 'infusion', 'magitech'],
+          perLevel: 1,
+          tiered: true,
+        },
+      ],
+    },
   ),
 
   skill(
@@ -196,4 +177,6 @@ Sempre que adquirir este Poder de novo, escolha uma opção:
 
 Se vários personagens com este Poder trabalharem no mesmo projeto, os efeitos **se acumulam**.`,
   ),
+
+  ...inventorFeatures,
 ];

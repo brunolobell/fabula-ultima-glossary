@@ -1,3 +1,4 @@
+import { cookbook, cookbookTable } from '../../features/cookbook';
 import { classEntry, skill } from '../../helpers';
 import { SeedEntry } from '../../types';
 
@@ -53,20 +54,7 @@ Com [[culinaria]], você combina **dois ou três ingredientes** numa **iguaria**
 
 "Alvo" é cada alvo da iguaria. Os tipos de dano para as escolhas são fogo, gelo, raio, terra ou veneno; as condições são atordoado, furioso, envenenado, abalado, lento ou fraco.
 
-| d12 | Efeito |
-| --- | --- |
-| 1 | Cada alvo se recupera de uma condição (à escolha). |
-| 2 | Cada alvo fica com uma condição (à escolha). |
-| 3 | Cada alvo recupera 40 PV (50 a partir do 30º nível). |
-| 4 | Cada alvo recupera 40 PM (50 a partir do 30º nível). |
-| 5 | Causa 20 de dano a cada alvo, de um tipo à escolha (30 a partir do 30º nível). |
-| 6 | Até o fim do seu próximo turno, cada fonte de dano de um tipo à escolha causa 5 de dano adicional a cada alvo. |
-| 7 | Cada alvo não pode fazer a ação [[guarda-acao]] no próximo turno. |
-| 8 | Cada alvo não pode fazer a ação Feitiço no próximo turno. |
-| 9 | Cada alvo não pode fazer a ação Poder no próximo turno. |
-| 10 | Até o fim do seu próximo turno, cada alvo fica Resistente a um tipo de dano à escolha. |
-| 11 | Até o fim do próximo turno, cada alvo conta um dado (Destreza, Astúcia, Vigor ou Vontade, à escolha) como um passo maior (máx. d12). |
-| 12 | No próximo turno de cada alvo, todo dano que ele causa vira de um tipo à escolha, fixo. |
+${cookbookTable}
 
 ### Regras especiais dos efeitos
 
@@ -140,4 +128,5 @@ Você carrega até **10 + (NP × 5)** ingredientes, que nunca estragam até sere
     'Ao preparar uma iguaria, gaste 2 Pontos de Inventário para mudar o sabor de um ingrediente para outro à sua escolha.',
     `Ao preparar uma iguaria, você pode gastar **2 Pontos de Inventário**. Se fizer isso, mude o sabor de um ingrediente para outro sabor à sua escolha.`,
   ),
+  ...cookbook,
 ];

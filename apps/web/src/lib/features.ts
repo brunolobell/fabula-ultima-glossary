@@ -106,13 +106,33 @@ export function offeredKinds(
     .map((k) => k.id);
 }
 
-/** `slug` is the Entry's (a Peculiaridade always has one); null when typed in. */
+/** The five flavors of the Gourmet's ingredients, in the book's order (the d6's sixth face is the player's choice). */
+export type Flavor = 'bitter' | 'salty' | 'sour' | 'sweet' | 'umami';
+
+export const FLAVORS: readonly { id: Flavor; label: string }[] = [
+  { id: 'bitter', label: 'Amargo' },
+  { id: 'salty', label: 'Salgado' },
+  { id: 'sour', label: 'Azedo' },
+  { id: 'sweet', label: 'Doce' },
+  { id: 'umami', label: 'Umami' },
+];
+
+/**
+ * `slug` is the Entry's (a Peculiaridade always has one); null when typed in.
+ * The last four belong to the Gourmet: a recipe (`cookbook`) is a pair of
+ * `flavors` and an effect Entry (`slug`) with its `choice`; an ingredient has
+ * one `flavor` and a `quantity`. A feature typed in before the lists has none.
+ */
 export interface CharacterFeature {
   id: string;
   kind: FeatureKind;
   name: string;
   description: string;
   slug: string | null;
+  flavors?: [Flavor, Flavor];
+  flavor?: Flavor;
+  choice?: string;
+  quantity?: number;
 }
 
 /** The features by kind, in table order; a kind with none is left out. */

@@ -14,6 +14,7 @@ import { ATTRIBUTE_LABEL, currentValue } from './stats';
 import { CONDITIONS, GUARD } from '../conditions';
 import { DAMAGE_LABEL, DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
 import { groupFeatures } from '../features';
+import { flavorLabel, recipeLine } from './cookbook';
 import { costOnly, type SpellGroup } from './spells';
 import type { Stats } from './stats';
 
@@ -164,8 +165,15 @@ export function characterMarkdown(
 
   const features = groupFeatures(ch.features).flatMap((g) =>
     g.features.map((f) => {
-      const line = `- **${g.kind.label}:** ${f.name}`;
       const text = f.description.trim().replace(/\s*[\r\n]\s*/g, ' ');
+      if (f.kind === 'ingredient' && f.flavor) {
+        // A name left blank is the flavor's own: it adds nothing to the line.
+        const named = f.name !== flavorLabel(f.flavor) ? f.name : '';
+        const note = [named, text].filter(Boolean).join(': ');
+        const line = `- **${g.kind.label}:** ${flavorLabel(f.flavor)} ×${f.quantity ?? 1}`;
+        return note ? `${line} (${note})` : line;
+      }
+      const line = `- **${g.kind.label}:** ${f.kind === 'cookbook' ? recipeLine(f) : f.name}`;
       return text ? `${line} (${text})` : line;
     }),
   );

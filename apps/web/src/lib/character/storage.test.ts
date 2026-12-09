@@ -665,6 +665,75 @@ describe('Character Features and their Entries', () => {
     expect(JSON.parse(exportFile(ch)).version).toBe(1);
   });
 
+  describe('the Gourmet recipes and ingredients', () => {
+    const OLD_RECIPE = {
+      id: 'g1',
+      kind: 'cookbook' as const,
+      name: 'Doce com umami',
+      description: 'Cura 40 PV.',
+      slug: null,
+    };
+    const OLD_INGREDIENT = {
+      id: 'g2',
+      kind: 'ingredient' as const,
+      name: 'Mel Fossilizado',
+      description: 'Âmbar.',
+      slug: null,
+    };
+    const RECIPE = {
+      id: 'g3',
+      kind: 'cookbook' as const,
+      name: 'Causar dano',
+      description: '',
+      slug: 'causar-dano',
+      flavors: ['sweet', 'umami'] as ['sweet', 'umami'],
+      choice: 'Fogo',
+    };
+    const INGREDIENT = {
+      ...OLD_INGREDIENT,
+      flavor: 'sweet' as const,
+      quantity: 3,
+    };
+    const rejected = (feature: object) =>
+      parseFile(exportFile(withFeatures([{ ...RECIPE, ...feature }])), 'b', T1)
+        .ok;
+
+    it('keeps a recipe and an ingredient typed in before the lists as they were', () => {
+      saveCharacter(withFeatures([OLD_RECIPE, OLD_INGREDIENT]));
+      const loaded = loadCharacter('a')!;
+      expect(loaded.features).toEqual([OLD_RECIPE, OLD_INGREDIENT]);
+      expect(loaded.features[0]).not.toHaveProperty('flavors');
+      expect(loaded.features[1]).not.toHaveProperty('quantity');
+    });
+
+    it('round-trips the flavors, choice, flavor and quantity through storage and the file', () => {
+      const ch = withFeatures([RECIPE, INGREDIENT]);
+      saveCharacter(ch);
+      expect(loadCharacter('a')!.features).toEqual([RECIPE, INGREDIENT]);
+      const result = parseFile(exportFile(ch), 'b', T1);
+      expect(result.ok && result.character.features).toEqual([
+        RECIPE,
+        INGREDIENT,
+      ]);
+      expect(JSON.parse(exportFile(ch)).version).toBe(1);
+    });
+
+    it.each([
+      ['a pair of one flavor', { flavors: ['sweet'] }],
+      ['a pair of three', { flavors: ['sweet', 'umami', 'sour'] }],
+      ['an unknown flavor in a pair', { flavors: ['sweet', 'spicy'] }],
+      ['a flavor that is not a pair', { flavors: 'sweet' }],
+      ['an unknown flavor', { flavor: 'spicy' }],
+      ['an empty choice', { choice: '' }],
+      ['a choice that is not text', { choice: 3 }],
+      ['a quantity of zero', { quantity: 0 }],
+      ['a fractional quantity', { quantity: 1.5 }],
+      ['a quantity that is not a number', { quantity: '3' }],
+    ])('refuses %s', (_, feature) => {
+      expect(rejected(feature)).toBe(false);
+    });
+  });
+
   it('still refuses a Peculiaridade without its Entry', () => {
     const ch = withFeatures([{ ...TYPED, kind: 'peculiarity' }]);
     expect(parseFile(exportFile(ch), 'b', T1)).toEqual({

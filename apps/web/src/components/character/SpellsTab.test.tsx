@@ -505,7 +505,7 @@ describe('Feitiços tab: supreme Spells and the empty state', () => {
   it('says which Skills grant Spells when none does', async () => {
     await openEditor();
     expect(screen.getByRole('tabpanel')).toHaveTextContent(
-      'Nenhum Poder deste personagem concede feitiços. Magia Elemental, Magia Entrópica, Magia Espiritual, Imitação Mágica e Forjar Feitiço concedem.',
+      'Nenhum Poder deste personagem concede feitiços. Magia Elemental, Magia Entrópica, Magia Espiritual, Imitação Mágica, Forjar Feitiço e Magisferas concedem.',
     );
     const panel = within(screen.getByRole('tabpanel'));
     expect(
@@ -516,6 +516,7 @@ describe('Feitiços tab: supreme Spells and the empty state', () => {
       '/poderes/magia-espiritual',
       '/poderes/imitacao-magica',
       '/poderes/forjar-feitico',
+      '/caracteristicas/magisferas',
     ]);
     // `tap` is for standalone links, not ones inside a sentence.
     for (const link of panel.getAllByRole('link')) {
@@ -562,6 +563,156 @@ describe('Feitiços tab: what the picks count for', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(String(writeText.mock.calls[0][0])).toContain(
       '## Feitiços\n- **Magia Elemental:** Raio\n- **Feitiço supremo:** Vulcão',
+    );
+  });
+});
+
+describe('Feitiços tab: the Magisferas, a Tecnomagia option', () => {
+  const MAGISFERAS = {
+    id: '200',
+    slug: 'magisferas',
+    name: 'Magisferas',
+    type: 'feature',
+    summary: 'Três magisferas, cada uma ligada a um feitiço.',
+    body: '',
+    source: 'livro-basico',
+    page: 211,
+    tags: ['característica'],
+    details: {
+      kind: 'magitech',
+      classSlug: 'inventor',
+      tier: 3,
+      grants: {
+        spells: {
+          lists: ['elementalista', 'entropista', 'espiritualista'],
+          perLevel: 0,
+          base: 3,
+          atLevels: [20, 40],
+          known: false,
+        },
+      },
+    },
+  };
+
+  /** The fixtures serve no Magisferas yet: add it to the index and the entry. */
+  function serveMagisferas(entry: object = MAGISFERAS) {
+    const inner = global.fetch as unknown as (
+      input: string,
+    ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(input, 'http://localhost');
+      if (url.pathname === '/api/entries/magisferas') {
+        return { ok: true, status: 200, json: async () => entry };
+      }
+      const res = await inner(input);
+      if (url.pathname !== '/api/entries') return res;
+      const list = (await res.json()) as unknown[];
+      return { ...res, json: async () => [...list, entry] };
+    });
+  }
+
+  const owned = (slug: string | null) => ({
+    id: 'f1',
+    kind: 'magitech' as const,
+    name: 'Magisferas',
+    description: '',
+    slug,
+  });
+
+  async function openMagisferas(
+    patch: Partial<Character>,
+    entry: object = MAGISFERAS,
+  ) {
+    mockApi({ builder: true, spellLists: true });
+    serveMagisferas(entry);
+    seed(patch);
+    renderEditor('?aba=feiticos');
+    await screen.findByRole('region', { name: 'Personagem' });
+  }
+
+  const magisferas = () => group(/^Magisferas ·/);
+
+  it('shows 3 Spells at level 1, 4 at level 20 and 5 at level 40', async () => {
+    await openMagisferas({ features: [owned('magisferas')] });
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Magisferas · 0 de 3 feitiços',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum Poder deste personagem/)).toBeNull();
+  });
+
+  it.each([
+    [20, 'Magisferas · 0 de 4 feitiços'],
+    [40, 'Magisferas · 0 de 5 feitiços'],
+  ])('shows the extra magisferas at level %s', async (level, heading) => {
+    await openMagisferas({ level, features: [owned('magisferas')] });
+    expect(
+      screen.getByRole('heading', { level: 2, name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it('picks a Spell from the three lists and keeps it out of the known ones', async () => {
+    await openMagisferas({ level: 20, features: [owned('magisferas')] });
+    const select = magisferas().getByLabelText(
+      'Adicionar feitiço a Magisferas',
+    );
+    expect(
+      within(select as HTMLElement)
+        .getAllByRole('group')
+        .map((g) => g.getAttribute('label')),
+    ).toEqual(['Elementalista', 'Entropista', 'Espiritualista']);
+    fireEvent.change(select, { target: { value: 'raio' } });
+    fireEvent.click(
+      magisferas().getByRole('button', { name: 'Adicionar a Magisferas' }),
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Magisferas · 1 de 4 feitiços',
+      }),
+    ).toBeInTheDocument();
+    expect(loadCharacter('a')?.spells).toEqual([
+      { source: 'magisferas', slug: 'raio', name: 'Raio', typed: null },
+    ]);
+  });
+
+  it('does not open a Heroic Skill that requires the Spell', async () => {
+    await openMagisferas(
+      {
+        level: 10,
+        classes: [elementalist(10)],
+        features: [owned('magisferas')],
+        spells: [{ ...RAIO, source: 'magisferas' }],
+      },
+      MAGISFERAS,
+    );
+    openTab('Classes e Poderes');
+    expect(
+      screen.getByRole('button', { name: 'Adicionar Feitiço Poderoso' }),
+    ).toBeDisabled();
+  });
+
+  it('leaves a Magisferas typed in by name as it is', async () => {
+    await openMagisferas({ features: [owned(null)] });
+    expect(screen.queryByRole('region', { name: /^Magisferas ·/ })).toBeNull();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(
+      'Nenhum Poder deste personagem concede feitiços.',
+    );
+    expect(screen.getByRole('tabpanel')).not.toHaveTextContent(
+      'desatualizados',
+    );
+  });
+
+  it('says the data is old when the Magisferas entry grants nothing yet', async () => {
+    const details = { ...MAGISFERAS.details, grants: undefined };
+    await openMagisferas(
+      { features: [owned('magisferas')] },
+      { ...MAGISFERAS, details },
+    );
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(
+      'Os dados dos feitiços deste site estão desatualizados.',
     );
   });
 });

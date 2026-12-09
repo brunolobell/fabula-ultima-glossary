@@ -15,6 +15,16 @@ import {
   type FeaturePool,
   type OpenedFeatures,
 } from '../../lib/character/featurePools';
+import {
+  flavorLabel,
+  ingredientTotal,
+  ingredientWarning,
+  carryLimit,
+  pairLabel,
+  recipeCheck,
+  recordedPairs,
+  FLAVOR_PAIRS,
+} from '../../lib/character/cookbook';
 import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
@@ -44,8 +54,28 @@ function linkedEntry(
     : undefined;
 }
 
-/** "Dança · 2 de 3"; a pool of several kinds names its Skill. */
-function heading(kind: FeatureKindInfo, pool: FeaturePool | null): string {
+/**
+ * "Dança · 2 de 3"; a pool of several kinds names its Skill. A recipe counts the
+ * pairs it records (of 15) and an ingredient its quantity (of what Culinária carries).
+ */
+function heading(
+  kind: FeatureKindInfo,
+  pool: FeaturePool | null,
+  character: Character,
+): string {
+  if (kind.id === 'cookbook') {
+    const pairs = recordedPairs(character).size;
+    return pairs > 0
+      ? `${kind.label} · ${pairs} de ${FLAVOR_PAIRS.length}`
+      : kind.label;
+  }
+  if (kind.id === 'ingredient') {
+    const limit = carryLimit(character);
+    const total = ingredientTotal(character);
+    return limit === null
+      ? `${kind.label} · ${total}`
+      : `${kind.label} · ${total} de ${limit}`;
+  }
   if (!pool) return kind.label;
   const name = pool.kinds.length > 1 ? `${pool.label} ` : '';
   return `${kind.label} · ${name}${pool.count} de ${pool.size}`;
@@ -100,6 +130,15 @@ function FeatureRow({
 
   const name = entry?.name ?? feature.name;
   const text = feature.description || entry?.summary;
+  // The Gourmet's: a recipe's pair and choice, an ingredient's flavor and quantity.
+  const facts = feature.flavors
+    ? [
+        pairLabel(feature.flavors),
+        ...(feature.choice ? [feature.choice] : []),
+      ].join(' · ')
+    : feature.flavor
+      ? `Sabor ${flavorLabel(feature.flavor)} · quantidade ${feature.quantity ?? 1}`
+      : null;
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -111,6 +150,7 @@ function FeatureRow({
         ) : (
           <span className="font-bold">{name}</span>
         )}
+        {facts && <p className="text-meta">{facts}</p>}
         {text && <p className="whitespace-pre-line text-meta">{text}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -213,16 +253,23 @@ export function FeaturesTab({
           features: c.features.map((f) => (f.id === id ? { id, ...draft } : f)),
         };
       }
+      const entry = (draft.slug && lookup(draft.slug)) || null;
       // A character has at most one Peculiaridade; the rest follow their pool.
       const allowed =
         draft.kind === 'peculiarity'
           ? !c.features.some((f) => f.kind === 'peculiarity')
-          : canAddFeature(
-              c,
-              draft.kind,
-              (draft.slug && lookup(draft.slug)) || null,
-              poolOf(draft.kind, featurePools(c, lookup, entries)),
-            ).ok;
+          : draft.kind === 'cookbook' && draft.flavors && entry
+            ? recipeCheck(c, {
+                entry,
+                flavors: draft.flavors,
+                choice: draft.choice,
+              }).ok
+            : canAddFeature(
+                c,
+                draft.kind,
+                entry,
+                poolOf(draft.kind, featurePools(c, lookup, entries)),
+              ).ok;
       return allowed
         ? { ...c, features: [...c.features, { id, ...draft }] }
         : c;
@@ -244,6 +291,10 @@ export function FeaturesTab({
       group.kind.id === 'peculiarity' ? null : poolOf(group.kind.id, pools);
     const notes = pool && !noted.has(pool) ? poolNotes(pool) : [];
     if (pool) noted.add(pool);
+    // Only a warning: nothing is removed above what Culinária carries.
+    const carrying =
+      group.kind.id === 'ingredient' ? ingredientWarning(character) : null;
+    if (carrying) notes.push(carrying);
     return { ...group, pool, notes };
   });
 
@@ -284,7 +335,7 @@ export function FeaturesTab({
       ) : (
         groups.map(({ kind, features, pool, notes }) => (
           <div key={kind.id}>
-            <h3 className="h-minor">{heading(kind, pool)}</h3>
+            <h3 className="h-minor">{heading(kind, pool, character)}</h3>
             {kind.note && <p className="text-meta">{kind.note}</p>}
             {notes.map((note) => (
               <p key={note} className="text-meta">
