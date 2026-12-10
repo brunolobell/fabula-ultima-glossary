@@ -43,7 +43,7 @@ What the `fu-parser` module does that no file can change: it calls `rest(true)` 
 
 ## Mapping
 
-Top level: `{ dataType: 'pc', name, lvl, info, attributes, stats, modifiers, affinities, classes, weapons, customWeapons: [], armor, shields, accessories, items, consumables: [], notes, quirk? }`. No `id`/`uid` (no importer reads them).
+Top level: `{ dataType: 'pc', id, uid, name, lvl, info, attributes, stats, modifiers, affinities, classes, weapons, customWeapons: [], armor, shields, accessories, items, consumables: [], notes, quirk? }`. `id` and `uid` are required: the module validates the file against the `Player` type with typia (found in review; armor and shield `category` too).
 
 | Character | Target | Notes |
 |---|---|---|
