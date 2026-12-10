@@ -511,8 +511,9 @@ const fold = (value: string) =>
 function spellCost(cost: string, name: string, warnings: Notes): string {
   const text = costOnly(cost);
   if (/^até\s*\d+$/i.test(text)) {
-    warnings.add(`${name}: o custo "até 20" vai como 20 PM.`);
-    return text.replace(/\D/g, '');
+    const amount = text.replace(/\D/g, '');
+    warnings.add(`${name}: o custo "até ${amount}" vai como ${amount} PM.`);
+    return amount;
   }
   const perTarget = /^(\d+)\s*[×x]\s*[AT]$/i.exec(text);
   return perTarget ? `${perTarget[1]} × T` : text || '0';
@@ -810,7 +811,9 @@ export function characterToFoundry(
   const stats = computeStats(ch, classDetails, lookup);
 
   if (ch.level < MIN_FOUNDRY_LEVEL) {
-    warnings.add('O Foundry não aceita nível abaixo de 5: o JSON usa nível 5.');
+    warnings.add(
+      `O Foundry não aceita nível abaixo de 5: o JSON usa nível 5; PV e PM máximos ficam ${MIN_FOUNDRY_LEVEL - ch.level} acima.`,
+    );
   }
 
   const modifiers = adjustmentTotals(ch);

@@ -112,7 +112,7 @@ describe('Foundry export', () => {
     fireEvent.click(foundryChip());
     expect(foundryChip()).toHaveAttribute('aria-expanded', 'true');
     expect(
-      screen.getByText(/módulo FU Parser \("Import Fultimator"\)/),
+      screen.getByText(/módulo "Fabula Ultima PDF Parser"/),
     ).toBeInTheDocument();
     fireEvent.click(foundryChip());
     expect(
@@ -232,7 +232,7 @@ describe('Foundry export', () => {
     fireEvent.click(copyButton());
     expect(
       await screen.findByText(
-        'Não foi possível copiar. Use "Baixar JSON do Foundry".',
+        'Não foi possível copiar. Baixe o JSON, abra o arquivo e copie o texto.',
       ),
     ).toBeInTheDocument();
   });
@@ -248,7 +248,7 @@ describe('Foundry export', () => {
     fireEvent.click(copyButton());
     expect(
       await screen.findByText(
-        'Não foi possível copiar. Use "Baixar JSON do Foundry".',
+        'Não foi possível copiar. Baixe o JSON, abra o arquivo e copie o texto.',
       ),
     ).toBeInTheDocument();
   });

@@ -60,7 +60,7 @@ export function FoundryExport({
 
   const copy = () => {
     const fail = () =>
-      setStatus('Não foi possível copiar. Use "Baixar JSON do Foundry".');
+      setStatus('Não foi possível copiar. Baixe o JSON, abra o arquivo e copie o texto.');
     try {
       navigator.clipboard
         .writeText(json)
@@ -91,8 +91,10 @@ export function FoundryExport({
         Exportar para o Foundry
       </h2>
       <p className="mt-2">
-        No Foundry, use o módulo FU Parser ("Import Fultimator"), cole o JSON e
-        desmarque "Prefer Compendium?".
+        No Foundry, como Mestre: ative o módulo "Fabula Ultima PDF Parser"
+        (fu-parser). Na aba Configurações, em "FU Importer", clique "Import
+        Fultimator", cole o JSON (o arquivo baixado também: abra e copie o
+        texto), desmarque "Prefer Compendium?" e clique "Import Data".
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button

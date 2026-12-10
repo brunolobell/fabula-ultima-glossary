@@ -223,7 +223,7 @@ describe('characterToFoundry: sheet', () => {
     const { pc, warnings } = convert(base({ level: 3 }));
     expect(pc.lvl).toBe(5);
     expect(warnings).toEqual([
-      'O Foundry não aceita nível abaixo de 5: o JSON usa nível 5.',
+      'O Foundry não aceita nível abaixo de 5: o JSON usa nível 5; PV e PM máximos ficam 2 acima.',
     ]);
   });
 
