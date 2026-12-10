@@ -1,0 +1,122 @@
+import {
+  MAX_BONDS,
+  type Bond,
+  type Character,
+  type Emotion,
+} from '../../lib/character/model';
+import type { Edit } from './shared';
+
+/** Each pair holds at most one of its two emotions. */
+const PAIRS: [Emotion, string, Emotion, string][] = [
+  ['admiracao', 'Admiração', 'inferioridade', 'Inferioridade'],
+  ['lealdade', 'Lealdade', 'desconfianca', 'Desconfiança'],
+  ['afeto', 'Afeto', 'odio', 'Ódio'],
+];
+
+function setPair(bond: Bond, pair: Emotion[], value: Emotion | null): Bond {
+  const rest = bond.emotions.filter((e) => !pair.includes(e));
+  return { ...bond, emotions: value ? [...rest, value] : rest };
+}
+
+/** The Bonds: up to six, each with three emotion pairs. */
+export function BondsFields({
+  character,
+  update,
+}: {
+  character: Character;
+  update: Edit;
+}) {
+  const { bonds } = character;
+  const edit = (i: number, fn: (b: Bond) => Bond) =>
+    update((c) => ({
+      ...c,
+      bonds: c.bonds.map((b, idx) => (idx === i ? fn(b) : b)),
+    }));
+
+  return (
+    <>
+      <ol className="grid gap-4">
+        {bonds.map((bond, i) => {
+          const n = i + 1;
+          return (
+            <li key={i} className="grid gap-2 border-b border-line pb-3">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  className="field min-w-0 flex-1"
+                  aria-label={`Laço ${n}`}
+                  placeholder="Com quem?"
+                  value={bond.name}
+                  onChange={(event) => {
+                    const name = event.target.value;
+                    edit(i, (b) => ({ ...b, name }));
+                  }}
+                />
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`Remover laço ${n}`}
+                  onClick={() =>
+                    update((c) => ({
+                      ...c,
+                      bonds: c.bonds.filter((_, idx) => idx !== i),
+                    }))
+                  }
+                >
+                  Remover
+                </button>
+              </div>
+              {PAIRS.map(([a, aLabel, b, bLabel]) => {
+                const current = bond.emotions.find((e) => e === a || e === b);
+                const options: [Emotion | null, string][] = [
+                  [null, 'Nenhuma'],
+                  [a, aLabel],
+                  [b, bLabel],
+                ];
+                return (
+                  <div
+                    key={a}
+                    role="radiogroup"
+                    aria-label={`Laço ${n}: ${aLabel} ou ${bLabel}`}
+                    className="flex flex-wrap gap-x-4 text-meta"
+                  >
+                    {options.map(([value, label]) => (
+                      <label
+                        key={label}
+                        className="inline-flex min-h-[44px] items-center gap-1"
+                      >
+                        <input
+                          type="radio"
+                          name={`laco-${n}-${a}`}
+                          checked={(current ?? null) === value}
+                          onChange={() =>
+                            edit(i, (bd) => setPair(bd, [a, b], value))
+                          }
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
+            </li>
+          );
+        })}
+      </ol>
+      <button
+        type="button"
+        className="chip mt-3"
+        disabled={bonds.length >= MAX_BONDS}
+        onClick={() =>
+          update((c) =>
+            c.bonds.length >= MAX_BONDS
+              ? c
+              : { ...c, bonds: [...c.bonds, { name: '', emotions: [] }] },
+          )
+        }
+      >
+        Adicionar laço
+      </button>
+    </>
+  );
+}

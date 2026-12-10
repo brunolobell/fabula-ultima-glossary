@@ -6,6 +6,7 @@ import { RulesOverview } from '../components/RulesOverview';
 import { TravelTabs } from '../components/TravelTabs';
 import { ErrorState, ListSkeleton, NotFoundState } from '../components/States';
 import { useEntryIndex } from '../hooks/useEntryIndex';
+import { BUILDER_PATH } from '../lib/characterBuilder';
 import { kindFromParam } from '../lib/equipmentKinds';
 import {
   DEFAULT_ORDER,
@@ -154,7 +155,9 @@ export function TypeList() {
     ? forgeLink
     : assembler
       ? { to: LAB_PATH, label: 'Laboratório Oroboros' }
-      : null;
+      : type === 'class'
+        ? { to: BUILDER_PATH, label: 'Criar personagem' }
+        : null;
   // Filters of the "Ordenar e preço" button that are not at their default.
   const sortCount = (order !== DEFAULT_ORDER ? 1 : 0) + (maxPrice !== null ? 1 : 0);
 

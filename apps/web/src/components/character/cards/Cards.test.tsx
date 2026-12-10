@@ -1,0 +1,827 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ClassDetails } from '../../../api/types';
+import { newCharacter, type Character } from '../../../lib/character/model';
+import { computeStats, type ClassLookup } from '../../../lib/character/stats';
+import type { Edit } from '../shared';
+import { AffinitiesCard } from './AffinitiesCard';
+import { AttributesCard } from './AttributesCard';
+import { IdentityCard } from './IdentityCard';
+
+const base = (patch: Partial<Character> = {}): Character => ({
+  ...newCharacter('a', '2026-01-01T00:00:00.000Z'),
+  ...patch,
+});
+
+const none: ClassLookup = () => undefined;
+
+/** Keeps the character in state so a card re-renders after an edit. */
+function Harness({
+  initial,
+  classDetails = none,
+  onChange,
+  children,
+}: {
+  initial: Character;
+  classDetails?: ClassLookup;
+  onChange?: (c: Character) => void;
+  children: (p: {
+    character: Character;
+    update: Edit;
+    stats: ReturnType<typeof computeStats>;
+    classDetails: ClassLookup;
+  }) => React.ReactNode;
+}) {
+  const [character, set] = useState(initial);
+  const update: Edit = (fn) =>
+    set((c) => {
+      const next = fn(c);
+      onChange?.(next);
+      return next;
+    });
+  const stats = computeStats(character, classDetails);
+  return <>{children({ character, update, stats, classDetails })}</>;
+}
+
+const identity = (
+  initial: Character,
+  extra: { classDetails?: ClassLookup; onChange?: (c: Character) => void } = {},
+) =>
+  render(
+    <Harness initial={initial} {...extra}>
+      {(p) => <IdentityCard {...p} />}
+    </Harness>,
+  );
+
+describe('IdentityCard', () => {
+  it('shows current / maximum and the derived numbers', () => {
+    // level 5, VIG d8: PV 45; VON d8: PM 45; PI 6
+    identity(base());
+    const pv = screen.getByRole('group', { name: 'PV' });
+    expect(pv).toHaveTextContent('PV');
+    expect(within(pv).getByLabelText('PV atual')).toHaveValue(45);
+    expect(pv).toHaveTextContent('/ 45');
+    expect(pv).toHaveAttribute('data-tone', 'hp');
+    expect(screen.getByRole('group', { name: 'PM' })).toHaveAttribute(
+      'data-tone',
+      'mp',
+    );
+    expect(screen.getByLabelText('PI atual')).toHaveValue(6);
+    const pi = screen.getByRole('group', { name: 'PI' });
+    expect(pi).toHaveAttribute('data-tone', 'pi');
+    expect(pi).toHaveClass('bg-pi', 'text-on-stat');
+    expect(pi).not.toHaveClass('border');
+    expect(
+      screen.getByRole('definition', { name: 'Defesa' }),
+    ).toHaveTextContent('8');
+    expect(screen.getByRole('definition', { name: 'Def.M' })).toHaveTextContent(
+      '8',
+    );
+    expect(
+      screen.getByRole('definition', { name: 'Iniciativa' }),
+    ).toHaveTextContent('0');
+    expect(screen.getByLabelText('Pontos de Fabula')).toHaveValue(3);
+    expect(screen.getByLabelText('Zênites')).toHaveValue(500);
+    expect(screen.getByLabelText('EXP')).toHaveValue(0);
+  });
+
+  it('stores the current PV and shows the Crise icon at or below the Crisis value', () => {
+    let last = base();
+    identity(base(), { onChange: (c) => (last = c) });
+    expect(screen.queryByRole('img', { name: 'Em Crise' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '20' },
+    });
+    expect(last.current.pv).toBe(20);
+    expect(screen.getByRole('img', { name: 'Em Crise' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '23' },
+    });
+    expect(last.current.pv).toBe(23);
+    expect(screen.queryByRole('img', { name: 'Em Crise' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '22' },
+    });
+    expect(screen.getByRole('img', { name: 'Em Crise' })).toBeInTheDocument();
+  });
+
+  it('keeps the last value for an empty or negative EXP and caps the current PV', () => {
+    let last = base({ exp: 7 });
+    identity(last, { onChange: (c) => (last = c) });
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '' } });
+    expect(last.exp).toBe(7);
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '-5' } });
+    expect(last.exp).toBe(7);
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '12' } });
+    expect(last.exp).toBe(12);
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '30' },
+    });
+    expect(last.current.pv).toBe(30);
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '-3' },
+    });
+    expect(last.current.pv).toBe(30);
+    // At or above the maximum it is "full" again, so it follows the maximum.
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '99' },
+    });
+    expect(last.current.pv).toBeNull();
+    expect(screen.getByLabelText('PV atual')).toHaveValue(45);
+  });
+
+  it('stores a current value typed equal to the maximum as full', () => {
+    let last = base({ current: { pv: 20, pm: 10, pi: null } });
+    identity(last, { onChange: (c) => (last = c) });
+    fireEvent.change(screen.getByLabelText('PM atual'), {
+      target: { value: '45' },
+    });
+    expect(last.current).toEqual({ pv: 20, pm: null, pi: null });
+  });
+
+  it('keeps a slot for the Crise icon, so the PV field does not move', () => {
+    let last = base();
+    identity(last, { onChange: (c) => (last = c) });
+    const pv = screen.getByRole('group', { name: 'PV' });
+    const slot = pv.querySelector('[data-crisis-slot]');
+    expect(slot).not.toBeNull();
+    expect(slot).toBeEmptyDOMElement();
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '10' },
+    });
+    expect(slot).toContainElement(
+      screen.getByRole('img', { name: 'Em Crise' }),
+    );
+  });
+
+  it('edits the level within its bounds', () => {
+    let last = base();
+    identity(last, { onChange: (c) => (last = c) });
+    fireEvent.change(screen.getByLabelText('Nv'), { target: { value: '60' } });
+    expect(last.level).toBe(50);
+    fireEvent.change(screen.getByLabelText('Nv'), { target: { value: '' } });
+    expect(last.level).toBe(50);
+  });
+
+  it('asks the +5 PV ou PM choice of a Class that needs it', () => {
+    const details = { hpOrMp: true, traits: [] } as unknown as ClassDetails;
+    let last = base({
+      classes: [
+        {
+          slug: 'x',
+          name: 'Xamã',
+          skills: [{ slug: 's', name: 'S', level: 1 }],
+          benefit: null,
+        },
+      ],
+    });
+    identity(last, {
+      classDetails: () => details,
+      onChange: (c) => (last = c),
+    });
+    expect(screen.getByText('Escolha pendente.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: '+5 PM' }));
+    expect(last.classes[0].benefit).toBe('mp');
+    expect(screen.queryByText('Escolha pendente.')).toBeNull();
+  });
+});
+
+describe('IdentityCard: large counts and the maximums', () => {
+  it.each(['PV', 'PM', 'PI'])('draws an icon beside the %s label', (label) => {
+    identity(base());
+    const group = screen.getByRole('group', { name: label });
+    expect(group.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+  });
+
+  it('cuts a huge EXP, Pontos de Fabula or Zênites to 9999999', () => {
+    let last = base();
+    identity(last, { onChange: (c) => (last = c) });
+    for (const name of ['EXP', 'Pontos de Fabula', 'Zênites']) {
+      fireEvent.change(screen.getByLabelText(name), {
+        target: { value: '1e17' },
+      });
+      expect(screen.getByLabelText(name)).toHaveValue(9999999);
+    }
+    expect(last).toMatchObject({
+      exp: 9999999,
+      fabulaPoints: 9999999,
+      zenit: 9999999,
+    });
+  });
+
+  it('describes each current field by its maximum, and PV by the Crise value too', () => {
+    identity(base());
+    expect(screen.getByLabelText('PV atual')).toHaveAccessibleDescription(
+      '/ 45 Crise em 22 PV',
+    );
+    expect(screen.getByLabelText('PM atual')).toHaveAccessibleDescription(
+      '/ 45',
+    );
+    expect(screen.getByLabelText('PI atual')).toHaveAccessibleDescription(
+      '/ 6',
+    );
+    const pv = within(screen.getByRole('group', { name: 'PV' }));
+    expect(pv.getByText('/ 45')).toHaveAttribute('title', 'Crise em 22 PV');
+    // Only as a tooltip and description: no visible "Crise N".
+    expect(pv.getByText('Crise em 22 PV')).not.toBeVisible();
+    expect(
+      within(screen.getByRole('group', { name: 'PM' })).getByText('/ 45'),
+    ).not.toHaveAttribute('title');
+  });
+
+  it('keeps PV, PM and PI in one column, so a 3-digit value is readable', () => {
+    identity(base());
+    const grid = screen.getByRole('group', { name: 'PV' }).parentElement;
+    expect(grid?.className).not.toMatch(/grid-cols-[23]/);
+  });
+});
+
+describe('AttributesCard', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const attrs = (initial: Character, onChange?: (c: Character) => void) =>
+    render(
+      <Harness initial={initial} onChange={onChange}>
+        {(p) => (
+          <>
+            <IdentityCard {...p} />
+            <AttributesCard {...p} />
+          </>
+        )}
+      </Harness>,
+    );
+  const card = () =>
+    within(screen.getByRole('region', { name: 'Atributos' }));
+  const die = (attr: string) =>
+    card().getByRole('combobox', { name: `${attr}: dado básico` });
+  const row = (attr: string) => die(attr).closest('li')!;
+  const button = (name: string) => card().getByRole('button', { name });
+
+  it('has a dropdown per Attribute, in the order of the sheet, and no "Editar"', () => {
+    attrs(base());
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    const selects = card().getAllByRole('combobox');
+    expect(selects.map((s) => s.getAttribute('aria-label'))).toEqual([
+      'DES: dado básico',
+      'AST: dado básico',
+      'VIG: dado básico',
+      'VON: dado básico',
+    ]);
+    expect(
+      within(selects[0])
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['d6', 'd8', 'd10', 'd12']);
+    expect(card().queryByText(/→/)).toBeNull();
+  });
+
+  it('is one line: four Attribute columns, then the eight state icons', () => {
+    attrs(base());
+    const list = die('DES').closest('ul')!;
+    const state = card().getByRole('group', { name: 'Estado' });
+    // The row from xl; the four columns side by side from 360 px.
+    expect(list.parentElement).toHaveClass('xl:flex');
+    expect(list.parentElement).toContainElement(state);
+    expect(list).toHaveClass('min-[360px]:grid-cols-4', 'sm:flex');
+    // Label, then the die, then the two toggles.
+    expect([...row('DES').children].map((c) => c.tagName)).toEqual([
+      'LABEL',
+      'SELECT',
+      'SPAN',
+      'DIV',
+    ]);
+    expect(button('Reduzir o dado de DES')).toHaveClass('step-toggle');
+    expect(state).toHaveClass('grid-cols-4', 'sm:grid-cols-8');
+  });
+
+  it('stores the base die, and Defesa follows', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    fireEvent.change(die('DES'), { target: { value: '10' } });
+    expect(last.attributes.des).toBe(10);
+    expect(
+      screen.getByRole('definition', { name: 'Defesa' }),
+    ).toHaveTextContent('10');
+  });
+
+  it('toggles a Condition, shows the current die and explains it', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    const lento = button('Lento');
+    expect(lento).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(lento);
+    expect(last.conditions).toEqual(['lento']);
+    expect(lento).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row('DES')).getByText('→ d6')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(within(row('DES')).getByText('dado atual d6')).toHaveClass(
+      'sr-only',
+    );
+    expect(die('DES')).toHaveValue('8');
+    expect(within(row('AST')).queryByText(/→/)).toBeNull();
+    expect(
+      card().getByText('Lento: Reduz o dado de Destreza em um.'),
+    ).toBeInTheDocument();
+    fireEvent.click(lento);
+    expect(last.conditions).toEqual([]);
+    expect(lento).toHaveAttribute('aria-pressed', 'false');
+    expect(within(row('DES')).queryByText(/→/)).toBeNull();
+  });
+
+  it('has Guarda and the six Conditions as toggles', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    const state = within(card().getByRole('group', { name: 'Estado' }));
+    expect(
+      state.getAllByRole('button').map((b) => b.getAttribute('aria-label')),
+    ).toEqual([
+      'Guarda',
+      'Abalado',
+      'Atordoado',
+      'Enfurecido',
+      'Envenenado',
+      'Fraco',
+      'Lento',
+    ]);
+    fireEvent.click(button('Guarda'));
+    expect(last.guard).toBe(true);
+    expect(button('Guarda')).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      card().getByText(
+        'Guarda: Resistente a todo dano e +2 em testes opostos, até o seu próximo turno.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(button('Guarda'));
+    expect(last.guard).toBe(false);
+  });
+
+  it('toggles the increase and the decrease of a die', () => {
+    let last = base();
+    attrs(last, (c) => (last = c));
+    const up = button('Aumentar o dado de VIG');
+    const down = button('Reduzir o dado de VIG');
+    fireEvent.click(up);
+    expect(last.increased).toEqual(['vig']);
+    expect(up).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row('VIG')).getByText('→ d10')).toBeInTheDocument();
+    fireEvent.click(down);
+    expect(last.decreased).toEqual(['vig']);
+    expect(down).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row('VIG')).queryByText(/→/)).toBeNull();
+    fireEvent.click(up);
+    expect(last.increased).toEqual([]);
+    expect(within(row('VIG')).getByText('→ d6')).toBeInTheDocument();
+    fireEvent.click(down);
+    expect(last.decreased).toEqual([]);
+  });
+
+  it.each([
+    ['Aumentar o dado de DES', 'Um passo acima, até d12.'],
+    ['Reduzir o dado de DES', 'Um passo abaixo, até d6.'],
+  ])('has a tooltip on "%s"', (name, phrase) => {
+    attrs(base());
+    const step = button(name);
+    expect(step).toHaveAccessibleName(name);
+    expect(step).toHaveAccessibleDescription(phrase);
+    const tip = tipOf(step);
+    expect(tip).toHaveAttribute('role', 'tooltip');
+    expect(tip).not.toBeVisible();
+    fireEvent.pointerEnter(step);
+    expect(tip).toBeVisible();
+    expect(tip).toHaveTextContent(name);
+    expect(tip).toHaveTextContent(phrase);
+  });
+
+  it('gives Guarda and each Condition an icon of its own colour', () => {
+    attrs(base());
+    const state = within(card().getByRole('group', { name: 'Estado' }));
+    const colours = state
+      .getAllByRole('button')
+      .map((b) => b.querySelector('svg')!.getAttribute('class')!);
+    for (const c of colours) expect(c).toMatch(/\btext-st-[a-z]+\b/);
+    expect(new Set(colours).size).toBe(7);
+    // Crise has its own too; lit, it is the on-stat colour on the fill.
+    const off = card().getByRole('img', { name: 'Crise: inativa' });
+    const crisis = off.querySelector('svg')!.getAttribute('class')!;
+    expect(crisis).toMatch(/\btext-st-crisis\b/);
+    expect(colours).not.toContain(crisis);
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '22' },
+    });
+    const on = card().getByRole('img', { name: 'Crise: ativa' });
+    expect(on.querySelector('svg')!.getAttribute('class') ?? '').not.toMatch(
+      /text-st-/,
+    );
+  });
+
+  it('keeps a pressed toggle apart without colour: border, tint and crystal', () => {
+    attrs(base());
+    fireEvent.click(button('Lento'));
+    const lento = button('Lento');
+    expect(lento).toHaveAttribute('aria-pressed', 'true');
+    expect(lento.className).toContain('state-toggle');
+    expect(button('Fraco')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('lights Crise by itself at half PV, and it is not a button', () => {
+    attrs(base());
+    const off = card().getByRole('img', { name: 'Crise: inativa' });
+    expect(off).toHaveAttribute('data-active', 'false');
+    expect(card().queryByRole('button', { name: /Crise/ })).toBeNull();
+    // level 5, VIG d8: PV 45, Crise at 22.
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '22' },
+    });
+    const on = card().getByRole('img', { name: 'Crise: ativa' });
+    expect(on).toHaveAttribute('data-active', 'true');
+    expect(on).toHaveAttribute('tabindex', '0');
+    expect(on).not.toHaveAttribute('aria-pressed');
+    fireEvent.click(on);
+    expect(
+      card().getByText('Crise: PV atuais na metade do máximo ou menos.'),
+    ).toBeInTheDocument();
+  });
+
+  it('describes a toggle by its phrase and shows the tooltip on focus', () => {
+    attrs(base());
+    const lento = button('Lento');
+    const tip = document.getElementById(
+      lento.getAttribute('aria-describedby')!,
+    )!;
+    expect(tip).toHaveAttribute('role', 'tooltip');
+    expect(tip).not.toBeVisible();
+    act(() => lento.focus());
+    expect(tip).toBeVisible();
+    expect(tip).toHaveTextContent('Lento');
+    expect(lento).toHaveAccessibleDescription(
+      'Reduz o dado de Destreza em um.',
+    );
+    fireEvent.keyDown(lento, { key: 'Escape' });
+    expect(tip).not.toBeVisible();
+    act(() => lento.blur());
+    act(() => lento.focus());
+    expect(tip).toBeVisible();
+    act(() => lento.blur());
+    expect(tip).not.toBeVisible();
+  });
+
+  it('shows the tooltip on mouse hover, which Escape also hides', () => {
+    attrs(base());
+    const crisis = card().getByRole('img', { name: 'Crise: inativa' });
+    const tip = document.getElementById(
+      crisis.getAttribute('aria-describedby')!,
+    )!;
+    fireEvent.pointerEnter(crisis);
+    expect(tip).toBeVisible();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(tip).not.toBeVisible();
+    fireEvent.pointerLeave(crisis);
+    fireEvent.pointerEnter(crisis);
+    expect(tip).toBeVisible();
+    fireEvent.pointerLeave(crisis);
+    expect(tip).not.toBeVisible();
+  });
+
+  it('opens no tooltip for the focus a tap or click gives', () => {
+    attrs(base());
+    const lento = button('Lento');
+    const tip = document.getElementById(
+      lento.getAttribute('aria-describedby')!,
+    )!;
+    fireEvent.pointerDown(lento);
+    act(() => lento.focus());
+    fireEvent.click(lento);
+    expect(tip).not.toBeVisible();
+  });
+
+  const tipOf = (control: HTMLElement) =>
+    document.getElementById(control.getAttribute('aria-describedby')!)!;
+
+  /** Answers `:focus-visible` with `answer`; other selectors as usual. */
+  const focusVisible = (answer: () => boolean) => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ':focus-visible'
+        ? answer()
+        : matches.call(this, selector);
+    });
+  };
+
+  it('stays closed when a clicked button gets its focus back', () => {
+    attrs(base());
+    const lento = button('Lento');
+    // As when the window is focused again: no pointer, and not :focus-visible.
+    focusVisible(() => false);
+    act(() => lento.focus());
+    expect(tipOf(lento)).not.toBeVisible();
+  });
+
+  it('opens on focus where :focus-visible is not a known selector', () => {
+    attrs(base());
+    const lento = button('Lento');
+    focusVisible(() => {
+      throw new SyntaxError('unknown pseudo-class');
+    });
+    act(() => lento.focus());
+    expect(tipOf(lento)).toBeVisible();
+  });
+
+  // A 200 px tooltip on a 1024 px screen, by where its 44 px icon is.
+  it.each([
+    ['in the middle', 378, 100, 300, false],
+    ['by the left edge', 16, 100, 8, false],
+    ['by the right edge', 960, 100, 816, false],
+    ['at the top of the screen', 378, -10, 300, true],
+  ])(
+    'keeps the tooltip of an icon %s on screen, next to it',
+    (_, icon, top, expected, below) => {
+      // On the prototype that owns it: a spy on the inherited accessor of
+      // `documentElement` is not undone cleanly.
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1024);
+      // Until it is moved, the right edge of the tooltip is the icon's.
+      const unmoved = icon + 44 - 200;
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: Element) {
+          return (
+            this.getAttribute('role') === 'tooltip'
+              ? { left: unmoved, width: 200, top }
+              : { left: icon, right: icon + 44 }
+          ) as unknown as DOMRect;
+        },
+      );
+      attrs(base());
+      const lento = button('Lento');
+      fireEvent.pointerEnter(lento);
+      const tip = tipOf(lento);
+      const shift = parseFloat(tip.style.getPropertyValue('--hint-shift'));
+      expect(unmoved + shift).toBe(expected);
+      expect(tip.hasAttribute('data-below')).toBe(below);
+      // The wrapper of the control, not the row, is what it is placed by.
+      expect(tip.parentElement).toHaveClass('relative');
+      expect(tip.parentElement).toContainElement(lento);
+    },
+  );
+
+  it('draws every state icon without a background square', () => {
+    attrs(base());
+    const state = card().getByRole('group', { name: 'Estado' });
+    expect(state.querySelector('path[d="M0 0h512v512H0z"]')).toBeNull();
+  });
+
+  it.each([
+    [
+      5,
+      { des: 12, vig: 8, ast: 6, von: 6 },
+      'Os dados não combinam com o nível. Os conjuntos iniciais são d8/d8/d8/d8, d10/d8/d8/d6 e d10/d10/d6/d6.',
+    ],
+    [
+      20,
+      { des: 8, vig: 8, ast: 8, von: 8 },
+      'Os dados não combinam com o nível. No nível 20 um dado básico sobe um passo; no 40, mais um.',
+    ],
+    [
+      40,
+      { des: 10, vig: 8, ast: 8, von: 8 },
+      'Os dados não combinam com o nível. No nível 20 um dado básico sobe um passo; no 40, mais um.',
+    ],
+  ] as const)('warns at level %i about dice that do not fit', (level, attributes, text) => {
+    attrs(base({ level, attributes }));
+    expect(card().getByText(text)).toBeInTheDocument();
+  });
+
+  it('does not warn about dice that fit the level', () => {
+    attrs(
+      base({ level: 20, attributes: { des: 8, vig: 10, ast: 8, von: 8 } }),
+    );
+    expect(card().queryByText(/não combinam/)).toBeNull();
+  });
+});
+
+describe('AffinitiesCard', () => {
+  const aff = (initial: Character, onChange?: (c: Character) => void) =>
+    render(
+      <Harness initial={initial} onChange={onChange}>
+        {(p) => <AffinitiesCard {...p} />}
+      </Harness>,
+    );
+  const select = (name: string) => screen.getByRole('combobox', { name });
+  const badge = (control: HTMLElement) =>
+    control.parentElement!.querySelector('[data-badge]');
+  const tip = (control: HTMLElement) =>
+    document.getElementById(control.getAttribute('aria-describedby')!)!;
+  /** Marked as changed by Guarda: on the cell, and a shield in the badge. */
+  const cue = (control: HTMLElement) => ({
+    cell: control.parentElement!.hasAttribute('data-guarded'),
+    shield: badge(control)?.querySelector('svg[aria-hidden="true"]') != null,
+    tooltip: /Guarda/.test(tip(control).textContent!),
+  });
+  const marked = { cell: true, shield: true, tooltip: true };
+  const unmarked = { cell: false, shield: false, tooltip: false };
+
+  it('is nine icons, each under a menu that explains the codes', () => {
+    aff(base());
+    const selects = screen.getAllByRole('combobox');
+    expect(selects.map((s) => s.getAttribute('aria-label'))).toEqual(
+      [
+        'físico',
+        'ar',
+        'raio',
+        'trevas',
+        'terra',
+        'fogo',
+        'gelo',
+        'luz',
+        'veneno',
+      ].map((name) => `${name}: sem afinidade`),
+    );
+    const fire = select('fogo: sem afinidade');
+    expect(within(fire).getByRole('group', { name: 'fogo' })).toContainElement(
+      within(fire).getAllByRole('option')[0],
+    );
+    expect(
+      within(fire)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([
+      '– · Dano normal.',
+      'RS · Perde metade dos PV desse tipo.',
+      'IM · Não perde PV desse tipo.',
+      'AB · Recupera PV em vez de perder.',
+      'VU · Perde o dobro de PV desse tipo.',
+    ]);
+    for (const control of selects) {
+      expect(
+        control.parentElement!.querySelector('svg[aria-hidden="true"]'),
+      ).not.toBeNull();
+      expect(badge(control)).toBeNull();
+    }
+  });
+
+  it('gives every damage type an icon of its own colour', () => {
+    aff(base());
+    const colours = screen
+      .getAllByRole('combobox')
+      .map((s) => s.parentElement!.querySelector('svg')!.getAttribute('class')!);
+    for (const c of colours) expect(c).toMatch(/\btext-dmg-[a-z]+\b/);
+    expect(new Set(colours).size).toBe(9);
+  });
+
+  it('spreads the cells across the card, keeping their size', () => {
+    aff(base());
+    const grid = screen.getAllByRole('combobox')[0].closest('.affinity-cell')!
+      .parentElement!.parentElement!;
+    expect(grid).toHaveClass('grid', 'justify-between');
+  });
+
+  it('shows no damage names and no legend', () => {
+    aff(base());
+    const name = screen.queryByText(/^físico$/i);
+    // Only inside the closed tooltip.
+    expect(name).not.toBeVisible();
+    expect(screen.queryByText(/RS Resistente ·/)).toBeNull();
+  });
+
+  it('stores a chosen Affinity, badges it, and removes the key on –', () => {
+    let last = base();
+    aff(last, (c) => (last = c));
+    fireEvent.change(select('fogo: sem afinidade'), {
+      target: { value: 'RS' },
+    });
+    expect(last.affinities).toEqual({ fire: 'RS' });
+    const fire = select('fogo: Resistente');
+    expect(badge(fire)).toHaveTextContent('RS');
+    expect(fire).toHaveValue('RS');
+    fireEvent.change(fire, { target: { value: '' } });
+    expect(last.affinities).toEqual({});
+    expect(badge(select('fogo: sem afinidade'))).toBeNull();
+  });
+
+  it('shows what Guarda changes, without changing what is stored', () => {
+    let last = base({
+      guard: true,
+      affinities: { fire: 'VU', ice: 'IM', air: 'RS' },
+    });
+    aff(last, (c) => (last = c));
+    const bolt = select('raio: Resistente (Guarda)');
+    expect(badge(bolt)).toHaveTextContent('RS');
+    expect(bolt).toHaveValue('');
+    const fire = select('fogo: sem afinidade (Guarda)');
+    expect(badge(fire)).toHaveTextContent('–');
+    expect(fire).toHaveValue('VU');
+    // Not changed by Guarda.
+    expect(badge(select('gelo: Imune'))).toHaveTextContent('IM');
+    expect(badge(select('ar: Resistente'))).toHaveTextContent('RS');
+    fireEvent.change(bolt, { target: { value: 'AB' } });
+    expect(last.affinities).toEqual({
+      fire: 'VU',
+      ice: 'IM',
+      air: 'RS',
+      bolt: 'AB',
+    });
+  });
+
+  it('marks on screen a Resistance that comes from Guarda', () => {
+    aff(base({ guard: true }));
+    const bolt = select('raio: Resistente (Guarda)');
+    expect(cue(bolt)).toEqual(marked);
+    expect(badge(bolt)).toHaveTextContent('RS');
+  });
+
+  it('marks on screen a Vulnerability that Guarda cancels', () => {
+    aff(base({ guard: true, affinities: { fire: 'VU' } }));
+    const fire = select('fogo: sem afinidade (Guarda)');
+    expect(cue(fire)).toEqual(marked);
+    expect(badge(fire)).toHaveTextContent('–');
+  });
+
+  it.each([
+    ['RS', 'Resistente'],
+    ['IM', 'Imune'],
+    ['AB', 'Absorve'],
+  ] as const)('marks nothing where Guarda leaves a stored %s', (code, effect) => {
+    aff(base({ guard: true, affinities: { fire: code } }));
+    const fire = select(`fogo: ${effect}`);
+    expect(cue(fire)).toEqual(unmarked);
+    expect(badge(fire)).toHaveTextContent(code);
+  });
+
+  it('marks nothing while Guarda is off', () => {
+    aff(base({ affinities: { fire: 'VU', ice: 'RS' } }));
+    expect(cue(select('fogo: Vulnerável'))).toEqual(unmarked);
+    expect(cue(select('gelo: Resistente'))).toEqual(unmarked);
+    expect(cue(select('raio: sem afinidade'))).toEqual(unmarked);
+  });
+
+  it('keeps a clicked menu quiet when its window gets focus again', () => {
+    aff(base());
+    const fire = select('fogo: sem afinidade');
+    const tip = document.getElementById(
+      fire.getAttribute('aria-describedby')!,
+    )!;
+    fireEvent.pointerDown(fire);
+    act(() => fire.focus());
+    fireEvent.click(fire);
+    // A window switch: blur and focus, while it stays the active element. A
+    // clicked select still matches :focus-visible.
+    fireEvent.blur(fire);
+    fireEvent.focus(fire);
+    expect(tip).not.toBeVisible();
+    // Once the focus has really left, the keyboard opens it again.
+    act(() => fire.blur());
+    act(() => fire.focus());
+    expect(tip).toBeVisible();
+  });
+
+  it('names the damage and the effect in a tooltip', () => {
+    aff(base({ guard: true }));
+    const fire = select('fogo: Resistente (Guarda)');
+    expect(fire).toHaveAccessibleDescription('Perde metade dos PV desse tipo.');
+    const tip = document.getElementById(
+      fire.getAttribute('aria-describedby')!,
+    )!;
+    expect(tip).not.toBeVisible();
+    fireEvent.pointerEnter(fire);
+    expect(tip).toBeVisible();
+    expect(tip).toHaveTextContent('Fogo');
+  });
+});
+
+describe('IdentityCard level up', () => {
+  const button = () =>
+    screen.queryByRole('button', { name: 'Subir de nível: gastar 10 EXP' });
+
+  it('shows the button from 10 EXP and not at 9', () => {
+    identity(base({ exp: 9 }));
+    expect(button()).toBeNull();
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '10' } });
+    expect(button()).toBeInTheDocument();
+    expect(button()).toHaveAttribute('title', 'Subir de nível: gastar 10 EXP');
+  });
+
+  it('raises the level, spends 10 EXP and hides itself', () => {
+    let last = base({ exp: 12 });
+    identity(base({ exp: 12, level: 5 }), { onChange: (c) => (last = c) });
+    fireEvent.click(button()!);
+    expect(last.level).toBe(6);
+    expect(last.exp).toBe(2);
+    expect(screen.getByLabelText('EXP')).toHaveValue(2);
+    expect(button()).toBeNull();
+  });
+
+  it('does not appear at level 50', () => {
+    identity(base({ exp: 10, level: 50 }));
+    expect(button()).toBeNull();
+  });
+});

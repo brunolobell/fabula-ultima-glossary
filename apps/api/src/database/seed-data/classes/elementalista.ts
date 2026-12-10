@@ -1,4 +1,4 @@
-import { classEntry, skill, spell } from '../helpers';
+import { classEntry, skill, spell, withGrants } from '../helpers';
 import { SeedEntry } from '../types';
 
 const CLASS = 'Elementalista';
@@ -68,15 +68,18 @@ Quem lança feitiços precisa seguir as regras de [[como-lancar-um-feitico]].
 > **Exemplo:** com uma [[espada-de-bronze]] e NP 2 neste Poder, o teste de Magia de um feitiço de Elementalista será **(DES + VIG) +3**, em vez de (AST + VON).`,
   ),
 
-  skill(
-    CLASS,
-    'Magia Elemental',
-    187,
-    10,
-    'A cada vez que adquire este Poder, você aprende um feitiço de Elementalista; os feitiços ofensivos da classe usam (AST + VON) no teste de Magia.',
-    `Sempre que adquirir este Poder, você **aprende um feitiço de Elementalista** (veja os feitiços nas páginas 188 e 189).
+  withGrants(
+    skill(
+      CLASS,
+      'Magia Elemental',
+      187,
+      10,
+      'A cada vez que adquire este Poder, você aprende um feitiço de Elementalista; os feitiços ofensivos da classe usam (AST + VON) no teste de Magia.',
+      `Sempre que adquirir este Poder, você **aprende um feitiço de Elementalista** (veja os feitiços nas páginas 188 e 189).
 
 Os feitiços ofensivos de Elementalista usam **(AST + VON)** no teste de Magia.`,
+    ),
+    { spells: { lists: ['elementalista'], perLevel: 1, known: true } },
   ),
 
   spell(CLASS, {

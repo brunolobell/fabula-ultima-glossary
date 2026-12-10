@@ -4,6 +4,7 @@ export const ENTRY_TYPES = [
   'skill',
   'heroic-skill',
   'peculiarity',
+  'feature',
   'spell',
   'equipment',
   'creature',
@@ -59,8 +60,146 @@ export interface ClassDetails {
   freeBenefits: string[];
   /** Machine-readable view of `freeBenefits`; drives the Classes list line and the Benefício filter. */
   traits: ClassTrait[];
+  /** The PV and PM free benefits are one +5 the player picks, not two; `traits` then holds both `hp` and `mp`. */
+  hpOrMp?: true;
   /** The Class's epigraph. */
   quote: string | null;
+}
+
+/** The kinds of Character Feature, one per Class sub-system option (ADR 0006). */
+export const FEATURE_KINDS = [
+  'dance',
+  'verse',
+  'key',
+  'tone',
+  'symbol',
+  'arcanum',
+  'therioform',
+  'magiseed',
+  'garden',
+  'psychic-gift',
+  'alchemy',
+  'infusion',
+  'magitech',
+  'project',
+  'armor-module',
+  'weapon-module',
+  'support-module',
+  'vehicle',
+  'cookbook',
+  'ingredient',
+  'invocation',
+  'camp-activity',
+  'misc',
+] as const;
+export type FeatureKind = (typeof FEATURE_KINDS)[number];
+
+/** The Class slug that gives each kind; null = any character; 'projects' = any Class with that trait. */
+export const FEATURE_KIND_CLASS: Record<FeatureKind, string | null> = {
+  dance: 'dancarino',
+  verse: 'virtuoso',
+  key: 'virtuoso',
+  tone: 'virtuoso',
+  symbol: 'simbolista',
+  arcanum: 'arcanista',
+  therioform: 'mutante',
+  magiseed: 'floralista',
+  garden: 'floralista',
+  'psychic-gift': 'esper',
+  alchemy: 'inventor',
+  infusion: 'inventor',
+  magitech: 'inventor',
+  project: 'projects',
+  'armor-module': 'piloto',
+  'weapon-module': 'piloto',
+  'support-module': 'piloto',
+  vehicle: 'piloto',
+  cookbook: 'gourmet',
+  ingredient: 'gourmet',
+  invocation: 'invocador',
+  'camp-activity': null,
+  misc: null,
+};
+
+/** The kinds whose options are tiers (básica, avançada, superior). */
+export const TIERED_KINDS: readonly FeatureKind[] = [
+  'alchemy',
+  'infusion',
+  'magitech',
+];
+
+/**
+ * The read-only kinds: nothing is picked, and `details.tier` is the NP of the
+ * Poder that opens the option (Invocação: Explosão 1, Praga 2, the others 3).
+ * Many Entries may share a tier.
+ */
+export const OPENED_KINDS: readonly FeatureKind[] = ['invocation'];
+
+/** What a Gourmet recipe effect asks the player to pick: a condition, a damage type or an Attribute. */
+export const FEATURE_CHOICES = [
+  'condition',
+  'damage-type',
+  'attribute',
+] as const;
+export type FeatureChoice = (typeof FEATURE_CHOICES)[number];
+
+export interface FeatureDetails {
+  kind: FeatureKind;
+  /** Slug of the Class whose sub-system it belongs to; null for a Camp Activity. */
+  classSlug: string | null;
+  /**
+   * Tiered kinds: 1 básica, 2 avançada, 3 superior (one Entry per tier). Opened
+   * kinds: the NP that opens it. No other kind has one.
+   */
+  tier?: 1 | 2 | 3;
+  /** Spells this option gives once the character owns it (the Magisferas). */
+  grants?: { spells: SkillSpellGrant };
+  /** Recipe effects (`cookbook`) only: what the effect asks the player to pick. */
+  choice?: FeatureChoice;
+}
+
+/** One pool of Character Features a Skill gives: perLevel × NP + base, over every kind in `kinds`. */
+export interface FeatureGrant {
+  kinds: FeatureKind[];
+  /** Integer of 0 or more. */
+  perLevel: number;
+  /** Integer of 1 or more. */
+  base?: number;
+  /** Each of these kinds needs at least one pick (Magicanto: an Escala and a Tom). */
+  atLeastOne?: FeatureKind[];
+  /** Kinds whose Entries may be owned more than once (Piloto weapon modules). */
+  repeatable?: FeatureKind[];
+  /** Each pick needs the previous tier of the same kind (Engenhocas). */
+  tiered?: true;
+}
+
+/** Spells a Skill or Heroic Skill gives a character (not the Creature Assembler's `SpellGrant`). */
+export interface SkillSpellGrant {
+  /** Class slugs whose Spell Entries can be picked; empty = the player types the Spell in (Imitação Mágica). */
+  lists: string[];
+  /** Spells per Skill Level (per take for a Heroic Skill). */
+  perLevel: number;
+  /** Spells on top of perLevel × level (Imitação Mágica: 2). */
+  base?: number;
+  /** Only offensive Spells (Forjar Feitiço). */
+  offensiveOnly?: true;
+  /** Each take's Spells come from one list (Feitiços Extras). */
+  sameList?: true;
+  /** Whether these count as Spells the character knows (Heroic requirements). */
+  known: boolean;
+  /** One more Spell at each of these character levels (ascending, 2 to 50): the Magisferas at 20 and 40. */
+  atLevels?: number[];
+}
+
+/** What taking a Skill or Heroic Skill gives a character, as data. */
+export interface Grants {
+  spells?: SkillSpellGrant;
+  /** A Heroic Skill that raises another Skill's Spell limit (Domínio Quimérico). */
+  spellLimit?: { skill: string; perTake: number };
+  /** A Heroic Skill that is itself a supreme Spell of a Class (Cometa, Esperança, Vulcão). */
+  supremeSpell?: { classSlug: string };
+  /** The Character Features a Skill gives (never a Heroic Skill). */
+  features?: FeatureGrant[];
 }
 
 export interface SkillDetails {
@@ -68,6 +207,7 @@ export interface SkillDetails {
   classSlug: string;
   /** How many times the Skill can be taken (its maximum NP); 1 if not repeatable. */
   maxLevel: number;
+  grants?: Grants;
 }
 
 /** What a Heroic Skill demands before it can be taken. */
@@ -86,6 +226,7 @@ export interface HeroicSkillDetails {
   requirements: HeroicSkillRequirements;
   /** Whether the same Heroic Skill can be taken more than once. */
   repeatable: boolean;
+  grants?: Grants;
 }
 
 export interface PeculiarityDetails {
@@ -754,6 +895,7 @@ export interface DetailsByType {
   skill: SkillDetails;
   'heroic-skill': HeroicSkillDetails;
   peculiarity: PeculiarityDetails;
+  feature: FeatureDetails;
   spell: SpellDetails;
   equipment: EquipmentDetails;
   creature: CreatureDetails | CreatureGroupDetails;

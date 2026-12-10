@@ -1,4 +1,4 @@
-import { classEntry, skill, spell } from '../helpers';
+import { classEntry, skill, spell, withGrants } from '../helpers';
 import { SeedEntry } from '../types';
 
 const CLASS = 'Entropista';
@@ -49,15 +49,18 @@ Quem lança feitiços segue as regras de [[como-lancar-um-feitico]].
 Veja [[rituais]].`,
   ),
 
-  skill(
-    CLASS,
-    'Magia Entrópica',
-    191,
-    10,
-    'A cada vez que adquire este Poder, você aprende um feitiço de Entropista; os feitiços ofensivos da classe usam (AST + VON) no teste de Magia.',
-    `Sempre que adquirir este Poder, você **aprende um feitiço de Entropista** (veja as páginas 192 e 193).
+  withGrants(
+    skill(
+      CLASS,
+      'Magia Entrópica',
+      191,
+      10,
+      'A cada vez que adquire este Poder, você aprende um feitiço de Entropista; os feitiços ofensivos da classe usam (AST + VON) no teste de Magia.',
+      `Sempre que adquirir este Poder, você **aprende um feitiço de Entropista** (veja as páginas 192 e 193).
 
 Os feitiços ofensivos de Entropista usam **(AST + VON)** no teste de Magia.`,
+    ),
+    { spells: { lists: ['entropista'], perLevel: 1, known: true } },
   ),
 
   skill(

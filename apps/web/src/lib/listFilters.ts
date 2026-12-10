@@ -6,6 +6,7 @@ import type {
   EntrySummary,
   EntryType,
   EquipmentDetails,
+  FeatureDetails,
   HeroicSkillDetails,
   SkillDetails,
   ServiceDetails,
@@ -29,6 +30,7 @@ import {
   isCreatureGroup,
 } from './creatures';
 import { EQUIPMENT_KIND_FILTERS, kindFromParam } from './equipmentKinds';
+import { FEATURE_KINDS } from './features';
 import { isOpenToAll } from './requirements';
 import { SOURCE_LABEL } from './sources';
 import {
@@ -167,6 +169,22 @@ const ROWS: Partial<Record<EntryType, RowSpec[]>> = {
     bookRow,
   ],
   peculiarity: [bookRow],
+  feature: [
+    {
+      param: 'tipo',
+      label: 'Tipo',
+      values: (e) => [(e.details as FeatureDetails).kind],
+      labelOf: (value) =>
+        FEATURE_KINDS.find((k) => k.id === value)?.label ?? value,
+      order: FEATURE_KINDS.map((k) => k.id),
+    },
+    // A Camp Activity has no Class, so it drops out once one is chosen.
+    classRow('Classe', (e) => {
+      const { classSlug } = e.details as FeatureDetails;
+      return classSlug ? [classSlug] : [];
+    }),
+    bookRow,
+  ],
   spell: [
     classRow('Classe', (e) => [(e.details as SpellDetails).classSlug]),
     {

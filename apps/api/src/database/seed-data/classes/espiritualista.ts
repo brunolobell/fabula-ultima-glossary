@@ -1,4 +1,4 @@
-import { classEntry, skill, spell } from '../helpers';
+import { classEntry, skill, spell, withGrants } from '../helpers';
 import { SeedEntry } from '../types';
 
 const CLASS = 'Espiritualista';
@@ -52,15 +52,18 @@ Veja [[rituais]].`,
 O aliado recebe um bônus igual à **força do seu Laço** com ele no próximo teste que fizer até o fim da cena.`,
   ),
 
-  skill(
-    CLASS,
-    'Magia Espiritual',
-    197,
-    10,
-    'A cada vez que adquire este Poder, você aprende um feitiço de Espiritualista; os feitiços ofensivos da classe usam (AST + VON) no teste de Magia.',
-    `Sempre que adquirir este Poder, você **aprende um feitiço de Espiritualista** (veja as páginas 198 e 199).
+  withGrants(
+    skill(
+      CLASS,
+      'Magia Espiritual',
+      197,
+      10,
+      'A cada vez que adquire este Poder, você aprende um feitiço de Espiritualista; os feitiços ofensivos da classe usam (AST + VON) no teste de Magia.',
+      `Sempre que adquirir este Poder, você **aprende um feitiço de Espiritualista** (veja as páginas 198 e 199).
 
 Os feitiços ofensivos de Espiritualista usam **(AST + VON)** no teste de Magia.`,
+    ),
+    { spells: { lists: ['espiritualista'], perLevel: 1, known: true } },
   ),
 
   skill(

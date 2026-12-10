@@ -42,15 +42,7 @@ O Livro Básico já permite Arcanos personalizados; no mundo de jogo eles combin
 - **Moderação:** nenhum Arcano deve fazer "um pouco de tudo" nem ser uma versão melhorada de outro.
 - **Domínios úteis e sem redundância:** a personalidade e os temas do Arcano precisam servir aos rituais de arcanismo.
 
-O livro dá dois exemplos prontos:
-
-> **Arcano do Touro.** Domínios: paciência, tenacidade, terra.
-> **Fundir:** você é imune às condições fraco e enfurecido; ao recuperar PM, recupera 5 PM adicionais.
-> **Dispensar (Terremoto):** escolha qualquer quantidade de criaturas que você veja; cada uma sofre 30 pontos de dano de terra, que ignora Resistências.
-
-> **Boudicca, a Lança Rebelde** (mais forte que a média por ter surgido de uma Revelação). Domínios: batalha, independência, rebelião.
-> **Fundir:** seus ataques causam 5 pontos de dano adicional; todo dano que você causa vira de luz, e esse tipo não pode ser alterado.
-> **Dispensar (Segunda Chance):** escolha qualquer quantidade de criaturas que você veja; cada uma recupera 30 PV e se recupera de todas as condições (40 PV a partir do 20° nível; 50 a partir do 40°). Só pode ser usado se você estiver em crise.
+O livro dá dois exemplos prontos, cada um com a sua página: [[arcano-do-touro]] e [[boudicca-a-lanca-rebelde]] (esta, mais forte que a média por ter nascido de uma Revelação).
 
 ### Deuses, demônios e rio das almas (p. 71-73)
 

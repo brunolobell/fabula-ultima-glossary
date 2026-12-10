@@ -1,3 +1,4 @@
+import { campActivities, campActivityTable } from './features/camp-activities';
 import { inBook, rule } from './helpers';
 import { SeedEntry } from './types';
 
@@ -75,99 +76,6 @@ Veja também [[jornadas-e-viagens]] e [[servicos-e-transporte]].`,
   restTags,
 );
 
-const camp = (name: string, target: string, text: string) =>
-  `## ${name}\n\n**Alvo:** ${target}\n\n${text}`;
-
-const campActivities = [
-  camp(
-    'Aulas de Combate',
-    'um aliado',
-    'Uma vez antes do próximo descanso, depois de fazer um teste de Precisão ou um teste de Magia para um feitiço ofensivo, o alvo pode somar **+4** ao resultado.',
-  ),
-  camp(
-    'Aulas de Magia',
-    'um aliado',
-    'Escolha **um** feitiço que você conhece. Uma vez antes do próximo descanso, o alvo pode fazer a ação Feitiço para lançar esse feitiço (ele ainda paga o custo em PM e faz os testes de Magia necessários).',
-  ),
-  camp(
-    'Cartografia',
-    'você',
-    'Uma vez antes do próximo descanso, depois de o grupo fazer um teste de Viagem (veja [[jornadas-e-viagens]]), você pode rolar o dado de novo, mas **deve manter o novo resultado**.',
-  ),
-  camp(
-    'Colheita',
-    'um personagem da classe Gourmet',
-    `Você busca ingredientes na área: descreva como e role **1d6**.
-
-- **1.** O grupo todo se envolve, no fim deste descanso, num conflito fácil contra uma ameaça de nível igual ao do grupo.
-- **2.** O alvo recebe **2** ingredientes de sabores aleatórios.
-- **3 a 5.** O alvo recebe **3** ingredientes de sabores aleatórios.
-- **6.** O alvo recebe **3** ingredientes de sabores à escolha dele.`,
-  ),
-  camp(
-    'Corujão',
-    'você',
-    'Você gera **3 pontos de progresso** para um único projeto à sua escolha (veja [[projetos]]).',
-  ),
-  camp(
-    'Devaneio',
-    'você',
-    'Uma vez antes do próximo descanso, quando você perder PV por qualquer motivo, pode reduzir essa perda de PV à **metade**.',
-  ),
-  camp(
-    'Exercícios',
-    'você',
-    'Uma vez antes do próximo descanso, se estiver prestes a sofrer uma ou mais [[condicoes]] vindas da mesma fonte, você pode escolher **não sofrer nenhuma** delas.',
-  ),
-  camp(
-    'Exploração',
-    'você ou um aliado',
-    `Você procura itens úteis: descreva como e role **1d6**.
-
-- **1.** Você recupera só **metade** dos PV e PM normais neste descanso.
-- **2.** O alvo recupera **2 PI**.
-- **3 a 5.** O alvo recupera **3 PI**.
-- **6.** O alvo recupera **3 PI** e você encontra zênites iguais a (**50 × seu nível**).
-
-Veja [[pontos-de-inventario]].`,
-  ),
-  camp(
-    'Forja de Acampamento',
-    'você',
-    'Escolha **um**: consertar um item danificado do grupo; ou criar uma única arma, armadura ou escudo **básico** à sua escolha, sem pagar o custo em zênites (veja [[equipamento]]); ou destruir um equipamento do grupo e obter um **material** de valor igual ao custo do item destruído (os materiais são detalhados na p. 74 do Atlas Natural Fantasy).',
-  ),
-  camp(
-    'Massagem',
-    'um aliado',
-    'Uma vez antes do próximo descanso, se o alvo precisar gastar PM, o custo cai pela **metade**. Isto não vale para o custo de um ritual (veja [[rituais]]).',
-  ),
-  camp(
-    'Mensagem Motivacional',
-    'um aliado',
-    'Uma vez antes do próximo descanso, se o alvo estiver prestes a recuperar PM, ele pode **dobrar** o número de PM recuperados.',
-  ),
-  camp(
-    'Planejamento',
-    'um aliado',
-    'Uma vez antes do próximo descanso, depois de o alvo ser o líder de um teste em grupo (veja [[testes-em-grupo]]) ou de fazer um teste para examinar algo ou alguém, ele recebe **+4** no resultado do teste.',
-  ),
-  camp(
-    'Porção Dupla',
-    'um aliado',
-    'Uma vez antes do próximo descanso, se o alvo estiver prestes a recuperar PV, ele pode **dobrar** a quantidade de PV recuperados.',
-  ),
-  camp(
-    'Sono Profundo',
-    'você',
-    'Uma vez antes do próximo descanso, você pode fazer uma **ação adicional** no seu turno durante um conflito. Ela deve ser [[equipamento-acao]], [[impedimento]] ou [[inventario]].',
-  ),
-  camp(
-    'Treinamento Marcial',
-    'você',
-    'Uma vez antes do próximo descanso, quando faz um ataque, você pode dar a ele a propriedade **multi (2)** ou aumentar a propriedade multi dele em **1**.\n\n> **Nota:** o livro diz "antes do próximo descanso *longo*", mas o jogo só tem um tipo de descanso. Tratamos como "próximo descanso", como nas outras atividades.',
-  ),
-].join('\n\n');
-
 const atividadesDeAcampamento = rule(
   'Atividades de Acampamento',
   130,
@@ -192,7 +100,11 @@ Muitas atividades dão um benefício que só pode ser usado **uma vez antes do p
 
 Você pode criar atividades novas para os personagens, mantendo o mesmo nível de poder. Se o grupo adora culinária fantástica, cada atividade pode ser um **prato especial** do personagem, sempre com um aliado como alvo.
 
-${campActivities}
+## As 15 atividades
+
+Cada atividade tem a sua página, com o texto completo.
+
+${campActivityTable}
 
 Veja também [[descanso]].`,
   [...restTags, 'regra opcional'],
@@ -408,6 +320,6 @@ export const restAndTravelRules: SeedEntry[] = [
   descanso,
   pontosDeInventario,
   jornadas,
-  ...inBook('natural-fantasy', [atividadesDeAcampamento]),
+  ...inBook('natural-fantasy', [atividadesDeAcampamento, ...campActivities]),
   ...inBook('techno-fantasy', [escalaVeicular]),
 ];

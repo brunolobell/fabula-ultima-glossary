@@ -3,7 +3,10 @@ import type {
   CreatureDetails,
   Entry,
   EntryWithChildren,
+  EquipmentDetails,
+  FeatureKind,
   Role,
+  SpellDetails,
 } from '../api/types';
 import { npcSpells } from '../../../api/src/database/seed-data/npc-spells-data';
 import {
@@ -52,6 +55,160 @@ const magiaElemental: Entry = {
   body: '',
   page: 187,
   details: { classSlug: 'elementalista', maxLevel: 10 },
+};
+
+// Three more Skills, so Elementalista can reach level 10 in the Character Builder.
+const elementalSkill = (
+  id: string,
+  slug: string,
+  name: string,
+  maxLevel: number,
+  page: number,
+): Entry => ({
+  ...magiaElemental,
+  id,
+  slug,
+  name,
+  summary: `${name}, Poder de Elementalista.`,
+  page,
+  details: { classSlug: 'elementalista', maxLevel },
+});
+
+const magiaRitualistica = elementalSkill(
+  '60',
+  'magia-ritualistica-elementalista',
+  'Magia Ritualística',
+  1,
+  187,
+);
+const cataclismo = elementalSkill('61', 'cataclismo', 'Cataclismo', 5, 186);
+const conjuracaoAstuta = elementalSkill(
+  '62',
+  'conjuracao-astuta',
+  'Conjuração Astuta',
+  5,
+  186,
+);
+
+/** A Class whose free benefit is "+5 PV or +5 PM, your choice". */
+const dancarino: Entry = {
+  ...base,
+  id: '63',
+  slug: 'dancarino',
+  name: 'Dançarino',
+  type: 'class',
+  source: 'high-fantasy',
+  summary: 'Acrobata que dirige forças espirituais.',
+  body: '',
+  page: 138,
+  details: {
+    otherNames: ['Acrobata'],
+    quote: null,
+    freeBenefits: [
+      'Aumenta permanentemente seus PV ou PM máximos em 5 (à sua escolha).',
+    ],
+    traits: ['hp', 'mp'],
+    hpOrMp: true,
+  },
+};
+
+const danca: Entry = {
+  ...magiaElemental,
+  id: '64',
+  slug: 'danca',
+  name: 'Dança',
+  summary: 'Aprende uma Dança.',
+  page: 139,
+  source: 'high-fantasy',
+  details: {
+    classSlug: 'dancarino',
+    maxLevel: 10,
+    grants: { features: [{ kinds: ['dance'], perLevel: 1 }] },
+  },
+};
+
+/** The Skills, Spell and Heroic Skill the Character Builder's Feitiços tab needs. */
+const magiaElementalGranting: Entry = {
+  ...magiaElemental,
+  details: {
+    classSlug: 'elementalista',
+    maxLevel: 10,
+    grants: {
+      spells: { lists: ['elementalista'], perLevel: 1, known: true },
+    },
+  },
+};
+
+const refugioElemental: Entry = {
+  ...base,
+  id: '65',
+  slug: 'refugio-elemental',
+  name: 'Refúgio Elemental',
+  type: 'spell',
+  summary: 'Protege as criaturas de um tipo de dano.',
+  body: '',
+  page: 189,
+  details: {
+    classSlug: 'elementalista',
+    mpCost: '5 × A',
+    target: 'Até três criaturas',
+    duration: 'Cena',
+    offensive: false,
+  },
+};
+
+const quimerista: Entry = {
+  ...base,
+  id: '66',
+  slug: 'quimerista',
+  name: 'Quimerista',
+  type: 'class',
+  summary: 'Imita os feitiços das criaturas.',
+  body: '',
+  page: 218,
+  details: {
+    otherNames: ['Druida'],
+    quote: null,
+    freeBenefits: ['Aumenta seus PM máximos em 5.'],
+    traits: ['mp'],
+  },
+};
+
+const imitacaoMagica: Entry = {
+  ...base,
+  id: '67',
+  slug: 'imitacao-magica',
+  name: 'Imitação Mágica',
+  type: 'skill',
+  summary: 'Aprende os feitiços de feras, monstros e plantas.',
+  body: '',
+  page: 219,
+  details: {
+    classSlug: 'quimerista',
+    maxLevel: 10,
+    grants: { spells: { lists: [], perLevel: 1, base: 2, known: true } },
+  },
+};
+
+const vulcao: Entry = {
+  ...base,
+  id: '68',
+  slug: 'vulcao',
+  name: 'Vulcão',
+  type: 'heroic-skill',
+  summary: 'O feitiço supremo de Elementalista.',
+  body: '',
+  page: 241,
+  details: {
+    requirements: {
+      classes: ['elementalista'],
+      required: 1,
+      alsoRequires: [],
+      note: null,
+    },
+    repeatable: false,
+    grants: { supremeSpell: { classSlug: 'elementalista' } },
+  },
 };
 
 const raio: Entry = {
@@ -500,6 +657,41 @@ const fulgur: Entry = {
   },
 };
 
+/** A Dança, as the seed writes it: a `feature` Entry of the Dançarino. */
+const dance = (
+  id: string,
+  slug: string,
+  name: string,
+  summary: string,
+  page: number,
+): Entry => ({
+  ...base,
+  id,
+  slug,
+  name,
+  type: 'feature',
+  source: 'high-fantasy',
+  summary,
+  body: '**Duração:** instantânea',
+  page,
+  tags: ['característica', 'dança', 'dançarino'],
+  details: { kind: 'dance', classSlug: 'dancarino' },
+});
+const dancaDoAnjo = dance(
+  '90',
+  'danca-do-anjo',
+  'Dança do Anjo',
+  'Resistência ou dano de luz.',
+  140,
+);
+const dancaDoLeao = dance(
+  '91',
+  'danca-do-leao',
+  'Dança do Leão',
+  'Recupera uma condição.',
+  140,
+);
+
 const DETAILS: Record<string, Entry | EntryWithChildren> = Object.fromEntries(
   [
     tracos,
@@ -521,8 +713,293 @@ const DETAILS: Record<string, Entry | EntryWithChildren> = Object.fromEntries(
     npcSpellsRule,
     fulgur,
     criar,
+    dancaDoAnjo,
+    dancaDoLeao,
   ].map((e) => [e.slug, 'children' in e ? e : { ...e, children: [] }]),
 );
+
+/** Feitiços Extras and the two other Spell lists it picks from. */
+const spellListClass = (id: string, slug: string, name: string): Entry => ({
+  ...quimerista,
+  id,
+  slug,
+  name,
+});
+const spellOfList = (
+  id: string,
+  slug: string,
+  name: string,
+  classSlug: string,
+): Entry => ({
+  ...refugioElemental,
+  id,
+  slug,
+  name,
+  details: { ...(refugioElemental.details as SpellDetails), classSlug },
+});
+const feiticosExtras: Entry = {
+  ...pvExtras,
+  id: '69',
+  slug: 'feiticos-extras',
+  name: 'Feitiços Extras',
+  details: {
+    requirements: { classes: [], required: 0, alsoRequires: [], note: null },
+    repeatable: false,
+    grants: {
+      spells: {
+        lists: ['elementalista', 'entropista', 'espiritualista'],
+        perLevel: 2,
+        sameList: true,
+        known: true,
+      },
+    },
+  },
+};
+const spellListEntries: Entry[] = [
+  feiticosExtras,
+  spellListClass('70', 'entropista', 'Entropista'),
+  spellListClass('71', 'espiritualista', 'Espiritualista'),
+  spellOfList('72', 'acelerar', 'Acelerar', 'entropista'),
+  spellOfList('73', 'aura', 'Aura', 'espiritualista'),
+];
+
+/** The Character Builder's Equipamento tab (Katana and Anel are always served). */
+const item = (
+  id: string,
+  slug: string,
+  name: string,
+  details: EquipmentDetails,
+): Entry => ({
+  ...katana,
+  id,
+  slug,
+  name,
+  summary: `${name}.`,
+  tags: ['equipamento'],
+  details,
+});
+const equipmentEntries: Entry[] = [
+  item('80', 'camisa-de-seda', 'Camisa de seda', {
+    kind: 'armor',
+    rarity: 'basic',
+    martial: false,
+    cost: 100,
+    defense: 'Dado de DES +1',
+    magicDefense: 'dado de AST +2',
+    initiative: -1,
+  }),
+  item('81', 'cota-de-placas', 'Cota de placas', {
+    kind: 'armor',
+    rarity: 'basic',
+    martial: true,
+    cost: 400,
+    defense: '12',
+    magicDefense: 'Dado de AST',
+    initiative: -4,
+  }),
+  item('82', 'escudo-de-bronze', 'Escudo de bronze', {
+    kind: 'shield',
+    rarity: 'basic',
+    martial: false,
+    cost: 100,
+    defense: '+2',
+  }),
+  item('83', 'adaga-de-aco', 'Adaga de aço', {
+    kind: 'weapon',
+    rarity: 'basic',
+    martial: false,
+    cost: 150,
+    category: 'Adagas',
+    accuracy: 'DES + AST',
+    accuracyBonus: 1,
+    damage: 4,
+    damageType: 'físico',
+    hands: 1,
+    range: 'melee',
+  }),
+  item('84', 'anel-de-fogo', 'Anel de Fogo', {
+    kind: 'accessory',
+    rarity: 'rare',
+    martial: false,
+    cost: 800,
+  }),
+];
+
+/** The Class and Skill that put a shield in the main hand. */
+const guardiao: Entry = {
+  ...quimerista,
+  id: '85',
+  slug: 'guardiao',
+  name: 'Guardião',
+  summary: 'Protetor de armadura.',
+  page: 202,
+  details: {
+    otherNames: [],
+    quote: null,
+    freeBenefits: ['Pode equipar armaduras e escudos marciais.'],
+    traits: ['hp', 'armor', 'shield'],
+  },
+};
+const duploEscudeiro: Entry = {
+  ...magiaElemental,
+  id: '86',
+  slug: 'duplo-escudeiro',
+  name: 'Duplo Escudeiro',
+  summary: 'Um escudo também na mão dominante.',
+  page: 203,
+  details: { classSlug: 'guardiao', maxLevel: 1 },
+};
+
+/** The Character Builder's Características tab: what is picked, and who grants it. */
+const option = (
+  id: string,
+  slug: string,
+  name: string,
+  kind: FeatureKind,
+  classSlug: string | null,
+  tier?: 1 | 2 | 3,
+): Entry => ({
+  ...dancaDoAnjo,
+  id,
+  slug,
+  name,
+  summary: `${name}, em resumo.`,
+  details: { kind, classSlug, ...(tier && { tier }) },
+});
+const virtuoso: Entry = {
+  ...dancarino,
+  id: '92',
+  slug: 'virtuoso',
+  name: 'Virtuoso',
+  summary: 'Músico mágico.',
+  page: 148,
+  details: {
+    otherNames: [],
+    quote: null,
+    freeBenefits: ['Aumenta permanentemente seus PM máximos em 5.'],
+    traits: ['mp'],
+  },
+};
+const magicanto: Entry = {
+  ...danca,
+  id: '93',
+  slug: 'magicanto',
+  name: 'Magicanto',
+  page: 149,
+  details: {
+    classSlug: 'virtuoso',
+    maxLevel: 10,
+    grants: {
+      features: [
+        {
+          kinds: ['key', 'tone'],
+          perLevel: 1,
+          base: 1,
+          atLeastOne: ['key', 'tone'],
+        },
+      ],
+    },
+  },
+};
+const irmaozao: Entry = {
+  ...voo,
+  id: '94',
+  slug: 'irmaozao',
+  name: 'Irmãozão',
+  summary: 'Cuida do grupo no acampamento.',
+  page: 125,
+};
+/** The Gourmet, its Poder Culinária (a carry limit, no grant) and four recipe effects. */
+const gourmet: Entry = {
+  ...dancarino,
+  id: '110',
+  slug: 'gourmet',
+  name: 'Gourmet',
+  source: 'natural-fantasy',
+  summary: 'Cozinha iguarias de efeitos sorteados.',
+  page: 148,
+  details: {
+    otherNames: [],
+    quote: null,
+    freeBenefits: ['Aumenta permanentemente seus Pontos de Inventário em 2.'],
+    traits: ['ip', 'projects'],
+  },
+};
+const culinaria: Entry = {
+  ...danca,
+  id: '111',
+  slug: 'culinaria',
+  name: 'Culinária',
+  source: 'natural-fantasy',
+  summary: 'Combina ingredientes em iguarias.',
+  page: 149,
+  details: { classSlug: 'gourmet', maxLevel: 5 },
+};
+const recipeEffect = (
+  id: string,
+  slug: string,
+  name: string,
+  choice?: 'condition' | 'damage-type' | 'attribute',
+): Entry => ({
+  ...option(id, slug, name, 'cookbook', 'gourmet'),
+  source: 'natural-fantasy',
+  page: 152,
+  details: { kind: 'cookbook', classSlug: 'gourmet', ...(choice && { choice }) },
+});
+const gourmetEntries: Entry[] = [
+  gourmet,
+  culinaria,
+  recipeEffect('112', 'causar-condicao', 'Causar condição', 'condition'),
+  recipeEffect('113', 'causar-dano', 'Causar dano', 'damage-type'),
+  recipeEffect('114', 'dado-maior', 'Dado maior', 'attribute'),
+  recipeEffect('115', 'recuperar-pv', 'Recuperar PV'),
+];
+
+const featureEntries: Entry[] = [
+  option('95', 'danca-do-unicornio', 'Dança do Unicórnio', 'dance', 'dancarino'),
+  virtuoso,
+  magicanto,
+  option('96', 'escala-da-chama', 'Escala da Chama', 'key', 'virtuoso'),
+  option('97', 'escala-da-geada', 'Escala da Geada', 'key', 'virtuoso'),
+  option('98', 'tom-agitado', 'Tom Agitado', 'tone', 'virtuoso'),
+  irmaozao,
+  option('99', 'colheita', 'Colheita', 'camp-activity', null),
+  option('100', 'porcao-dupla', 'Porção Dupla', 'camp-activity', null),
+  option('101', 'sono-profundo', 'Sono Profundo', 'camp-activity', null),
+  {
+    ...danca,
+    id: '102',
+    slug: 'invocacao',
+    name: 'Invocação',
+    page: 155,
+    source: 'natural-fantasy',
+    details: { classSlug: 'invocador', maxLevel: 3 },
+  },
+  option(
+    '103',
+    'aero-explosao',
+    'Aero Explosão',
+    'invocation',
+    'invocador',
+    1,
+  ),
+  option(
+    '104',
+    'aero-praga',
+    'Aero Praga',
+    'invocation',
+    'invocador',
+    2,
+  ),
+  option(
+    '105',
+    'brisa',
+    'Brisa',
+    'invocation',
+    'invocador',
+    3,
+  ),
+];
 
 const HEAVY_FORGES = ['quick-assembly', 'quick-assembly-role', 'npc-spells'];
 
@@ -559,20 +1036,57 @@ const fold = (s: string) =>
  * `stale`: serve the Quick Assembly Rules as an older seed wrote them (no Negative
  * Skills), as a browser can when it holds a cached response from before a re-seed.
  * `groups`: also serve the Creature Group "Fantasmas" and its two members.
+ * `builder`: also serve three more Elementalista Skills (max NP 1, 5 and 5),
+ * the "PV or PM" Class Dançarino with one Skill, and what grants Spells (Magia
+ * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
+ * supreme Heroic Skill Vulcão), two armors, a shield, a one-handed weapon, a
+ * rare accessory, the Guardião with Duplo Escudeiro and the two
+ * Peculiarities, for the Character Builder. Also what its Características tab
+ * picks: a third Dança, the Virtuoso with Magicanto (two Escalas, one Tom),
+ * the Peculiaridade Irmãozão and three camp activities, and what it lists
+ * read-only: the Poder Invocação and three Invocações (Explosão, Praga, Brisa),
+ * and the Gourmet with Culinária and four recipe effects (a condition, a damage
+ * type and an Attribute to choose, and one with no choice).
+ * `spellLists`: also serve Feitiços Extras, with the Entropista and
+ * Espiritualista Classes and one Spell of each.
  */
 export function mockApi({
   stale = false,
   groups = false,
   vol1 = false,
   peculiarities = false,
+  builder = false,
+  spellLists = false,
 }: {
   stale?: boolean;
   groups?: boolean;
   vol1?: boolean;
   peculiarities?: boolean;
+  builder?: boolean;
+  spellLists?: boolean;
 } = {}) {
   const extra: Entry[] = [
-    ...(peculiarities ? [grilhoes, voo] : []),
+    ...(peculiarities || builder ? [grilhoes, voo] : []),
+    ...(builder
+      ? [
+          magiaElementalGranting,
+          magiaRitualistica,
+          cataclismo,
+          conjuracaoAstuta,
+          dancarino,
+          danca,
+          refugioElemental,
+          quimerista,
+          imitacaoMagica,
+          vulcao,
+          ...equipmentEntries,
+          guardiao,
+          duploEscudeiro,
+          ...featureEntries,
+          ...gourmetEntries,
+        ]
+      : []),
+    ...(spellLists ? spellListEntries : []),
     ...(vol1 ? [dragaoArboreo] : []),
     ...(groups ? [fantasmas, espectro, aparicao] : []),
   ];

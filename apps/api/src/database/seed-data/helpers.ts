@@ -2,12 +2,15 @@ import {
   ClassTrait,
   CreatureDetails,
   EntrySource,
+  FeatureChoice,
+  FeatureKind,
+  Grants,
   Medium,
 } from '../../entries/entry-types';
 import { slugify } from '../../entries/slug';
 import { SeedEntry } from './types';
 
-type Of<T extends SeedEntry['type']> = Extract<SeedEntry, { type: T }>;
+export type Of<T extends SeedEntry['type']> = Extract<SeedEntry, { type: T }>;
 
 export const rule = (
   name: string,
@@ -34,6 +37,7 @@ export interface ClassInput {
   quote: string | null;
   freeBenefits: string[];
   traits: ClassTrait[];
+  hpOrMp?: true;
 }
 
 export const classEntry = ({
@@ -41,11 +45,18 @@ export const classEntry = ({
   quote,
   freeBenefits,
   traits,
+  hpOrMp,
   ...rest
 }: ClassInput): Of<'class'> => ({
   type: 'class',
   tags: ['classe'],
-  details: { otherNames, quote, freeBenefits, traits },
+  details: {
+    otherNames,
+    quote,
+    freeBenefits,
+    traits,
+    ...(hpOrMp ? { hpOrMp } : {}),
+  },
   ...rest,
 });
 
@@ -107,6 +118,12 @@ export const heroicSkill = ({
   ...rest,
 });
 
+/** The Skill or Heroic Skill with what it grants (`details.grants`). */
+export const withGrants = <T extends Of<'skill'> | Of<'heroic-skill'>>(
+  entry: T,
+  grants: Grants,
+): T => ({ ...entry, details: { ...entry.details, grants } });
+
 export interface PeculiarityInput {
   name: string;
   /** Set it only to resolve a slug collision with the same Peculiarity in another Atlas. */
@@ -128,6 +145,91 @@ export const peculiarity = ({
   details: { requirement: requirement ?? null },
   ...rest,
 });
+
+/** How the tags (and so the search) name each kind of Character Feature. */
+const FEATURE_TAG: Record<FeatureKind, string> = {
+  dance: 'dança',
+  verse: 'verso',
+  key: 'escala',
+  tone: 'tom',
+  symbol: 'símbolo',
+  arcanum: 'arcano',
+  therioform: 'terioforma',
+  magiseed: 'magissemente',
+  garden: 'jardim',
+  'psychic-gift': 'dom',
+  alchemy: 'alquimia',
+  infusion: 'infusão',
+  magitech: 'tecnomagia',
+  project: 'projeto',
+  'armor-module': 'módulo de armadura',
+  'weapon-module': 'módulo de arma',
+  'support-module': 'módulo de suporte',
+  vehicle: 'estrutura',
+  cookbook: 'receita',
+  ingredient: 'ingrediente',
+  invocation: 'invocação',
+  'camp-activity': 'atividade de acampamento',
+  misc: 'habilidade diversa',
+};
+
+export interface FeatureInput {
+  name: string;
+  /** Set it only to resolve a slug collision. */
+  slug?: string;
+  page: number;
+  /** Plain text: it is also the effect column of the Class table. */
+  summary: string;
+  body: string;
+  /**
+   * Only in a file that `inBook()` does not wrap: it overwrites `source`
+   * (the Livro Básico's Arcanista sets it on its Vol. I and Atlas Arcana).
+   */
+  source?: EntrySource;
+  /** Tiered kinds and the opened kind (Invocação) only. */
+  tier?: 1 | 2 | 3;
+  /** Recipe effects only: what the effect asks the player to pick. */
+  choice?: FeatureChoice;
+}
+
+/** A Character Feature of `kind`; `className` null only for kinds that belong to no Class. */
+export const feature = (
+  kind: FeatureKind,
+  className: string | null,
+  { tier, choice, ...rest }: FeatureInput,
+): Of<'feature'> => ({
+  type: 'feature',
+  tags: [
+    'característica',
+    FEATURE_TAG[kind],
+    ...(className ? [className.toLowerCase()] : []),
+  ],
+  details: {
+    kind,
+    classSlug: className ? slugify(className) : null,
+    ...(tier !== undefined && { tier }),
+    ...(choice !== undefined && { choice }),
+  },
+  ...rest,
+});
+
+/** A Markdown table whose first column links each Entry ([[slug]]); `cells` gives the other columns. */
+export const featureTable = <T>(
+  headers: string[],
+  rows: T[],
+  entryOf: (row: T) => Of<'feature'>,
+  cells: (row: T) => string[],
+): string => {
+  const line = (columns: string[]) => `| ${columns.join(' | ')} |`;
+  return [
+    line(headers),
+    line(headers.map(() => '---')),
+    ...rows.map((row) => {
+      const { name, slug } = entryOf(row);
+      return line([`[[${slug ?? slugify(name)}]]`, ...cells(row)]);
+    }),
+  ].join('\n');
+};
 
 export interface SpellInput {
   name: string;

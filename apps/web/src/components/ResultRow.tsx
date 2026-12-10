@@ -7,6 +7,7 @@ import { requirementText } from '../lib/requirements';
 import type {
   CreatureSummaryDetails,
   EquipmentDetails,
+  FeatureDetails,
   HeroicSkillDetails,
   ServiceDetails,
   SkillDetails,
@@ -35,12 +36,18 @@ function HeroicRequirement({ entry }: { entry: EntrySummary }) {
   );
 }
 
-/** The Class a Skill or Spell belongs to, with a trailing separator. Plain text:
+/** The Class a Skill, Spell or Feature belongs to, with a trailing separator. Plain text:
  *  the whole row is already a link, and links cannot nest. */
 function ClassName({ slug }: { slug: string }) {
   const { bySlug } = useEntryIndex();
   const entry = bySlug.get(slug);
   return entry ? <span className="text-ink">{entry.name} · </span> : null;
+}
+
+/** The Class of a Feature; a Camp Activity has none. */
+function FeatureFacts({ entry }: { entry: EntrySummary }) {
+  const { classSlug } = entry.details as FeatureDetails;
+  return classSlug ? <ClassName slug={classSlug} /> : null;
 }
 
 /** "Viagem · Aéreo · 40z · ": what a Service or Transport is, then its cost in bold. */
@@ -115,6 +122,7 @@ function RowMeta({ entry }: { entry: EntrySummary }) {
       {entry.type === 'skill' && (
         <ClassName slug={(entry.details as SkillDetails).classSlug} />
       )}
+      {entry.type === 'feature' && <FeatureFacts entry={entry} />}
       {entry.type === 'spell' && (
         <>
           <ClassName slug={(entry.details as SpellDetails).classSlug} />

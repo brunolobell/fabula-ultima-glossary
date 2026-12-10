@@ -90,7 +90,7 @@ describe('Home', () => {
     renderAt('/');
     const types = screen.getByRole('region', { name: 'Navegar por tipo' });
     await within(types).findByRole('link', { name: /regras.*10 entradas/i });
-    const withLine = ['Regras', 'Poderes Heroicos', 'Peculiaridades'];
+    const withLine = ['Regras', 'Poderes Heroicos', 'Peculiaridades', 'Características'];
     for (const name of withLine) {
       const link = within(types).getByRole('link', { name: new RegExp(`^${name}`) });
       expect(link.querySelectorAll(':scope > span')).toHaveLength(2);
@@ -430,14 +430,16 @@ describe('Sidebar groups', () => {
       nav.getByRole('button', { name: 'Criação de Personagem' }).nextElementSibling as HTMLElement,
     ).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
+      'Características2',
       'Classes1',
       'Feitiços2',
       'Peculiaridades0',
       'Poderes1',
       'Poderes Heroicos2',
     ]);
-    expect(links[2]).toHaveAttribute('href', '/peculiaridades');
-    expect(links[4]).toHaveAttribute('href', '/poderes-heroicos');
+    expect(links[0]).toHaveAttribute('href', '/caracteristicas');
+    expect(links[3]).toHaveAttribute('href', '/peculiaridades');
+    expect(links[5]).toHaveAttribute('href', '/poderes-heroicos');
   });
 
   it('opens only the group that holds the current page on load', async () => {
@@ -672,6 +674,64 @@ describe('Peculiarities', () => {
     const main = within(screen.getByRole('main'));
     expect(await main.findByRole('heading', { name: 'Voo' })).toBeInTheDocument();
     expect(main.queryByText('Requisito')).toBeNull();
+  });
+});
+
+describe('Characteristics (feature Entries)', () => {
+  it('lists them, with the menu link current', async () => {
+    mockApi();
+    renderAt('/caracteristicas');
+    const main = within(screen.getByRole('main'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Características' }),
+    ).toBeInTheDocument();
+    expect(await main.findByText('Dança do Anjo')).toBeInTheDocument();
+    expect(main.getByText('Dança do Leão')).toBeInTheDocument();
+    expect(
+      within(menu()).getByRole('link', { name: /^Características/ }),
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps the Danças under the Tipo filter, and none under another kind', async () => {
+    mockApi();
+    const first = renderAt('/caracteristicas?tipo=dance');
+    expect(await screen.findByText('Dança do Anjo')).toBeInTheDocument();
+    expect(screen.getByText('Dança do Leão')).toBeInTheDocument();
+    first.unmount();
+    renderAt('/caracteristicas?tipo=symbol');
+    const main = within(screen.getByRole('main'));
+    await waitFor(() => expect(main.queryByRole('status')).toBeNull());
+    expect(main.queryByText('Dança do Anjo')).toBeNull();
+  });
+
+  it('redirects a wrong type segment and shows the kind and the Class', async () => {
+    mockApi({ builder: true });
+    renderAt('/feiticos/danca-do-anjo');
+    const main = within(screen.getByRole('main'));
+    expect(
+      await main.findByRole('heading', { level: 1, name: 'Dança do Anjo' }),
+    ).toBeInTheDocument();
+    expect(main.getByRole('link', { name: 'Características' })).toHaveAttribute(
+      'href',
+      '/caracteristicas',
+    );
+    const kind = main.getByText('Tipo').closest('div') as HTMLElement;
+    expect(within(kind).getByText('Dança')).toBeInTheDocument();
+    expect(
+      await main.findByRole('link', { name: 'Dançarino' }),
+    ).toHaveAttribute('href', '/classes/dancarino');
+  });
+
+  it('can be filtered to in the search results', async () => {
+    mockApi();
+    renderAt('/buscar?q=dança&tipo=caracteristicas');
+    const chips = within(
+      await screen.findByRole('group', { name: 'Filtrar por tipo' }),
+    );
+    expect(
+      await chips.findByRole('button', { name: /^Característica/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Dança do Anjo')).toBeInTheDocument();
   });
 });
 
@@ -1007,6 +1067,7 @@ describe('Creatures', () => {
       nav.getByRole('button', { name: 'Ferramentas' }).nextElementSibling as HTMLElement,
     ).getAllByRole('link');
     expect(tools.map((l) => l.textContent)).toEqual([
+      'Criador de Personagem',
       'Forja de Armaduras e Escudos',
       'Forja de Armas',
       'Laboratório Oroboros',
@@ -1031,13 +1092,14 @@ describe('Creatures', () => {
     );
   });
 
-  it('shows the three tools on Home', async () => {
+  it('shows the tools on Home', async () => {
     mockApi();
     renderAt('/');
     const main = within(screen.getByRole('main'));
     const section = await main.findByRole('heading', { level: 2, name: 'Ferramentas' });
     const links = within(section.parentElement as HTMLElement).getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/criador-de-personagem',
       '/forja-de-armaduras',
       '/forja-de-armas',
       '/laboratorio-oroboros',

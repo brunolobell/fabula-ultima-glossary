@@ -1,3 +1,4 @@
+import { invocationTable, invocations } from '../../features/invocations';
 import { classEntry, skill } from '../../helpers';
 import { SeedEntry } from '../../types';
 
@@ -40,20 +41,15 @@ A partir do **20º nível**, invocações que causam dano causam +5 (+10 a parti
 
 ## Mananciais e invocações
 
-Uma **praga** dura até o início do seu próximo turno: o alvo sofre 5 pontos de dano adicional de todas as fontes dos dois tipos indicados.
+Uma **praga** dura até o início do seu próximo turno: o alvo sofre 5 pontos de dano adicional de todas as fontes dos dois tipos indicados. Cada Manancial tem quatro invocações: uma explosão, uma praga e duas outras (de cura, de dano com condição ou de perda de PM com condição).
 
-| Manancial | Explosão (20 de dano) | Praga (+5 de dano de…) | Terceira | Quarta |
-| --- | --- | --- | --- | --- |
-| **Ar** (dano de ar) | Aero Explosão | Aero Praga: raio e fogo | Brisa: alvo recupera 30 PV | Tornado: 10 de dano de ar e atordoado |
-| **Terra** (dano de terra) | Geo Explosão | Geo Praga: ar e gelo | Germinar: alvo recupera 30 PV | Areia Movediça: 10 de dano de terra e lento |
-| **Fogo** (dano de fogo) | Pyro Explosão | Pyro Praga: terra e gelo | Centelha: 10 de dano de fogo e abalado | Fumaça: alvo perde 20 PM e fica fraco |
-| **Raio** (dano de raio) | Electro Explosão | Electro Praga: terra e fogo | Estática: 10 de dano de raio e lento | Trovão: alvo perde 20 PM e fica atordoado |
-| **Água** (dano de gelo) | Hidro Explosão | Hidro Praga: ar e raio | Calafrio: alvo perde 20 PM e fica atordoado | Congelamento: 10 de dano de gelo e fraco |
+${invocationTable}
 
 A "Explosão" de cada manancial causa 20 pontos de dano do tipo do manancial.`,
     otherNames: ['Assecla', 'Canalizador', 'Mestre das Cinco Almas'],
     quote: 'Anseie pela compreensão, não pelo controle.',
     traits: ['hp', 'mp'],
+    hpOrMp: true,
     freeBenefits: [
       'Aumenta permanentemente seus PV ou PM máximos em 5 (à sua escolha).',
     ],
@@ -109,4 +105,6 @@ Ao restaurar os PV de uma criatura com uma invocação ou feitiço, se houver um
     'Ao invocar, gaste até NP × 10 PM extras: a cada 10 PM, a invocação alcança uma criatura adicional que você veja.',
     `Ao fazer uma [[invocacao]], você pode gastar até **(NP × 10)** PM adicionais. A cada **10 PM** gastos assim, a invocação pode ter **uma criatura adicional** que você veja como alvo.`,
   ),
+
+  ...invocations,
 ];

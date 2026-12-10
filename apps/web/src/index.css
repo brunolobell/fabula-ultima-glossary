@@ -38,6 +38,26 @@
   --accent: #c2661f;
   --hp: #a83d4e;
   --mp: #2f5f9e;
+  --pi: #2f6b3a;
+  /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
+  --dmg-physical: #5a6b7a;
+  --dmg-air: #1f7a8c;
+  --dmg-bolt: #9c8800;
+  --dmg-dark: #8a3a86;
+  --dmg-earth: #8a5a2b;
+  --dmg-fire: #c0391b;
+  --dmg-ice: #2f6fb0;
+  --dmg-light: #b5790a;
+  --dmg-poison: #3f7d2a;
+  /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
+  --st-abalado: #7a4fa0;
+  --st-atordoado: #a15c00;
+  --st-enfurecido: #b3261e;
+  --st-envenenado: #2f7d4f;
+  --st-fraco: #6b6f2a;
+  --st-lento: #2b6a8c;
+  --st-crisis: #a83d4e;
+  --st-guarda: #3a5fa8;
   --on-stat: #ffffff;
   --scrim: rgba(16, 26, 27, 0.5);
   /* The Feather sprite (FeatherIcon). Dark theme lifts the outline so the
@@ -78,6 +98,26 @@
   --accent: #f2a777;
   --hp: #e2788a;
   --mp: #7ba6e6;
+  --pi: #7fcf8a;
+  /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
+  --dmg-physical: #a9b9c8;
+  --dmg-air: #5fc6d8;
+  --dmg-bolt: #f5d547;
+  --dmg-dark: #d68ad0;
+  --dmg-earth: #d1a06b;
+  --dmg-fire: #f2845c;
+  --dmg-ice: #8cc0f0;
+  --dmg-light: #f4f4ee;
+  --dmg-poison: #8fd070;
+  /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
+  --st-abalado: #c39be8;
+  --st-atordoado: #f2a64a;
+  --st-enfurecido: #f0827a;
+  --st-envenenado: #6fd49a;
+  --st-fraco: #c0c26a;
+  --st-lento: #6bbfe0;
+  --st-crisis: #e2788a;
+  --st-guarda: #8aa8f0;
   --on-stat: #101a1b;
   --feather-ink: var(--line);
   --feather-eye: var(--ink-muted);
@@ -407,8 +447,18 @@
     font-size: 1rem;
     cursor: pointer;
   }
-  .chip:hover {
+  .chip:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--tint-key);
+  }
+  /* A rule-enforcing button that cannot act now (Adicionar classe at three
+     open Classes, a Skill + with no free level): muted text and a dashed
+     outline, so it does not depend on colour alone, and no hover tint. */
+  .chip:disabled,
+  .chip[aria-disabled='true'] {
+    color: var(--ink-muted);
+    border-color: var(--line);
+    border-style: dashed;
+    cursor: not-allowed;
   }
   .chip[aria-pressed='true'],
   .chip[aria-selected='true'],
@@ -452,6 +502,154 @@
   .suggest-option[aria-selected='true']::before {
     left: 5px;
   }
+  /* Character Builder state icons and die steps: square 44 px toggles. On is a
+     thicker outline, the tint and the apricot crystal, not colour alone. */
+  .state-toggle,
+  .state-light {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-control);
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .state-toggle {
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .state-toggle:hover {
+    background: var(--tint-key);
+  }
+  /* The die steps under an Attribute: shorter with a mouse; on touch 44 px,
+     stacking where the column is too narrow for two. The slot is the tooltip
+     wrapper, so it is what shares the row. */
+  .step-slot {
+    flex: 1 1 2rem;
+  }
+  .state-toggle.step-toggle {
+    width: 100%;
+    height: 2rem;
+  }
+  @media (pointer: coarse) {
+    .step-slot {
+      flex-basis: 44px;
+    }
+    .state-toggle.step-toggle {
+      height: 44px;
+    }
+  }
+  .state-toggle[aria-pressed='true'] {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 2px var(--primary);
+    color: var(--primary);
+    background: linear-gradient(var(--tint-key), var(--tint-key)), var(--bg);
+  }
+  .state-toggle[aria-pressed='true']::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 6px;
+    height: 10px;
+    background: var(--accent);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+  /* Crise is an indicator, not a button: round, dashed and muted while off,
+     filled while on. */
+  .state-light {
+    border-radius: 50%;
+    border-style: dashed;
+    color: var(--ink-muted);
+  }
+  .state-light[data-active='true'] {
+    border: 2px solid var(--hp);
+    color: var(--on-stat);
+    background: var(--hp);
+  }
+  /* Tooltip of `Hint`: flush with its control, so the pointer can move onto
+     it. `Hint` sets --hint-shift to centre it and keep it on screen, and
+     `data-below` when there is no room above. */
+  .hint-tip {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    z-index: 30;
+    width: max-content;
+    max-width: min(20rem, calc(100vw - 16px));
+    transform: translateX(var(--hint-shift, 0px));
+    padding: 6px 10px;
+    border: 1px solid var(--line-control);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  }
+  .hint-tip[data-below] {
+    top: 100%;
+    bottom: auto;
+  }
+
+  /* Affinity of one damage type: the icon, the code in effect as a badge under
+     it, and a transparent select over both. The badge stays inside the cell,
+     so a tap on it opens the menu. */
+  .affinity-cell {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    padding-top: 2px;
+    border: 1px solid var(--line-control);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink-muted);
+  }
+  .affinity-cell:hover {
+    background: var(--tint-key);
+  }
+  .affinity-cell:focus-within {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .affinity-cell[data-set='true'] {
+    border: 2px solid var(--primary);
+    color: var(--primary);
+  }
+  /* Changed by Guarda: dashed, not by colour alone. */
+  .affinity-cell[data-guarded] {
+    border-width: 2px;
+    border-style: dashed;
+  }
+  .affinity-cell [data-badge] {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    white-space: nowrap;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .affinity-cell[data-guarded] [data-badge] {
+    border: 1px dashed var(--primary);
+    background: var(--bg);
+    color: var(--primary);
+  }
+
   /* Select, number and text fields in forms (§6.8). */
   .field {
     min-height: 44px;
@@ -773,6 +971,14 @@
   }
   .skip-link:focus {
     top: 8px;
+  }
+}
+
+/* Character Builder: below `lg` the pinned strip (PinnedStrip) covers the top
+   of the viewport, so a field scrolled into view must stop under it. */
+@media (max-width: 1023px) {
+  :root[data-pinned-strip] {
+    scroll-padding-top: 48px;
   }
 }
 

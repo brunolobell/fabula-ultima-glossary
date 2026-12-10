@@ -7,6 +7,7 @@ export type EntryType =
   | 'skill'
   | 'heroic-skill'
   | 'peculiarity'
+  | 'feature'
   | 'spell'
   | 'equipment'
   | 'creature'
@@ -48,12 +49,101 @@ export interface ClassDetails {
   freeBenefits: string[];
   /** What the Class's free benefits grant, in canonical order. */
   traits: ClassTrait[];
+  /** The PV and PM free benefits are one +5 the player picks, not two; `traits` then holds both `hp` and `mp`. */
+  hpOrMp?: true;
   quote: string | null;
+}
+
+/** Mirrors `FEATURE_KINDS` in the API's `entry-types.ts` (labels in `lib/features.ts`). */
+export type FeatureKind =
+  | 'dance'
+  | 'verse'
+  | 'key'
+  | 'tone'
+  | 'symbol'
+  | 'arcanum'
+  | 'therioform'
+  | 'magiseed'
+  | 'garden'
+  | 'psychic-gift'
+  | 'alchemy'
+  | 'infusion'
+  | 'magitech'
+  | 'project'
+  | 'armor-module'
+  | 'weapon-module'
+  | 'support-module'
+  | 'vehicle'
+  | 'cookbook'
+  | 'ingredient'
+  | 'invocation'
+  | 'camp-activity'
+  | 'misc';
+
+/** What a Gourmet recipe effect asks the player to pick; mirrors `FEATURE_CHOICES` in the API. */
+export type FeatureChoice = 'condition' | 'damage-type' | 'attribute';
+
+export interface FeatureDetails {
+  kind: FeatureKind;
+  /** Slug of the Class whose sub-system it belongs to; null for a Camp Activity. */
+  classSlug: string | null;
+  /**
+   * Tiered kinds: 1 básica, 2 avançada, 3 superior (one Entry per tier). Opened
+   * kinds: the NP that opens it. No other kind has one.
+   */
+  tier?: 1 | 2 | 3;
+  /** Spells this option gives once the character owns it (the Magisferas). */
+  grants?: { spells: SkillSpellGrant };
+  /** Recipe effects (`cookbook`) only: what the effect asks the player to pick. */
+  choice?: FeatureChoice;
+}
+
+/** One pool of Character Features a Skill gives: perLevel × NP + base, over every kind in `kinds`. */
+export interface FeatureGrant {
+  kinds: FeatureKind[];
+  perLevel: number;
+  base?: number;
+  /** Each of these kinds needs at least one pick. */
+  atLeastOne?: FeatureKind[];
+  /** Kinds whose Entries may be owned more than once. */
+  repeatable?: FeatureKind[];
+  /** Each pick needs the previous tier of the same kind. */
+  tiered?: true;
+}
+
+/** Spells a Skill or Heroic Skill gives a character (not the Creature Assembler's `SpellGrant`). */
+export interface SkillSpellGrant {
+  /** Class slugs whose Spell Entries can be picked; empty = the player types the Spell in (Imitação Mágica). */
+  lists: string[];
+  /** Spells per Skill Level (per take for a Heroic Skill). */
+  perLevel: number;
+  /** Spells on top of perLevel × level (Imitação Mágica: 2). */
+  base?: number;
+  /** Only offensive Spells (Forjar Feitiço). */
+  offensiveOnly?: true;
+  /** Each take's Spells come from one list (Feitiços Extras). */
+  sameList?: true;
+  /** Whether these count as Spells the character knows (Heroic requirements). */
+  known: boolean;
+  /** One more Spell at each of these character levels (ascending, 2 to 50). */
+  atLevels?: number[];
+}
+
+/** What taking a Skill or Heroic Skill gives a character, as data. */
+export interface Grants {
+  spells?: SkillSpellGrant;
+  /** A Heroic Skill that raises another Skill's Spell limit (Domínio Quimérico). */
+  spellLimit?: { skill: string; perTake: number };
+  /** A Heroic Skill that is itself a supreme Spell of a Class (Cometa, Esperança, Vulcão). */
+  supremeSpell?: { classSlug: string };
+  /** The Character Features a Skill gives (never a Heroic Skill). */
+  features?: FeatureGrant[];
 }
 
 export interface SkillDetails {
   classSlug: string;
   maxLevel: number;
+  grants?: Grants;
 }
 
 export interface HeroicSkillRequirements {
@@ -69,6 +159,7 @@ export interface HeroicSkillRequirements {
 export interface HeroicSkillDetails {
   requirements: HeroicSkillRequirements;
   repeatable: boolean;
+  grants?: Grants;
 }
 
 export interface PeculiarityDetails {
@@ -566,6 +657,7 @@ export interface DetailsByType {
   skill: SkillDetails;
   'heroic-skill': HeroicSkillDetails;
   peculiarity: PeculiarityDetails;
+  feature: FeatureDetails;
   spell: SpellDetails;
   equipment: EquipmentDetails;
   creature: CreatureDetails | CreatureGroupDetails;

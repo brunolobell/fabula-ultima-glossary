@@ -1,0 +1,184 @@
+import { useMemo, useState } from 'react';
+import type {
+  ClassDetails,
+  EntrySource,
+  EntrySummary,
+  SkillDetails,
+} from '../../api/types';
+import {
+  addClass,
+  assignedLevels,
+  canAddClass,
+  freeLevels,
+  openClasses,
+} from '../../lib/character/levels';
+import {
+  MAX_OPEN_CLASSES,
+  type Character,
+  type ClassPick,
+} from '../../lib/character/model';
+import { SOURCE_LABEL } from '../../lib/sources';
+import { BenefitChooser } from './BenefitChooser';
+import { ClassCard } from './ClassCard';
+import { ClassCountWarning } from './ClassCountWarning';
+import { HeroicSkillsSection } from './HeroicSkillsSection';
+import { LABEL, type Edit } from './shared';
+
+const byName = (a: EntrySummary, b: EntrySummary) =>
+  a.name.localeCompare(b.name, 'pt');
+
+/** Classes grouped by book, Skills by Class in book order, Heroic Skills by name. */
+function useCatalog(entries: EntrySummary[]) {
+  return useMemo(() => {
+    const classes = new Map<EntrySource, EntrySummary[]>();
+    const skills = new Map<string, EntrySummary[]>();
+    const heroics: EntrySummary[] = [];
+    for (const e of entries) {
+      if (e.type === 'class') {
+        classes.set(e.source, [...(classes.get(e.source) ?? []), e]);
+      } else if (e.type === 'skill') {
+        const cls = (e.details as SkillDetails).classSlug;
+        skills.set(cls, [...(skills.get(cls) ?? []), e]);
+      } else if (e.type === 'heroic-skill') {
+        heroics.push(e);
+      }
+    }
+    for (const list of classes.values()) list.sort(byName);
+    for (const list of skills.values())
+      list.sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || byName(a, b));
+    heroics.sort(byName);
+    const groups = (Object.keys(SOURCE_LABEL) as EntrySource[])
+      .filter((s) => classes.has(s))
+      .map((s) => ({ source: s, classes: classes.get(s)! }));
+    return { groups, skills, heroics };
+  }, [entries]);
+}
+
+/** Why no Class can be added now, whatever the pick; null when one can. */
+function blockedReason(ch: Character): string | null {
+  if (freeLevels(ch) <= 0) return 'Não há níveis livres';
+  if (openClasses(ch).length >= MAX_OPEN_CLASSES)
+    return `Você já tem ${MAX_OPEN_CLASSES} classes não dominadas`;
+  return null;
+}
+
+/** The "Classes e Poderes" tab: the level count, the Classes and the Heroic Skills. */
+export function ClassesTab({
+  character,
+  update,
+  entries,
+  bySlug,
+}: {
+  character: Character;
+  update: Edit;
+  entries: EntrySummary[];
+  bySlug: ReadonlyMap<string, EntrySummary>;
+}) {
+  const { groups, skills, heroics } = useCatalog(entries);
+  const [picked, setPicked] = useState('');
+  const [benefit, setBenefitPick] = useState<ClassPick['benefit']>(null);
+  const free = freeLevels(character);
+  const reason = blockedReason(character);
+  const taken = new Set(character.classes.map((c) => c.slug));
+  const chosen = bySlug.get(picked);
+  const asksBenefit =
+    chosen?.type === 'class' && !!(chosen.details as ClassDetails).hpOrMp;
+  /** A new pick starts with no PV or PM choice. */
+  const pickClass = (slug: string) => {
+    setPicked(slug);
+    setBenefitPick(null);
+  };
+  const add = () => {
+    if (!chosen) return;
+    update((c) =>
+      addClass(c, { slug: chosen.slug, name: chosen.name }, benefit),
+    );
+    pickClass('');
+  };
+
+  return (
+    <div>
+      <section aria-labelledby="classes">
+        <h2 id="classes" className="h-tertiary">
+          Classes
+        </h2>
+        <p className="font-bold">
+          Níveis: {assignedLevels(character)} de {character.level}
+        </p>
+        {free < 0 && (
+          <p className="text-primary">
+            Remova {-free} {free === -1 ? 'nível' : 'níveis'}
+          </p>
+        )}
+        <ClassCountWarning character={character} />
+
+        <div className="mt-4 flex flex-wrap items-end gap-2">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className={LABEL}>Classe</span>
+            <select
+              className="field"
+              value={picked}
+              onChange={(event) => pickClass(event.target.value)}
+            >
+              <option value="">Escolha uma classe</option>
+              {groups.map((g) => (
+                <optgroup key={g.source} label={SOURCE_LABEL[g.source]}>
+                  {g.classes.map((c) => (
+                    <option
+                      key={c.slug}
+                      value={c.slug}
+                      disabled={taken.has(c.slug)}
+                    >
+                      {c.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          {asksBenefit && (
+            <BenefitChooser
+              className="basis-full"
+              legend="Benefício inicial"
+              value={benefit}
+              onChange={setBenefitPick}
+            />
+          )}
+          <button
+            type="button"
+            className="chip"
+            disabled={
+              !picked ||
+              !canAddClass(character, picked) ||
+              (asksBenefit && !benefit)
+            }
+            onClick={add}
+          >
+            Adicionar classe
+          </button>
+        </div>
+        {reason && <p className="mt-2 text-meta">{reason}</p>}
+
+        <ul className="mt-4 border-t border-line">
+          {character.classes.map((pick) => (
+            <ClassCard
+              key={pick.slug}
+              pick={pick}
+              entry={bySlug.get(pick.slug)}
+              skills={skills.get(pick.slug) ?? []}
+              character={character}
+              update={update}
+            />
+          ))}
+        </ul>
+      </section>
+
+      <HeroicSkillsSection
+        character={character}
+        update={update}
+        heroics={heroics}
+        bySlug={bySlug}
+      />
+    </div>
+  );
+}

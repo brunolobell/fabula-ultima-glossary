@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { EntryType } from '../api/types';
 import { HomeRow } from '../components/HomeRow';
 import { FeatherIcon } from '../components/Icons';
@@ -12,6 +13,7 @@ import {
   entryPath,
   typePath,
 } from '../lib/entryTypes';
+import { BUILDER_PATH } from '../lib/characterBuilder';
 import { guideBlurb, sortedGuides } from '../lib/guides';
 import { TOOLS } from '../lib/tools';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -24,6 +26,7 @@ const TYPE_HINTS: Partial<Record<EntryType, string>> = {
   rule: 'Como o jogo funciona: Traços, recursos, condições e magia.',
   'heroic-skill': 'Poderes que se adquirem ao dominar uma classe.',
   peculiarity: 'Regra opcional dos suplementos Atlas: uma marca única para cada personagem.',
+  feature: 'Opções de classe além de Poderes e Feitiços, como as Danças.',
 };
 
 export function Home() {
@@ -47,6 +50,11 @@ export function Home() {
             </p>
             <p className="mt-1 text-muted">
               Referência não oficial, feita por fãs.
+            </p>
+            <p className="mt-1">
+              <Link to={BUILDER_PATH} className="tap">
+                Comece pelo Criador de Personagem.
+              </Link>
             </p>
           </div>
         </div>

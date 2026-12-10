@@ -11,7 +11,7 @@ A single self-contained reference page about one piece of the game, with a name,
 _Avoid_: Term, article, record, page
 
 **Entry Type**:
-The kind of an Entry: Rule, Class, Skill, Heroic Skill, Peculiarity, Spell, Equipment, Creature, Service, Transport, or Guide.
+The kind of an Entry: Rule, Class, Skill, Heroic Skill, Peculiarity, Character Feature, Spell, Equipment, Creature, Service, Transport, or Guide.
 _Avoid_: Category (a Fabula Ultima game term for weapons), kind (reserved for Equipment Kind)
 
 **Rule**:
@@ -43,12 +43,16 @@ The state of a character who has taken the tenth level in a Class: the Class is 
 _Avoid_: Maxing out, completing a Class (a Skill reaching its maximum Skill Level is not Mastery)
 
 **Heroic Skill Requirement**:
-What a Heroic Skill demands before it can be taken: nothing, Mastery of one specific Class, of any one of several Classes, of a number of Classes out of a set, optionally also holding a specific Skill. Shown to Readers as "requisitos".
+What a Heroic Skill demands before it can be taken: nothing, Mastery of one specific Class, of any one of several Classes, of a number of Classes out of a set, optionally also holding a specific Skill or knowing a specific Spell. Shown to Readers as "requisitos".
 _Avoid_: Prerequisite, unlock
 
 **Skill Level**:
 How many times a Skill has been taken, which strengthens it. Shown to Readers as "nível de poder (NP)".
 _Avoid_: Rank, power level
+
+**Known Spell**:
+A Spell a character has learned, through a Skill that teaches Spells or through a Heroic Skill. It can satisfy a Heroic Skill Requirement. A Spell imbued into a weapon (Forjar Feitiço) or held in a magisfera is not known. Shown to Readers as "feitiço conhecido".
+_Avoid_: Learned spell list, spellbook
 
 **Equipment**:
 An Entry for a weapon, armor, shield, accessory, or artifact (including a Piloto's vehicle modules).
@@ -182,6 +186,10 @@ _Avoid_: Item slots, carry weight
 An item a character creates by spending 4 Inventory Points; it is big enough for the whole Party and lets it Rest in the wilderness. Shown to Readers as "barraca mágica".
 _Avoid_: Camp, shelter (a safe place is another way to Rest)
 
+**Base Die / Current Die**:
+The Base Die is the size written on the sheet for an Attribute; the Current Die is the one in use now, after Conditions and other temporary increases or decreases, never below d6 or above d12. Maximum Hit Points and Mana Points follow the Base Die; Defense and Magic Defense follow the Current Die. Shown to Readers as "dado básico" and "dado atual".
+_Avoid_: Effective stat, buffed die
+
 **Condition**:
 A temporary status, such as Abalado or Lento, that lowers one or more Attribute dice. Shown to Readers as "Condição".
 _Avoid_: Status effect, debuff
@@ -289,12 +297,24 @@ How much of a fight a Creature is worth: soldier (about one Player's character o
 _Avoid_: Tier (reserved for Villain Tier), class, grade
 
 **Affinity**:
-How a Creature fares against one of the nine damage types: Vulnerable, Resistant, Immune, Absorbs, or none. Shown to Readers as "Afinidade".
+How a Creature or a Player's character fares against one of the nine damage types: Vulnerable, Resistant, Immune, Absorbs, or none. Shown to Readers as "Afinidade", each one abbreviated VU, RS, IM, AB.
 _Avoid_: Weakness, resistance (alone; Resistant is one Affinity)
 
 **Study**:
 The Action in which a character tries to learn about someone or something with an open Check, the result deciding how much it learns; a Creature's stat block may list what a successful Study reveals. Shown to Readers as "Estudo".
 _Avoid_: Scan, identify, lore check
+
+**Character Builder**:
+The page where a Reader builds a Player's character of any level from 1 to 50: Classes and their levels, Skills, Spells, Character Features, Attributes, Traits and Equipment, with the numbers that follow from them always in view. What is built can be kept in the Reader's own browser, exported as a file and imported again, copied as text, or exported for a virtual tabletop; nothing is stored on the server. Shown to Readers as "Criador de Personagem".
+_Avoid_: Wizard, generator, character sheet (the sheet is what the builder produces), Forge (reserved for weapons and armor)
+
+**Character Feature**:
+One option a Player's character takes from a Class sub-system that is not a Skill or a Spell (a Dance, a Verse, a Symbol, an Arcanum, a Therioform, a Magiseed, a vehicle module…), or its Peculiarity. Each option the books list is an Entry of its own, of one kind and (except a Camp Activity) of one Class; in the Character Builder a Player may also write one in. A Peculiarity counts as a Character Feature there but stays its own Entry Type. Shown to Readers as "característica".
+_Avoid_: Skill, perk, Trait (a Trait is Identity, Theme or Origin), Quirk (the English name of a Peculiarity)
+
+**Feature Grant**:
+How many Character Features of some kinds a Skill gives: so many per Skill Level, sometimes plus a fixed number, all drawn from one pool. The Character Builder shows what is left of it ("2 restantes") and never removes what is over it. Camp Activities have a fixed number per character instead of a grant.
+_Avoid_: Slot (an Equipment term), Spell grant, quota
 
 **Quick Assembly**:
 The method in the Bestiary Vol. I for building a Creature fast: pick a Role, a level and a Rank, copy that Role's profile, then add Role Skills, Boss Skills, Negative Skills and a Species's options. It is what the Creature builder follows. Shown to Readers as "Montagem Rápida" (unofficial translation).

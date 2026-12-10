@@ -25,6 +25,7 @@ Regras do suplemento Fabula Bonus (em inglês), traduzidas por nós e não ofici
       otherNames: ['Monarca Tumular', 'Reanimador', 'Vampiro'],
       quote: 'Nunca desperdice, nunca precise.',
       traits: ['hp', 'mp'],
+      hpOrMp: true,
       freeBenefits: [
         'Aumenta permanentemente seus PV máximos ou seus PM máximos em 5 (à sua escolha).',
       ],

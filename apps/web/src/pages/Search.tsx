@@ -15,6 +15,7 @@ const FILTERS: EntryType[] = [
   'skill',
   'heroic-skill',
   'peculiarity',
+  'feature',
   'spell',
   'equipment',
   'service',

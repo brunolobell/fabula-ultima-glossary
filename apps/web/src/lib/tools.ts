@@ -1,3 +1,4 @@
+import { BUILDER_PATH } from './characterBuilder';
 import { LAB_PATH } from './laboratory';
 
 /** The page of the Weapon Forge (a Custom Weapon or a Rare Weapon). */
@@ -5,7 +6,11 @@ export const WEAPON_FORGE_PATH = '/forja-de-armas';
 /** The page of the Armor Forge (a Rare Armor or a Rare Shield). */
 export const ARMOR_FORGE_PATH = '/forja-de-armaduras';
 
-export type ToolId = 'weapon-forge' | 'armor-forge' | 'laboratory';
+export type ToolId =
+  | 'weapon-forge'
+  | 'armor-forge'
+  | 'laboratory'
+  | 'character-builder';
 
 export interface Tool {
   id: ToolId;
@@ -15,8 +20,19 @@ export interface Tool {
   summary: string;
 }
 
-/** The builders, alphabetical (PT-BR). Each is a page of its own and saves nothing. */
+/**
+ * The builders, alphabetical (PT-BR). Each is a page of its own. The forges and
+ * the laboratory save nothing; the Criador de Personagem keeps characters in
+ * the browser.
+ */
 export const TOOLS: readonly Tool[] = [
+  {
+    id: 'character-builder',
+    label: 'Criador de Personagem',
+    path: BUILDER_PATH,
+    summary:
+      'Monte a ficha de um personagem de qualquer nível e guarde no seu navegador.',
+  },
   {
     id: 'armor-forge',
     label: 'Forja de Armaduras e Escudos',
@@ -42,8 +58,15 @@ export const TOOLS: readonly Tool[] = [
 /** The forge pages, which keep the bottom edge of a phone for their result strip. */
 export const FORGE_PATHS: readonly string[] = [WEAPON_FORGE_PATH, ARMOR_FORGE_PATH];
 
-/** Paths whose page uses the wide column (a form beside a result). */
-export const WIDE_PATHS: readonly string[] = TOOLS.map((tool) => tool.path);
+/** Whether `pathname` is `path` or a page under it. */
+export function isUnder(pathname: string, path: string): boolean {
+  return pathname === path || pathname.startsWith(`${path}/`);
+}
+
+/** Whether the page at `pathname` is a tool page or sits under one: it uses the wide column. */
+export function isWidePath(pathname: string): boolean {
+  return TOOLS.some((tool) => isUnder(pathname, tool.path));
+}
 
 /**
  * The forges used to open as a modal on the equipment lists

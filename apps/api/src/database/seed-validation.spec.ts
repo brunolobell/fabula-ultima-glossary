@@ -1,18 +1,29 @@
 import {
   ClassTrait,
   CreatureDetails,
+  FEATURE_KIND_CLASS,
+  FEATURE_KINDS,
+  FeatureDetails,
+  FeatureGrant,
+  FeatureKind,
+  Grants,
   isCreatureGroup,
+  OPENED_KINDS,
+  TIERED_KINDS,
 } from '../entries/entry-types';
 import { slugify } from '../entries/slug';
 import { seedEntries } from './seed-data';
 import {
   classEntry,
   creatureGroup,
+  feature,
+  featureTable,
   heroicSkill,
   peculiarity,
   rule,
   skill,
   spell,
+  withGrants,
 } from './seed-data/helpers';
 import { SeedEntry } from './seed-data/types';
 import { resolveSlug, validateSeed } from './seed-validation';
@@ -58,6 +69,42 @@ describe('validateSeed', () => {
       expect(messagesFor(['hp', 'hp'])).toContain(
         'details.traits has duplicates',
       );
+    });
+
+    it('rejects hpOrMp on a class that lacks hp or mp', () => {
+      const entry = classEntry({
+        name: 'Guardião',
+        page: 202,
+        summary: 'Protetor.',
+        body: '',
+        otherNames: [],
+        quote: null,
+        freeBenefits: ['PM +5'],
+        traits: ['mp'],
+        hpOrMp: true,
+      });
+      expect(validateSeed([entry]).join('\n')).toContain(
+        'hpOrMp needs both hp and mp',
+      );
+    });
+
+    it('marks exactly the five classes whose PV or PM benefit is a choice', () => {
+      expect(validateSeed(seedEntries)).toEqual([]);
+      const flagged = seedEntries
+        .filter(
+          (e) =>
+            e.type === 'class' &&
+            (e.details as { hpOrMp?: true }).hpOrMp === true,
+        )
+        .map((e) => e.slug ?? slugify(e.name))
+        .sort();
+      expect(flagged).toEqual([
+        'carteador',
+        'dancarino',
+        'floralista',
+        'invocador',
+        'necromante',
+      ]);
     });
 
     it('gives every seeded class traits that are consistent with its freeBenefits', () => {
@@ -410,6 +457,227 @@ describe('validateSeed', () => {
       ]) {
         expect(body).toContain(`[[${slug}]]`);
       }
+    });
+  });
+
+  describe('grants', () => {
+    const classNamed = (name: string) =>
+      classEntry({
+        name,
+        page: 202,
+        summary: 'x',
+        body: '',
+        otherNames: [],
+        quote: null,
+        freeBenefits: ['PM +5'],
+        traits: ['mp'],
+      });
+    const spellOf = (className: string) =>
+      spell(className, {
+        name: `Feitiço de ${className}`,
+        page: 188,
+        mpCost: '10',
+        target: 'Uma criatura',
+        duration: 'Cena',
+        summary: 'x',
+      });
+    const poder = (name: string) => skill('Elementalista', name, 187, 10, 'x');
+    const heroic = heroicSkill({
+      name: 'Heroico',
+      page: 237,
+      summary: 'x',
+      body: '',
+    });
+    const base = [
+      classNamed('Elementalista'),
+      classNamed('Entropista'),
+      classNamed('Guardião'),
+      spellOf('Elementalista'),
+      spellOf('Entropista'),
+    ];
+    const valid = {
+      lists: ['elementalista'],
+      perLevel: 1,
+      known: true,
+    };
+    const messagesFor = (grants: unknown, ...extra: SeedEntry[]) =>
+      [
+        withGrants(poder('Magia'), grants as Grants),
+        withGrants(heroic, grants as Grants),
+      ].map((entry) => validateSeed([...base, ...extra, entry]).join('\n'));
+    const expectRejected = (grants: unknown, message: string) => {
+      for (const messages of messagesFor(grants))
+        expect(messages).toContain(message);
+    };
+
+    it('marks exactly the Skills and Heroic Skills that grant Spells', () => {
+      expect(validateSeed(seedEntries)).toEqual([]);
+      // Feature grants are pinned by each kind's own spec, under `features/`.
+      const granting = Object.fromEntries(
+        seedEntries.flatMap((e) => {
+          if (e.type !== 'skill' && e.type !== 'heroic-skill') return [];
+          const spells = Object.entries(e.details.grants ?? {}).filter(
+            ([key]) => key !== 'features',
+          );
+          return spells.length > 0
+            ? [[resolveSlug(e), Object.fromEntries(spells)]]
+            : [];
+        }),
+      );
+      const listOf = (classSlug: string) => ({
+        spells: { lists: [classSlug], perLevel: 1, known: true },
+      });
+      expect(granting).toStrictEqual({
+        'magia-elemental': listOf('elementalista'),
+        'magia-entropica': listOf('entropista'),
+        'magia-espiritual': listOf('espiritualista'),
+        'imitacao-magica': {
+          spells: { lists: [], perLevel: 1, base: 2, known: true },
+        },
+        'forjar-feitico': {
+          spells: {
+            lists: ['elementalista'],
+            perLevel: 1,
+            offensiveOnly: true,
+            known: false,
+          },
+        },
+        'feiticos-extras': {
+          spells: {
+            lists: ['elementalista', 'entropista', 'espiritualista'],
+            perLevel: 2,
+            sameList: true,
+            known: true,
+          },
+        },
+        'dominio-quimerico': {
+          spellLimit: { skill: 'imitacao-magica', perTake: 2 },
+        },
+        cometa: { supremeSpell: { classSlug: 'entropista' } },
+        esperanca: { supremeSpell: { classSlug: 'espiritualista' } },
+        vulcao: { supremeSpell: { classSlug: 'elementalista' } },
+      });
+    });
+
+    it('accepts well-formed grants', () => {
+      const copy = withGrants(poder('Imitação'), {
+        spells: { lists: [], perLevel: 1, base: 2, known: true },
+      });
+      const messages = messagesFor(
+        {
+          spells: {
+            lists: ['elementalista', 'entropista'],
+            perLevel: 2,
+            sameList: true,
+            known: false,
+          },
+          spellLimit: { skill: 'imitacao', perTake: 2 },
+          supremeSpell: { classSlug: 'guardiao' },
+        },
+        copy,
+      );
+      expect(messages).toEqual(['', '']);
+    });
+
+    it.each(['guardiao', 'ninguem', 'feitico-de-elementalista'])(
+      'rejects the list "%s", which is not a Class with Spells',
+      (list) => {
+        expectRejected(
+          { spells: { ...valid, lists: [list] } },
+          `grants.spells.lists "${list}" is not a class with spells`,
+        );
+      },
+    );
+
+    it.each([0, -1, 1.5, undefined])('rejects perLevel %s', (perLevel) => {
+      expectRejected(
+        { spells: { ...valid, perLevel } },
+        'grants.spells.perLevel must be a positive integer',
+      );
+    });
+
+    it('rejects a base that is not a positive integer', () => {
+      expectRejected(
+        { spells: { ...valid, base: 0 } },
+        'grants.spells.base must be a positive integer',
+      );
+    });
+
+    it('rejects sameList with fewer than two lists', () => {
+      expectRejected(
+        { spells: { ...valid, sameList: true } },
+        'grants.spells.sameList needs at least two lists',
+      );
+    });
+
+    it('rejects a known flag that is not a boolean', () => {
+      expectRejected(
+        { spells: { ...valid, known: 'sim' } },
+        'grants.spells.known must be a boolean',
+      );
+    });
+
+    it('accepts no Spell per level when a base is given, with extra Spells at levels', () => {
+      const grant = {
+        spells: {
+          lists: ['elementalista', 'entropista'],
+          perLevel: 0,
+          base: 3,
+          atLevels: [20, 40],
+          known: false,
+        },
+      };
+      expect(messagesFor(grant)).toEqual(['', '']);
+    });
+
+    it('rejects perLevel 0 without a base', () => {
+      expectRejected(
+        { spells: { ...valid, perLevel: 0 } },
+        'grants.spells.perLevel must be a positive integer (0 only with a base)',
+      );
+    });
+
+    it.each<[string, unknown]>([
+      ['an empty list', []],
+      ['level 1', [1, 20]],
+      ['a level above 50', [20, 51]],
+      ['a fraction', [20.5]],
+      ['a repeat', [20, 20]],
+      ['a descending order', [40, 20]],
+      ['something that is not a list', 20],
+    ])('rejects atLevels with %s', (_name, atLevels) => {
+      expectRejected(
+        { spells: { ...valid, perLevel: 0, base: 3, atLevels } },
+        'grants.spells.atLevels must be a list of ascending levels from 2 to 50',
+      );
+    });
+
+    it.each(['ninguem', 'magia-de-lista', 'elementalista'])(
+      'rejects a spellLimit on "%s", which takes no typed-in Spells',
+      (target) => {
+        const listed = withGrants(poder('Magia de Lista'), { spells: valid });
+        for (const messages of messagesFor(
+          { spellLimit: { skill: target, perTake: 2 } },
+          listed,
+        ))
+          expect(messages).toContain(
+            `grants.spellLimit.skill "${target}" is not a skill with typed-in spells`,
+          );
+      },
+    );
+
+    it('rejects a spellLimit that adds nothing', () => {
+      expectRejected(
+        { spellLimit: { skill: 'ninguem', perTake: 0 } },
+        'grants.spellLimit.perTake must be a positive integer',
+      );
+    });
+
+    it('rejects a supremeSpell of something that is not a Class', () => {
+      expectRejected(
+        { supremeSpell: { classSlug: 'ninguem' } },
+        '"ninguem" is not a class entry',
+      );
     });
   });
 
@@ -2294,22 +2562,444 @@ describe('validateSeed', () => {
       ]);
     });
 
-    it('puts the six new Arcana in the Arcanista body', () => {
+    it('lists the six new Arcana in the Arcanista body, each as an Entry', () => {
       const body = seedEntries.find(
         (e) => e.type === 'class' && e.name === 'Arcanista',
       )?.body;
-      for (const arcanum of [
-        'Górgona',
-        'Harpia',
-        'Fênix',
-        'Ondina',
-        'Unicórnio',
-        'Zirnitra',
+      expect(body).toContain('## Arcanos do Bestiary Vol. I');
+      for (const slug of [
+        'arcano-da-gorgona',
+        'arcano-da-harpia',
+        'arcano-da-fenix',
+        'arcano-da-ondina',
+        'arcano-do-unicornio',
+        'arcano-de-zirnitra',
       ]) {
-        expect(body).toContain(
-          `### Arcano ${arcanum === 'Zirnitra' ? 'de' : arcanum === 'Unicórnio' ? 'do' : 'da'} ${arcanum}`,
-        );
+        expect(body).toContain(`[[${slug}]]`);
+        expect(
+          seedEntries.find(
+            (e) => e.type === 'feature' && (e.slug ?? slugify(e.name)) === slug,
+          )?.source,
+        ).toBe('bestiary-vol-1');
       }
+    });
+  });
+});
+
+describe('links to the Character Builder', () => {
+  const bodyOf = (slug: string) =>
+    seedEntries.find((e) => (e.slug ?? slugify(e.name)) === slug)?.body;
+
+  it('the Rule points to the page, and the seed still validates', () => {
+    expect(bodyOf('classes-e-poderes')).toContain(
+      '[Criador de Personagem](/criador-de-personagem)',
+    );
+    expect(() => validateSeed(seedEntries)).not.toThrow();
+  });
+
+  it('the guide leaves the invitation to the page banner, so it shows once', () => {
+    const body = bodyOf('criar-um-personagem');
+    expect(body).toBeDefined();
+    expect(body).not.toContain('/criador-de-personagem');
+    expect(body).not.toContain('Prefere montar a ficha direto?');
+  });
+});
+
+describe('character features', () => {
+  const classOf = (name: string, traits: ClassTrait[] = ['hp']) =>
+    classEntry({
+      name,
+      page: 138,
+      summary: 'Uma classe.',
+      body: '',
+      otherNames: [],
+      quote: null,
+      freeBenefits: ['PV +5'],
+      traits,
+    });
+  const dancer = classOf('Dançarino');
+  const inventor = classOf('Inventor', ['ip', 'projects']);
+  const virtuoso = classOf('Virtuoso');
+  const invocador = classOf('Invocador');
+
+  const input = (name: string, tier?: 1 | 2 | 3) => ({
+    name,
+    page: 140,
+    summary: 'Uma opção.',
+    body: '',
+    ...(tier && { tier }),
+  });
+  const dance = feature('dance', 'Dançarino', input('Dança do Anjo'));
+  const key = feature('key', 'Virtuoso', input('Escala da Chama'));
+  const tone = feature('tone', 'Virtuoso', input('Tom Agitado'));
+  const alchemy = feature('alchemy', 'Inventor', input('Alquimia básica', 1));
+  const poder = (className: string, name: string) =>
+    skill(className, name, 139, 10, 'Um poder.');
+
+  const errorsFor = (...entries: SeedEntry[]) =>
+    validateSeed([dancer, inventor, virtuoso, invocador, ...entries]);
+  const withDetails = (patch: Partial<Record<keyof FeatureDetails, unknown>>) =>
+    ({
+      ...dance,
+      details: { ...dance.details, ...patch },
+    }) as SeedEntry;
+
+  it('the real seed still validates', () => {
+    expect(validateSeed(seedEntries)).toEqual([]);
+  });
+
+  it('points every kind of one Class at a seeded Class', () => {
+    expect(Object.keys(FEATURE_KIND_CLASS).sort()).toEqual(
+      [...FEATURE_KINDS].sort(),
+    );
+    expect(TIERED_KINDS).toEqual(['alchemy', 'infusion', 'magitech']);
+    expect(OPENED_KINDS).toEqual(['invocation']);
+    const classes = new Set(
+      seedEntries.filter((e) => e.type === 'class').map(resolveSlug),
+    );
+    for (const owner of Object.values(FEATURE_KIND_CLASS)) {
+      if (owner !== null && owner !== 'projects')
+        expect(classes).toContain(owner);
+    }
+  });
+
+  it('builds a feature with its tags and details', () => {
+    expect(dance).toMatchObject({
+      type: 'feature',
+      tags: ['característica', 'dança', 'dançarino'],
+      details: { kind: 'dance', classSlug: 'dancarino' },
+    });
+    expect(dance.details).not.toHaveProperty('tier');
+    expect(alchemy.details).toEqual({
+      kind: 'alchemy',
+      classSlug: 'inventor',
+      tier: 1,
+    });
+    const activity = feature('camp-activity', null, input('Colheita'));
+    expect(activity.tags).toEqual([
+      'característica',
+      'atividade de acampamento',
+    ]);
+    expect(activity.details.classSlug).toBeNull();
+    expect(errorsFor(dance, alchemy, activity)).toEqual([]);
+  });
+
+  it('builds a table whose first column links each Entry', () => {
+    const rows = [
+      { entry: dance, duration: 'instantânea' },
+      {
+        entry: feature('dance', 'Dançarino', {
+          ...input('Muralha'),
+          slug: 'muralha-danca',
+        }),
+        duration: 'um turno',
+      },
+    ];
+    expect(
+      featureTable(
+        ['Dança', 'Duração', 'Efeito'],
+        rows,
+        (r) => r.entry,
+        (r) => [r.duration, r.entry.summary],
+      ),
+    ).toBe(
+      [
+        '| Dança | Duração | Efeito |',
+        '| --- | --- | --- |',
+        '| [[danca-do-anjo]] | instantânea | Uma opção. |',
+        '| [[muralha-danca]] | um turno | Uma opção. |',
+      ].join('\n'),
+    );
+  });
+
+  describe('details', () => {
+    it.each([
+      ['an unknown kind', { kind: 'song' }, 'unknown details.kind "song"'],
+      [
+        'no Class on a Class kind',
+        { classSlug: null },
+        'details.classSlug is required for dance',
+      ],
+      [
+        'a Class on a kind of everyone',
+        { kind: 'camp-activity' },
+        'details.classSlug must be null for camp-activity',
+      ],
+      [
+        'the wrong Class',
+        { classSlug: 'virtuoso' },
+        'details.classSlug of a dance must be "dancarino"',
+      ],
+      [
+        'a missing Class',
+        { classSlug: 'bailarino' },
+        '"bailarino" is not a class entry',
+      ],
+      [
+        'a tier on a kind without tiers',
+        { tier: 1 },
+        'only a tiered kind has details.tier',
+      ],
+    ])('rejects %s', (_, patch, message) => {
+      expect(errorsFor(withDetails(patch)).join('\n')).toContain(
+        `danca-do-anjo: ${message}`,
+      );
+    });
+
+    it.each([
+      ['bold text', 'Uma **boa** opção.'],
+      ['an entry link', 'Veja [[danca]].'],
+      ['a table pipe', 'Cura | ou dano.'],
+    ])('rejects a summary with %s', (_, summary) => {
+      const entry = feature('dance', 'Dançarino', { ...input('X'), summary });
+      expect(errorsFor(entry).join('\n')).toContain(
+        'x: summary must be plain text without "**", "[[" or "|"',
+      );
+    });
+
+    it('lets a Project belong to any Class with that trait only', () => {
+      const project = (className: string) =>
+        feature('project', className, input('Balão'));
+      expect(errorsFor(project('Inventor'))).toEqual([]);
+      expect(errorsFor(project('Dançarino')).join('\n')).toContain(
+        'balao: details.classSlug of a project needs the "projects" trait',
+      );
+    });
+
+    it('needs a tier from 1 to 3 on a tiered kind, once per kind', () => {
+      const tiered = (name: string, tier?: number) =>
+        feature('alchemy', 'Inventor', input(name, tier as 1));
+      expect(errorsFor(tiered('Sem nível')).join('\n')).toContain(
+        'sem-nivel: details.tier must be 1, 2 or 3',
+      );
+      expect(errorsFor(tiered('Alta', 4)).join('\n')).toContain(
+        'alta: details.tier must be 1, 2 or 3',
+      );
+      expect(
+        errorsFor(tiered('Primeira', 1), tiered('Outra', 1)).join('\n'),
+      ).toContain('outra: alchemy tier 1 is repeated');
+    });
+
+    it('needs the NP that opens an Invocação as a tier from 1 to 3, repeatable', () => {
+      const opened = (name: string, tier?: number) =>
+        feature('invocation', 'Invocador', input(name, tier as 1));
+      expect(errorsFor(opened('Brisa', 3))).toEqual([]);
+      expect(errorsFor(opened('Brisa', 3), opened('Tornado', 3))).toEqual([]);
+      expect(errorsFor(opened('Sem nível')).join('\n')).toContain(
+        'sem-nivel: details.tier must be 1, 2 or 3',
+      );
+      expect(errorsFor(opened('Alta', 4)).join('\n')).toContain(
+        'alta: details.tier must be 1, 2 or 3',
+      );
+    });
+
+    describe('the choice of a recipe effect', () => {
+      const gourmet = classOf('Gourmet', ['ip', 'projects']);
+      const effect = (choice?: unknown, kind: FeatureKind = 'cookbook') => {
+        const entry = feature(
+          kind,
+          kind === 'cookbook' ? 'Gourmet' : 'Dançarino',
+          input('Causar dano'),
+        );
+        return {
+          ...entry,
+          details: {
+            ...entry.details,
+            ...(choice !== undefined && { choice }),
+          },
+        } as SeedEntry;
+      };
+      const check = (entry: SeedEntry) =>
+        validateSeed([gourmet, dancer, entry]).join('\n');
+
+      it('records the choice a recipe effect asks for', () => {
+        expect(
+          feature('cookbook', 'Gourmet', {
+            ...input('Causar dano'),
+            choice: 'damage-type',
+          }).details,
+        ).toEqual({
+          kind: 'cookbook',
+          classSlug: 'gourmet',
+          choice: 'damage-type',
+        });
+        expect(
+          feature('cookbook', 'Gourmet', input('Recuperar PV')).details,
+        ).not.toHaveProperty('choice');
+      });
+
+      it.each(['condition', 'damage-type', 'attribute'])(
+        'accepts %s on a recipe effect',
+        (choice) => {
+          expect(check(effect(choice))).toBe('');
+        },
+      );
+
+      it('rejects an unknown choice', () => {
+        expect(check(effect('flavor'))).toContain(
+          'causar-dano: details.choice must be condition, damage-type or attribute',
+        );
+      });
+
+      it('rejects a choice on any other kind', () => {
+        expect(check(effect('condition', 'dance'))).toContain(
+          'causar-dano: only a recipe effect has details.choice',
+        );
+      });
+    });
+  });
+
+  describe('grants.features', () => {
+    const granting = (grant: Partial<FeatureGrant>, ...more: FeatureGrant[]) =>
+      withGrants(poder('Virtuoso', 'Magicanto'), {
+        features: [
+          { kinds: ['key', 'tone'], perLevel: 1, ...grant } as FeatureGrant,
+          ...more,
+        ],
+      });
+    const messages = (grant: Partial<FeatureGrant>, ...more: FeatureGrant[]) =>
+      errorsFor(key, tone, dance, alchemy, granting(grant, ...more)).join('\n');
+
+    it('accepts a pool with a base, a minimum and repeats', () => {
+      expect(
+        messages({ base: 1, atLeastOne: ['key', 'tone'], repeatable: ['key'] }),
+      ).toBe('');
+      expect(messages({ perLevel: 0, base: 1 })).toBe('');
+      expect(
+        errorsFor(
+          alchemy,
+          withGrants(poder('Inventor', 'Engenhocas'), {
+            features: [{ kinds: ['alchemy'], perLevel: 1, tiered: true }],
+          }),
+        ),
+      ).toEqual([]);
+    });
+
+    it.each<[string, Partial<FeatureGrant>, string]>([
+      ['no kinds', { kinds: [] }, 'grants.features.kinds must not be empty'],
+      [
+        'a repeated kind',
+        { kinds: ['key', 'key'] },
+        'grants.features.kinds "key" is already granted',
+      ],
+      [
+        'a kind without Entries',
+        { kinds: ['verse'] },
+        'grants.features.kinds "verse" has no feature entries',
+      ],
+      [
+        'a kind of another Class',
+        { kinds: ['dance'] },
+        'grants.features.kinds "dance" is not a kind of virtuoso',
+      ],
+      [
+        'a negative perLevel',
+        { perLevel: -1, base: 2 },
+        'grants.features.perLevel must be an integer of 0 or more',
+      ],
+      [
+        'a base of zero',
+        { base: 0 },
+        'grants.features.base must be a positive integer',
+      ],
+      ['an empty pool', { perLevel: 0 }, 'grants.features gives no picks'],
+      [
+        'a minimum of a kind outside the pool',
+        { atLeastOne: ['dance'] },
+        'grants.features.atLeastOne "dance" is not in kinds',
+      ],
+      [
+        'a repeat of a kind outside the pool',
+        { repeatable: ['dance'] },
+        'grants.features.repeatable "dance" is not in kinds',
+      ],
+      [
+        'more minimums than picks',
+        { atLeastOne: ['key', 'tone'] },
+        'grants.features.atLeastOne needs more picks than one level gives',
+      ],
+      [
+        'tiers on kinds that have none',
+        { tiered: true },
+        'grants.features.tiered needs tiered kinds',
+      ],
+    ])('rejects %s', (_, grant, message) => {
+      expect(messages(grant)).toContain(`magicanto: ${message}`);
+    });
+
+    it('rejects a kind that two grants share', () => {
+      const again: FeatureGrant = { kinds: ['tone'], perLevel: 1 };
+      expect(messages({}, again)).toContain(
+        'magicanto: grants.features.kinds "tone" is already granted',
+      );
+      const other = withGrants(poder('Virtuoso', 'Outro Canto'), {
+        features: [{ kinds: ['key'] as FeatureKind[], perLevel: 1 }],
+      });
+      expect(errorsFor(key, tone, granting({}), other).join('\n')).toContain(
+        'outro-canto: grants.features.kinds "key" is already granted',
+      );
+    });
+
+    it('rejects features granted by a Heroic Skill', () => {
+      const heroic = withGrants(
+        heroicSkill({
+          name: 'Passo Extra',
+          page: 150,
+          summary: 'Um passo.',
+          body: '',
+        }),
+        { features: [{ kinds: ['dance'], perLevel: 1 }] },
+      );
+      expect(errorsFor(dance, heroic).join('\n')).toContain(
+        'passo-extra: only a Skill grants features',
+      );
+    });
+  });
+
+  describe('grants.spells on a feature', () => {
+    const elementalista = classOf('Elementalista', ['mp']);
+    const elementalSpell = spell('Elementalista', {
+      name: 'Raio',
+      page: 190,
+      mpCost: '10',
+      target: 'Uma criatura',
+      duration: 'Instantânea',
+      summary: 'Dano.',
+    });
+    const magisferas = (spells: unknown) =>
+      ({
+        ...alchemy,
+        details: { ...alchemy.details, grants: { spells } },
+      }) as SeedEntry;
+    const messages = (spells: unknown) =>
+      validateSeed([
+        inventor,
+        elementalista,
+        elementalSpell,
+        magisferas(spells),
+      ]).join('\n');
+    const valid = {
+      lists: ['elementalista'],
+      perLevel: 0,
+      base: 3,
+      atLevels: [20, 40],
+      known: false,
+    };
+
+    it('accepts a base and extra Spells at levels', () => {
+      expect(messages(valid)).toBe('');
+    });
+
+    it('checks the lists, the levels and the base like a Skill does', () => {
+      expect(messages({ ...valid, lists: ['inventor'] })).toContain(
+        'grants.spells.lists "inventor" is not a class with spells',
+      );
+      expect(messages({ ...valid, atLevels: [40, 20] })).toContain(
+        'grants.spells.atLevels must be a list of ascending levels',
+      );
+      expect(messages({ ...valid, base: undefined })).toContain(
+        'grants.spells.perLevel must be a positive integer (0 only with a base)',
+      );
     });
   });
 });
