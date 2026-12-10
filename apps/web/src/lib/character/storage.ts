@@ -374,6 +374,18 @@ function readAll(): Map<string, Character> {
   return out;
 }
 
+/**
+ * Whether a record is stored under `id`, valid or not. Storage that cannot be
+ * read counts as holding it: nothing proves the character is gone.
+ */
+export function hasStoredRecord(id: string): boolean {
+  try {
+    return readRaw().has(id);
+  } catch {
+    return true;
+  }
+}
+
 export function listCharacters(): Character[] {
   return [...readAll().values()].sort((a, b) =>
     a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0,

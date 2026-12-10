@@ -528,13 +528,15 @@ describe('Feitiços tab: supreme Spells and the empty state', () => {
 describe('Feitiços tab: what the picks count for', () => {
   const heroic = () =>
     screen.getByRole('button', { name: 'Adicionar Feitiço Poderoso' });
+  const heroicOffered = () =>
+    screen.queryByRole('button', { name: 'Adicionar Feitiço Poderoso' });
 
   it('opens a Heroic Skill that requires the picked Spell', async () => {
     await openEditor(
       { level: 10, classes: [elementalist(10)] },
       '?aba=classes',
     );
-    expect(heroic()).toBeDisabled();
+    expect(heroicOffered()).toBeNull();
     openTab('Feitiços');
     choose('raio');
     fireEvent.click(addSpellButton());
@@ -690,8 +692,8 @@ describe('Feitiços tab: the Magisferas, a Tecnomagia option', () => {
     );
     openTab('Classes e Poderes');
     expect(
-      screen.getByRole('button', { name: 'Adicionar Feitiço Poderoso' }),
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: 'Adicionar Feitiço Poderoso' }),
+    ).toBeNull();
   });
 
   it('leaves a Magisferas typed in by name as it is', async () => {

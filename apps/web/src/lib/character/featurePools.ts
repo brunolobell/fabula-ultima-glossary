@@ -114,7 +114,15 @@ export function featurePools(
       held.add(skill.slug);
       const size = grant.perLevel * skill.level + (grant.base ?? 0);
       pools.push(
-        toPool(ch, entries, skill.slug, entry!.name, grant.kinds, grant, size),
+        toPool(
+          ch,
+          entries,
+          skill.slug,
+          entry?.name ?? skill.name,
+          grant.kinds,
+          grant,
+          size,
+        ),
       );
     }
   }
@@ -157,7 +165,7 @@ export function kindsWithEntries(entries: EntrySummary[]): Set<FeatureKind> {
 }
 
 const isRepeatable = (kind: FeatureKind, pool: FeaturePool | null) =>
-  !!(pool?.grant?.repeatable as FeatureKind[] | undefined)?.includes(kind);
+  !!pool?.grant?.repeatable?.some((k) => k === kind);
 
 /** Whether the character already has this Entry and cannot take it again. */
 export function alreadyOwned(

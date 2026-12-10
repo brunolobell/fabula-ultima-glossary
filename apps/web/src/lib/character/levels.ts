@@ -142,7 +142,6 @@ export function removeSkill(
   }));
 }
 
-/** Nothing is removed when the level drops below the assigned levels. */
 /**
  * Current PV and PM that are below the maximum move with it, 1 per level (the
  * Reader's choice: the book leaves them as they were). `from` is the character

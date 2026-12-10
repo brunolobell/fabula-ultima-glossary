@@ -501,7 +501,7 @@ describe('Character Builder editor: Heroic Skills', () => {
     expect(screen.queryByLabelText('Filtrar Poderes Heroicos')).toBeNull();
   });
 
-  it('offers a Heroic Skill once a Class is mastered, gated by its status', async () => {
+  it('offers only the Heroic Skills the character can add', async () => {
     await openEditor({ level: 10, classes: [elementalistAt(10)] });
     expect(card('Elementalista').getByText('Dominada')).toBeInTheDocument();
     expect(
@@ -512,11 +512,9 @@ describe('Character Builder editor: Heroic Skills', () => {
     ).toBeInTheDocument();
     // Feitiço Poderoso also requires the Spell Raio, which is not picked.
     expect(
-      screen.getByRole('button', { name: 'Adicionar Feitiço Poderoso' }),
-    ).toBeDisabled();
-    expect(
-      screen.getByText('Dominar Elementalista · Também exige: Raio'),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Adicionar Feitiço Poderoso' }),
+    ).toBeNull();
+    expect(screen.queryByText(/Também exige: Raio/)).toBeNull();
     fireEvent.click(
       screen.getByRole('button', { name: 'Adicionar PV Extras' }),
     );
@@ -529,20 +527,24 @@ describe('Character Builder editor: Heroic Skills', () => {
     expect(loadCharacter('a')?.heroicSkills).toEqual([
       { slug: 'pv-extras', name: 'PV Extras' },
     ]);
+    // The budget is spent, so nothing is offered any more.
     expect(
-      screen.getByRole('button', { name: 'Adicionar PV Extras' }),
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: 'Adicionar PV Extras' }),
+    ).toBeNull();
+    expect(
+      screen.getByText(/Nenhum Poder Heroico disponível agora/),
+    ).toBeInTheDocument();
   });
 
-  it('disables every Adicionar when the level drops below the assigned levels', async () => {
+  it('offers none when the level drops below the assigned levels', async () => {
     await openEditor({ level: 10, classes: [elementalistAt(10)] });
     fireEvent.change(identity().getByLabelText('Nv'), {
       target: { value: '8' },
     });
     expect(screen.getByText('Remova 2 níveis')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Adicionar PV Extras' }),
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: 'Adicionar PV Extras' }),
+    ).toBeNull();
   });
 
   it('filters the Heroic Skills by name', async () => {
@@ -551,11 +553,17 @@ describe('Character Builder editor: Heroic Skills', () => {
       target: { value: 'feitico' },
     });
     expect(
-      screen.getByRole('button', { name: 'Adicionar Feitiço Poderoso' }),
-    ).toBeInTheDocument();
-    expect(
       screen.queryByRole('button', { name: 'Adicionar PV Extras' }),
     ).toBeNull();
+    expect(
+      screen.getByText('Nenhum Poder Heroico com esse nome.'),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filtrar Poderes Heroicos'), {
+      target: { value: 'pv' },
+    });
+    expect(
+      screen.getByRole('button', { name: 'Adicionar PV Extras' }),
+    ).toBeInTheDocument();
   });
 
   it('flags a taken Heroic Skill whose requirement is no longer met', async () => {
@@ -802,6 +810,21 @@ describe('Character Builder editor: another tab', () => {
       target: { value: 'Lyra Vento' },
     });
     expect(loadCharacter('a')).toBeNull();
+  });
+});
+
+describe('Character editor: a record this build cannot read', () => {
+  it('does not call it deleted and keeps saving', async () => {
+    await openEditor();
+    const all = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+    all.a.features = [
+      { id: 'f', kind: 'kind-from-a-newer-build', name: 'x', slug: null },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

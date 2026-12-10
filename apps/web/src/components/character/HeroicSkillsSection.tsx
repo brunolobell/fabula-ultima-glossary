@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntrySummary, HeroicSkillDetails } from '../../api/types';
 import {
@@ -7,7 +7,6 @@ import {
   heroicStatus,
   removeHeroic,
   requirementsMet,
-  type HeroicStatus,
 } from '../../lib/character/heroic';
 import type { Character } from '../../lib/character/model';
 import { knownSpellSlugs } from '../../lib/character/spells';
@@ -18,11 +17,6 @@ import { LABEL, type Edit } from './shared';
 
 const fold = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-const STATUS_NOTE: Partial<Record<HeroicStatus, string>> = {
-  taken: 'Já escolhido',
-  unmet: 'Requisito não cumprido',
-};
 
 /** The Heroic Skills taken, then the ones to choose, once a Class is mastered. */
 export function HeroicSkillsSection({
@@ -44,10 +38,18 @@ export function HeroicSkillsSection({
     knownSpellSlugs(c, (slug) => bySlug.get(slug));
   const known = knownBy(character);
   const taken = character.heroicSkills;
-  const shown = useMemo(() => {
-    const q = fold(filter.trim());
-    return q ? heroics.filter((h) => fold(h.name).includes(q)) : heroics;
-  }, [heroics, filter]);
+  /** Only the Heroic Skills the character can add right now. */
+  const addable = heroics.filter(
+    (h) =>
+      heroicStatus(
+        character,
+        h.slug,
+        h.details as HeroicSkillDetails,
+        known,
+      ) === 'available',
+  );
+  const q = fold(filter.trim());
+  const shown = q ? addable.filter((h) => fold(h.name).includes(q)) : addable;
 
   return (
     <section aria-labelledby="poderes-heroicos">
@@ -103,6 +105,11 @@ export function HeroicSkillsSection({
         <p className="mt-3">
           Domine uma classe (nível 10) para escolher um Poder Heroico.
         </p>
+      ) : addable.length === 0 ? (
+        <p className="mt-3">
+          Nenhum Poder Heroico disponível agora: ou você já escolheu um por
+          classe dominada, ou nenhum cumpre os requisitos.
+        </p>
       ) : (
         <>
           <label className="mt-4 flex flex-col gap-1">
@@ -117,7 +124,6 @@ export function HeroicSkillsSection({
           <ul className="mt-3 divide-y divide-line">
             {shown.map((h) => {
               const details = h.details as HeroicSkillDetails;
-              const status = heroicStatus(character, h.slug, details, known);
               return (
                 <li
                   key={h.slug}
@@ -130,17 +136,11 @@ export function HeroicSkillsSection({
                     <p className="text-meta">
                       {requirementText(details.requirements, bySlug)}
                     </p>
-                    {STATUS_NOTE[status] && (
-                      <p className="text-meta text-primary">
-                        {STATUS_NOTE[status]}
-                      </p>
-                    )}
                   </div>
                   <button
                     type="button"
                     className="chip"
                     aria-label={`Adicionar ${h.name}`}
-                    disabled={status !== 'available'}
                     onClick={() =>
                       update((c) =>
                         heroicStatus(c, h.slug, details, knownBy(c)) ===
@@ -156,6 +156,9 @@ export function HeroicSkillsSection({
               );
             })}
           </ul>
+          {shown.length === 0 && (
+            <p className="mt-3">Nenhum Poder Heroico com esse nome.</p>
+          )}
         </>
       )}
     </section>

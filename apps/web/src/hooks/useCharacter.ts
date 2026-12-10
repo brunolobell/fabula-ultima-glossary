@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Character } from '../lib/character/model';
 import {
+  hasStoredRecord,
   loadCharacter,
   saveCharacter,
   STORAGE_KEY,
@@ -36,7 +37,8 @@ export function useCharacter(id: string) {
       if (!saved.current) return;
       const stored = loadCharacter(id);
       if (!stored) {
-        setDeleted(true);
+        // A record this build cannot read (a newer tab's field) is not a deletion.
+        if (!hasStoredRecord(id)) setDeleted(true);
         return;
       }
       if (stored.updatedAt <= saved.current.updatedAt) return;
