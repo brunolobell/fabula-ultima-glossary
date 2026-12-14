@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect } from 'vitest';
 
 /**
@@ -20,3 +20,11 @@ export async function findEditor() {
  */
 export const findPinnedToolbar = () =>
   screen.findByRole('toolbar', { name: 'Pontos atuais' });
+
+/** Picks a Class in the add form of "Classes e Poderes": types its name, clicks the option. */
+export function chooseClass(name: string) {
+  fireEvent.change(screen.getByLabelText('Classe'), { target: { value: name } });
+  fireEvent.click(
+    screen.getByRole('option', { name: (label) => label.startsWith(name) }),
+  );
+}

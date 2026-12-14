@@ -804,7 +804,8 @@
     padding: 8px 16px;
     background-color: var(--bg);
   }
-  .suggest-option[aria-selected='true'] {
+  .suggest-option[aria-selected='true'],
+  .suggest-option[data-active] {
     background-image: linear-gradient(var(--tint-key), var(--tint-key));
   }
   .suggest-name {

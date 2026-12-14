@@ -17,7 +17,7 @@ import {
   saveCharacter,
   STORAGE_KEY,
 } from '../../lib/character/storage';
-import { findPinnedToolbar } from '../../test/editor';
+import { chooseClass, findPinnedToolbar } from '../../test/editor';
 import { mockApi } from '../../test/fixtures';
 
 beforeEach(() => localStorage.clear());
@@ -111,10 +111,13 @@ const stat = (label: string) => {
   return header().getByRole('definition', { name: label }).textContent;
 };
 
-const pickClass = (slug: string) =>
-  fireEvent.change(screen.getByLabelText('Classe'), {
-    target: { value: slug },
-  });
+const CLASS_NAMES: Record<string, string> = {
+  dancarino: 'Dançarino',
+  elementalista: 'Elementalista',
+  quimerista: 'Quimerista',
+};
+
+const pickClass = (slug: string) => chooseClass(CLASS_NAMES[slug]);
 
 const addButton = () =>
   screen.getByRole('button', { name: 'Adicionar classe' });
@@ -299,10 +302,27 @@ describe('Character Builder editor: Classes and Skills', () => {
 
   it('disables a Class already taken in the picker', async () => {
     await openEditor({ classes: [elementalistAt(1)] });
+    fireEvent.focus(screen.getByLabelText('Classe'));
     expect(
-      screen.getByRole('option', { name: 'Elementalista' }),
-    ).toBeDisabled();
-    expect(screen.getByRole('option', { name: 'Dançarino' })).toBeEnabled();
+      screen.getByRole('option', { name: /^Elementalista/ }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(
+      screen.getByRole('option', { name: 'Dançarino' }),
+    ).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('filters the Classes by name as you type', async () => {
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Classe'), {
+      target: { value: 'danc' },
+    });
+    expect(
+      within(screen.getByRole('listbox', { name: 'Classes' }))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([
+      'Dançarino',
+    ]);
   });
 
   it('warns when the level drops below the assigned levels and disables every +', async () => {

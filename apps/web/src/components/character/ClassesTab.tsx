@@ -21,10 +21,11 @@ import { bookOrder } from '../../lib/character/powers';
 import { SOURCE_LABEL } from '../../lib/sources';
 import { BenefitChooser } from './BenefitChooser';
 import { ClassCard } from './ClassCard';
+import { ClassPicker } from './ClassPicker';
 import { ClassCountWarning } from './ClassCountWarning';
 import { HeroicSkillsSection } from './HeroicSkillsSection';
 import { LiveRegion, Notice } from './Notice';
-import { LABEL, type Edit } from './shared';
+import type { Edit } from './shared';
 
 const byName = (a: EntrySummary, b: EntrySummary) =>
   a.name.localeCompare(b.name, 'pt');
@@ -120,30 +121,12 @@ export function ClassesTab({
         <ClassCountWarning character={character} />
 
         <div className="mt-4 flex flex-wrap items-end gap-2">
-          <label className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className={LABEL}>Classe</span>
-            <select
-              data-undo-focus="class"
-              className="field"
-              value={picked}
-              onChange={(event) => pickClass(event.target.value)}
-            >
-              <option value="">Escolha uma classe</option>
-              {groups.map((g) => (
-                <optgroup key={g.source} label={SOURCE_LABEL[g.source]}>
-                  {g.classes.map((c) => (
-                    <option
-                      key={c.slug}
-                      value={c.slug}
-                      disabled={taken.has(c.slug)}
-                    >
-                      {c.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <ClassPicker
+            groups={groups}
+            taken={taken}
+            value={picked}
+            onChange={pickClass}
+          />
           {asksBenefit && (
             <BenefitChooser
               className="basis-full"

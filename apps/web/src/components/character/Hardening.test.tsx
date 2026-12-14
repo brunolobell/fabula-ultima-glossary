@@ -17,7 +17,7 @@ import {
   saveCharacter,
   STORAGE_KEY,
 } from '../../lib/character/storage';
-import { findPinnedToolbar } from '../../test/editor';
+import { chooseClass, findPinnedToolbar } from '../../test/editor';
 import { mockApi } from '../../test/fixtures';
 
 beforeEach(() => localStorage.clear());
@@ -136,9 +136,7 @@ describe('Remover Classe: one step of undo', () => {
     remove('Quimerista');
     expect(screen.getByText('Removido: Quimerista')).toBeInTheDocument();
     expect(screen.queryByText('Removido: Elementalista')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Classe'), {
-      target: { value: 'dancarino' },
-    });
+    chooseClass('Dançarino');
     fireEvent.click(screen.getByRole('radio', { name: '+5 PV' }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar classe' }));
     expect(screen.queryByText('Removido: Quimerista')).toBeNull();

@@ -21,7 +21,7 @@ import {
   STORAGE_KEY,
 } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
-import { findEditor } from '../../test/editor';
+import { chooseClass, findEditor } from '../../test/editor';
 import { DANCE } from './FeaturesTab.testkit';
 
 beforeEach(() => localStorage.clear());
@@ -113,9 +113,7 @@ const CASES: Case[] = [
     button: 'Remover Elementalista',
     label: 'Removido: Elementalista',
     edit: () => {
-      fireEvent.change(screen.getByLabelText('Classe'), {
-        target: { value: 'dancarino' },
-      });
+      chooseClass('Dançarino');
       fireEvent.click(screen.getByRole('radio', { name: '+5 PV' }));
       fireEvent.click(screen.getByRole('button', { name: 'Adicionar classe' }));
     },
