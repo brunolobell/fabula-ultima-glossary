@@ -1,10 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type {
-  EntrySummary,
-  EquipmentDetails,
-  EquipmentKind,
-} from '../../api/types';
+import type { EntrySummary, EquipmentDetails } from '../../api/types';
 import {
   addItem,
   catalog,
@@ -15,8 +11,16 @@ import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
 import { CLASS_TRAIT_LABEL } from '../../lib/classTraits';
 import { entryPath } from '../../lib/entryTypes';
-import { EQUIPMENT_KIND_FILTERS } from '../../lib/equipmentKinds';
+import { shopSpecs } from '../../lib/equipmentShopFilters';
+import { toggleSelection } from '../../lib/forgeFilters';
+import {
+  applyRowSpecs,
+  buildRowsFor,
+  hasActiveFilters,
+  type Selection,
+} from '../../lib/listFilters';
 import { equipmentPrice } from '../../lib/statCells';
+import { ListFilters } from '../ListFilters';
 import { LABEL, type Edit } from './shared';
 
 /** The results shown at first, and added by each "Mostrar mais". */
@@ -28,6 +32,9 @@ const PAGE = 20;
  * artifacts, and stay on the list.
  */
 const NOT_FOR_SALE = new Set(['ataque-desarmado']);
+
+/** Option labels here are fixed text, so the filters need no entry index. */
+const NO_INDEX: ReadonlyMap<string, EntrySummary> = new Map();
 
 const fold = (s: string) =>
   s
@@ -47,7 +54,7 @@ export function EquipmentCatalog({
   entries: EntrySummary[];
 }) {
   const headingId = useId();
-  const [kind, setKind] = useState<EquipmentKind | ''>('');
+  const [filters, setFilters] = useState<Selection>({});
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE);
   const [status, setStatus] = useState('');
@@ -72,11 +79,13 @@ export function EquipmentCatalog({
       ? `Zênites insuficientes: custa ${d.cost!.toLocaleString('pt-BR')} z.`
       : '';
   };
-  const matching = items.filter(
-    (e) =>
-      !NOT_FOR_SALE.has(e.slug) &&
-      (!kind || (e.details as EquipmentDetails).kind === kind) &&
-      fold(e.name).includes(query),
+  const forSale = useMemo(
+    () => items.filter((e) => !NOT_FOR_SALE.has(e.slug)),
+    [items],
+  );
+  const rows = buildRowsFor(shopSpecs, forSale, NO_INDEX, filters);
+  const matching = applyRowSpecs(shopSpecs, forSale, filters).filter((e) =>
+    fold(e.name).includes(query),
   );
   const blocked = matching.filter((e) =>
     blockedBy(e.details as EquipmentDetails),
@@ -97,38 +106,34 @@ export function EquipmentCatalog({
       <h2 id={headingId} className="h-tertiary">
         Adicionar item
       </h2>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Tipo</span>
-          <select
-            className="field"
-            value={kind}
-            onChange={(event) => {
-              setKind(event.target.value as EquipmentKind | '');
-              setLimit(PAGE);
-            }}
-          >
-            <option value="">Todos</option>
-            {EQUIPMENT_KIND_FILTERS.map((f) => (
-              <option key={f.kind} value={f.kind}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className={LABEL}>Nome</span>
-          <input
-            type="search"
-            className="field w-full"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setLimit(PAGE);
-            }}
-          />
-        </label>
-      </div>
+      <label className="flex flex-col gap-1">
+        <span className={LABEL}>Nome</span>
+        <input
+          type="search"
+          className="field w-full"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setLimit(PAGE);
+          }}
+        />
+      </label>
+      <ListFilters
+        rows={rows}
+        selection={filters}
+        onToggle={(param, value) => {
+          setFilters(toggleSelection(filters, param, value));
+          setLimit(PAGE);
+        }}
+        onClear={
+          hasActiveFilters(filters)
+            ? () => {
+                setFilters({});
+                setLimit(PAGE);
+              }
+            : undefined
+        }
+      />
       <label className="mt-1 flex min-h-[44px] items-center gap-2">
         <input
           type="checkbox"

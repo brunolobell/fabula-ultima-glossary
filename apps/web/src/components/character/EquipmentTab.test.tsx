@@ -314,26 +314,109 @@ describe('Equipamento tab', () => {
     ).toBeInTheDocument();
   });
 
-  it('filters the catalog by kind and by name, ignoring accents', async () => {
-    await openTab();
-    const catalog = region('Adicionar item');
-    fireEvent.change(catalog.getByRole('combobox', { name: 'Tipo' }), {
-      target: { value: 'armor' },
+  const shopRegion = () => region('Adicionar item');
+  /** Opens a filter panel and ticks (or unticks) one option in it. */
+  const tick = (row: string, option: RegExp) => {
+    const open = shopRegion().queryByRole('group', { name: row });
+    if (!open) {
+      fireEvent.click(
+        shopRegion().getByRole('button', { name: new RegExp(`^${row}`) }),
+      );
+    }
+    fireEvent.click(
+      within(shopRegion().getByRole('group', { name: row })).getByRole(
+        'checkbox',
+        { name: option },
+      ),
+    );
+  };
+  const search = (value: string) =>
+    fireEvent.change(shopRegion().getByRole('searchbox', { name: 'Nome' }), {
+      target: { value },
     });
+
+  it('filters the catalog by kind, by several kinds, and by name ignoring accents', async () => {
+    await openTab();
+    const catalog = shopRegion();
+    expect(catalog.queryByRole('combobox', { name: 'Tipo' })).toBeNull();
+    tick('Tipo de item', /Armaduras/);
     expect(offered('Camisa de seda')).toBeInTheDocument();
     expect(offered('Adaga de aço')).toBeNull();
-    fireEvent.change(catalog.getByRole('combobox', { name: 'Tipo' }), {
-      target: { value: '' },
-    });
-    fireEvent.change(catalog.getByRole('searchbox', { name: 'Nome' }), {
-      target: { value: 'ACO' },
-    });
+    tick('Tipo de item', /Armas/);
+    expect(offered('Camisa de seda')).toBeInTheDocument();
+    expect(offered('Adaga de aço')).toBeInTheDocument();
+    expect(offered('Escudo de bronze')).toBeNull();
+    tick('Tipo de item', /Armaduras/);
+    tick('Tipo de item', /Armas/);
+    expect(offered('Escudo de bronze')).toBeInTheDocument();
+    search('ACO');
     expect(offered('Adaga de aço')).toBeInTheDocument();
     expect(offered('Camisa de seda')).toBeNull();
-    fireEvent.change(catalog.getByRole('searchbox', { name: 'Nome' }), {
-      target: { value: 'zzz' },
-    });
+    search('zzz');
     expect(catalog.getByText('Nenhum item encontrado.')).toBeInTheDocument();
+  });
+
+  it('filters by Marcial', async () => {
+    await openTab();
+    tick('Marcial', /^Marcial/);
+    expect(offered('Cota de placas')).toBeInTheDocument();
+    expect(offered('Katana')).toBeInTheDocument();
+    expect(offered('Camisa de seda')).toBeNull();
+  });
+
+  it('offers Raridade only when rare items are on sale', async () => {
+    await openTab({ level: 5 });
+    expect(
+      shopRegion().queryByRole('button', { name: /^Raridade/ }),
+    ).toBeNull();
+  });
+
+  it('filters by Raridade from level 6', async () => {
+    await openTab({ level: 6 });
+    tick('Raridade', /^Raro/);
+    expect(offered('Anel de Fogo')).toBeInTheDocument();
+    expect(offered('Anel de Prata')).toBeNull();
+  });
+
+  it('keeps the Tipo de item button on every screen width', async () => {
+    await openTab();
+    const button = shopRegion().getByRole('button', { name: /^Tipo de item/ });
+    expect(button.className).not.toMatch(/lg:hidden/);
+  });
+
+  it('combines a filter, the name and "Ocultar o que não posso adicionar"', async () => {
+    await openTab();
+    tick('Tipo de item', /Armaduras/);
+    search('seda');
+    expect(offered('Camisa de seda')).toBeInTheDocument();
+    expect(offered('Cota de placas')).toBeNull();
+    search('placas');
+    fireEvent.click(
+      shopRegion().getByRole('checkbox', {
+        name: 'Ocultar o que não posso adicionar',
+      }),
+    );
+    expect(
+      shopRegion().getByText(/Nada que você possa adicionar agora/),
+    ).toBeInTheDocument();
+    search('aço');
+    expect(shopRegion().getByText('Nenhum item encontrado.')).toBeInTheDocument();
+  });
+
+  it('clears the filters with "Limpar filtros"', async () => {
+    await openTab();
+    expect(
+      shopRegion().queryByRole('button', { name: 'Limpar filtros' }),
+    ).toBeNull();
+    tick('Tipo de item', /Armaduras/);
+    expect(offered('Adaga de aço')).toBeNull();
+    fireEvent.click(
+      shopRegion().getByRole('button', { name: 'Limpar filtros' }),
+    );
+    expect(offered('Adaga de aço')).toBeInTheDocument();
+    expect(
+      shopRegion().queryByRole('button', { name: 'Limpar filtros' }),
+    ).toBeNull();
   });
 
   it('counts the items on Visão geral', async () => {
@@ -352,6 +435,7 @@ describe('Equipamento catalog', () => {
           slug: `item-${i}`,
           name: `Item ${i}`,
           type: 'equipment',
+          source: 'livro-basico',
           details: {
             kind: 'accessory',
             rarity: 'basic',
@@ -385,6 +469,7 @@ describe('Equipamento catalog: the unarmed attack', () => {
         slug,
         name,
         type: 'equipment',
+        source: 'livro-basico',
         details: {
           kind: 'weapon',
           rarity: 'basic',
