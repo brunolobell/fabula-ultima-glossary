@@ -17,6 +17,7 @@ import {
   type Character,
   type ClassPick,
 } from '../../lib/character/model';
+import { bookOrder } from '../../lib/character/powers';
 import { SOURCE_LABEL } from '../../lib/sources';
 import type { Undo } from '../../hooks/useCharacter';
 import { BenefitChooser } from './BenefitChooser';
@@ -47,7 +48,7 @@ function useCatalog(entries: EntrySummary[]) {
     }
     for (const list of classes.values()) list.sort(byName);
     for (const list of skills.values())
-      list.sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || byName(a, b));
+      list.sort(bookOrder);
     heroics.sort(byName);
     const groups = (Object.keys(SOURCE_LABEL) as EntrySource[])
       .filter((s) => classes.has(s))

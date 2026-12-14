@@ -18,6 +18,7 @@ export const TABS = [
   { id: 'equipamento', label: 'Equipamento' },
   { id: 'lacos', label: 'Laços' },
   { id: 'mesa', label: 'Mesa' },
+  { id: 'poderes', label: 'Poderes' },
 ] as const;
 export type TabId = (typeof TABS)[number]['id'];
 
@@ -31,7 +32,7 @@ export const MODE_TABS: Record<Mode, readonly TabId[]> = {
     'equipamento',
     'lacos',
   ],
-  jogar: ['mesa', 'feiticos', 'equipamento', 'lacos'],
+  jogar: ['mesa', 'poderes', 'feiticos', 'equipamento', 'lacos'],
 };
 
 export const tabsFor = (mode: Mode) =>
@@ -43,6 +44,7 @@ const IMPLIED_MODE: Partial<Record<TabId, Mode>> = {
   classes: 'montar',
   caracteristicas: 'montar',
   mesa: 'jogar',
+  poderes: 'jogar',
 };
 
 const isMode = (value: string | null): value is Mode =>
@@ -165,6 +167,11 @@ export function useBuilderView(character: Character | null) {
         (prev) => {
           const out = new URLSearchParams(prev);
           const current = resolveView(prev, base);
+          // A link with only `?aba=` (Mesa, Poderes) got its mode from the tab;
+          // a tab both modes have must not send the Reader back to the implicit
+          // mode, so the mode is written.
+          if (!isMode(prev.get('modo')) && current.mode !== base.mode)
+            out.set('modo', current.mode);
           if (next === defaultTab(current.mode, base)) out.delete('aba');
           else out.set('aba', next);
           return out;

@@ -86,6 +86,29 @@ describe('resolveView: the order of the five rules', () => {
     expect(resolve('modo=tudo&aba=classes', withClass()).mode).toBe('montar');
   });
 
+  it('2. opens Jogar on Poderes for ?aba=poderes alone, whatever the stored mode', () => {
+    writeStoredMode('a', 'montar');
+    expect(resolve('aba=poderes', withClass())).toEqual({
+      mode: 'jogar',
+      tab: 'poderes',
+    });
+    expect(resolve('modo=jogar&aba=poderes', withClass())).toEqual({
+      mode: 'jogar',
+      tab: 'poderes',
+    });
+  });
+
+  it('1. gives Montar its default tab for ?modo=montar&aba=poderes', () => {
+    expect(resolve('modo=montar&aba=poderes', withClass())).toEqual({
+      mode: 'montar',
+      tab: 'geral',
+    });
+    expect(resolve('modo=montar&aba=poderes', noClass())).toEqual({
+      mode: 'montar',
+      tab: 'classes',
+    });
+  });
+
   it('2. leaves the mode alone for the tabs both modes have', () => {
     writeStoredMode('a', 'jogar');
     for (const aba of ['feiticos', 'equipamento', 'lacos'])
@@ -136,6 +159,7 @@ describe('tabs of each mode and tabSearch', () => {
     ]);
     expect(tabsFor('jogar').map((t) => t.label)).toEqual([
       'Mesa',
+      'Poderes',
       'Feitiços',
       'Equipamento',
       'Laços',
@@ -148,6 +172,7 @@ describe('tabs of each mode and tabSearch', () => {
     expect(tabSearch('feiticos', 'montar')).toBe('?modo=montar&aba=feiticos');
     expect(tabSearch('mesa', 'jogar')).toBe('?modo=jogar');
     expect(tabSearch('lacos', 'jogar')).toBe('?modo=jogar&aba=lacos');
+    expect(tabSearch('poderes', 'jogar')).toBe('?modo=jogar&aba=poderes');
   });
 });
 
@@ -206,6 +231,23 @@ describe('useBuilderView', () => {
     fireEvent.click(screen.getByText('jogar'));
     expect(search()).toBe('?modo=jogar');
     expect(view()).toBe('jogar:mesa');
+  });
+
+  it('keeps Jogar when a tab both modes have is picked after a link with only ?aba=poderes', () => {
+    show('/x?aba=poderes', withClass());
+    expect(view()).toBe('jogar:poderes');
+    fireEvent.click(screen.getByText('feiticos'));
+    expect(view()).toBe('jogar:feiticos');
+    expect(Object.fromEntries(new URLSearchParams(search()!))).toEqual({
+      modo: 'jogar',
+      aba: 'feiticos',
+    });
+  });
+
+  it('writes no ?modo= when the mode is the implicit one', () => {
+    show('/x', withClass());
+    fireEvent.click(screen.getByText('feiticos'));
+    expect(search()).toBe('?aba=feiticos');
   });
 
   it('can switch to Montar on a given tab', () => {

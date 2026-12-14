@@ -365,13 +365,40 @@ describe('Character Builder editor: tabs', () => {
     expect(tab).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('shows the tabs of Jogar: Mesa, Feitiços, Equipamento, Laços', async () => {
+  it('shows the tabs of Jogar: Mesa, Poderes, Feitiços, Equipamento, Laços', async () => {
     mockApi({ builder: true });
     seed({ classes: [elementalistAt(1)] });
     renderAt('/criador-de-personagem/a?modo=jogar');
     await screen.findByRole('tab', { name: 'Mesa' });
-    expect(labels()).toEqual(['Mesa', 'Feitiços', 'Equipamento', 'Laços']);
+    expect(labels()).toEqual([
+      'Mesa',
+      'Poderes',
+      'Feitiços',
+      'Equipamento',
+      'Laços',
+    ]);
     expect(screen.getByRole('tab', { name: 'Mesa' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('opens Jogar on Poderes for ?aba=poderes alone, and lists what is held', async () => {
+    mockApi({ builder: true });
+    seed({ classes: [elementalistAt(2)] });
+    renderAt('/criador-de-personagem/a?aba=poderes');
+    const tab = await screen.findByRole('tab', { name: 'Poderes' });
+    expect(tab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('radio', { name: 'Jogar' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    const panel = within(screen.getByRole('tabpanel'));
+    expect(await panel.findByRole('link', { name: 'Magia Elemental' })).toBeInTheDocument();
+    expect(panel.getByLabelText(/^NP 2 de /)).toBeInTheDocument();
+    // Montar has no Poderes tab: it opens on its own default.
+    fireEvent.click(screen.getByRole('radio', { name: 'Montar' }));
+    expect(screen.getByRole('tab', { name: 'Visão geral' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -1031,7 +1058,7 @@ describe('Character Builder editor: Montar and Jogar', () => {
     expect(radio('Jogar')).toHaveAttribute('aria-checked', 'true');
     expect(
       screen.getAllByRole('tab').map((t) => t.textContent),
-    ).toEqual(['Mesa', 'Feitiços', 'Equipamento', 'Laços']);
+    ).toEqual(['Mesa', 'Poderes', 'Feitiços', 'Equipamento', 'Laços']);
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Mesa');
     expect(document.activeElement).toBe(radio('Jogar'));
     const status = screen.getAllByRole('status').find((el) => el.textContent === 'Modo Jogar');

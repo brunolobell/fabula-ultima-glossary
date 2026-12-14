@@ -16,6 +16,7 @@ import { MesaTab } from '../components/character/MesaTab';
 import { Notice } from '../components/character/Notice';
 import { OverviewTab } from '../components/character/OverviewTab';
 import { PinnedStrip } from '../components/character/PinnedStrip';
+import { PoderesTab } from '../components/character/PoderesTab';
 import { SheetHeader } from '../components/character/SheetHeader';
 import { SpellsTab } from '../components/character/SpellsTab';
 import {
@@ -351,6 +352,13 @@ function CharacterEditor({ id }: { id: string }) {
                   character={character}
                   update={update}
                   stats={stats}
+                  onBuild={build}
+                />
+              )}
+              {tab === 'poderes' && (
+                <PoderesTab
+                  character={character}
+                  bySlug={bySlug}
                   onBuild={build}
                 />
               )}

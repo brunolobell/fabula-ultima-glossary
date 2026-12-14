@@ -1235,21 +1235,25 @@
   }
   .vital-chip,
   .vital-block,
+  .vital-col,
   .pinned-vital {
     color: var(--on-stat);
   }
   .vital-chip[data-tone='hp'],
   .vital-block[data-tone='hp'],
+  .vital-col[data-tone='hp'],
   .pinned-vital[data-tone='hp'] {
     background: var(--hp);
   }
   .vital-chip[data-tone='mp'],
   .vital-block[data-tone='mp'],
+  .vital-col[data-tone='mp'],
   .pinned-vital[data-tone='mp'] {
     background: var(--mp);
   }
   .vital-chip[data-tone='pi'],
   .vital-block[data-tone='pi'],
+  .vital-col[data-tone='pi'],
   .pinned-vital[data-tone='pi'] {
     background: var(--pi);
   }
@@ -1365,6 +1369,92 @@
   .vital-block .nudge {
     gap: 4px;
   }
+
+  /* Jogar below `sm` (CompactVitals): three columns, each a tone block with a
+     readout over a decrease and an increase. The number field is in the quick
+     panel, so a column is only as wide as a thumb. 6 px less padding at the
+     sides, so 360 px still gives each button 44. */
+  .vitals[data-mode='jogar'] {
+    padding-inline: 4px;
+  }
+  @media (min-width: 640px) {
+    .vitals[data-mode='jogar'] {
+      padding-inline: 12px;
+    }
+  }
+  .vital-compact {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .vital-blocks-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .vital-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 4px 4px;
+    border-radius: 2px;
+  }
+  .vital-readout {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: left;
+    cursor: pointer;
+  }
+  .vital-readout[aria-expanded='true'] {
+    box-shadow: inset 0 -3px 0 var(--bg);
+  }
+  .vital-readout:focus-visible {
+    outline-offset: -2px;
+    outline-color: var(--on-stat);
+  }
+  /* The number is the button that opens the exact-number panel: a dotted
+     underline says it can be pressed (hover makes it solid). */
+  .vital-readout-num {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .vital-readout:hover .vital-readout-num {
+    text-decoration-style: solid;
+  }
+  /* Held whether or not Crise is on, so the number never moves. */
+  .vital-crisis-slot {
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .vital-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .vital-steps .nudge-btn {
+    width: auto;
+    min-width: 0;
+  }
+  .vital-quick {
+    margin-top: 4px;
+    padding: 4px;
+    background: var(--bg);
+    border-radius: 2px;
+  }
   /* A short field: three digits fit between the buttons of a narrow block. */
   .vital-block .nudge .field {
     padding: 0 4px;
@@ -1421,6 +1511,7 @@
     border: 0;
     border-radius: 2px;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
   }
   .pinned-vital[aria-expanded='true'] {
@@ -1429,6 +1520,12 @@
   .pinned-vital:focus-visible {
     outline-offset: -4px;
     outline-color: var(--on-stat);
+  }
+
+  /* Poderes (Jogar): the full text of a row is read at the size of its
+     summary, not at the size of a legend. */
+  .disclosure.poder-text {
+    font-size: inherit;
   }
 
   /* A message in the key-highlight band (Notice): no border, no stripe. */

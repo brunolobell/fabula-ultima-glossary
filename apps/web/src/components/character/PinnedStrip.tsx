@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useCompactVitals } from '../../hooks/useMediaQuery';
 import type { Character } from '../../lib/character/model';
 import { currentValue, type Stats } from '../../lib/character/stats';
 import type { Edit } from './shared';
 import type { Mode } from './tabs';
-import { VITALS, withCurrent, type Vital } from './vitals';
-
-const QUICK = [-5, -1, 1, 5] as const;
+import { useScrolledPast } from './useScrolledPast';
+import { VitalQuickRow } from './VitalQuickRow';
+import { VITALS, type Vital } from './vitals';
 
 /**
  * Once the vitals strip (`target`) has scrolled up out of view, a thin strip
@@ -18,6 +19,10 @@ const QUICK = [-5, -1, 1, 5] as const;
  * While it shows, `<html data-pinned-strip>` keeps a focused field from
  * scrolling under it (`index.css`), by the strip's own height in Jogar (the
  * quick row makes it taller). Without `IntersectionObserver` it never shows.
+ *
+ * The row is `VitalQuickRow`, the one the vitals strip opens on a phone. On a
+ * phone (below `sm`) it also holds the exact number as a field, because the
+ * header has none there.
  *
  * Keyboard: the toolbar's buttons take Left, Right, Home and End; Escape or
  * "Fechar" closes the row and the focus goes back to the number that opened
@@ -37,25 +42,13 @@ export function PinnedStrip({
   mode: Mode;
   update: Edit;
 }) {
-  const [scrolledPast, setScrolledPast] = useState(false);
+  const scrolledPast = useScrolledPast(target);
+  const compact = useCompactVitals();
   const [open, setOpen] = useState<Vital | null>(null);
   /** The number to say, once a quick tap has changed it. */
   const [said, setSaid] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = target.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) =>
-      // Out of view above, not below (a very short screen before scrolling).
-      setScrolledPast(
-        !entry.isIntersecting && entry.boundingClientRect.top < 0,
-      ),
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [target]);
 
   useEffect(() => {
     if (!scrolledPast) return;
@@ -173,49 +166,29 @@ export function PinnedStrip({
               aria-expanded={open === stat}
               onClick={() => setOpen(open === stat ? null : stat)}
             >
-              <Icon aria-hidden="true" size={18} className="shrink-0" />
+              {/* Tone and label carry it on a phone; the icon needs the room
+                  for a three-digit PV. */}
+              <Icon
+                aria-hidden="true"
+                size={18}
+                className="hidden shrink-0 sm:block"
+              />
               <span className="tabular-nums">{vital(label, stat)}</span>
             </button>
           ))}
         </div>
         {current && (
-          <div
-            role="group"
-            aria-label={`Ajustar ${current.label}`}
-            className="mt-1 flex items-center gap-1"
-          >
-            {QUICK.map((delta) => (
-              <button
-                key={delta}
-                type="button"
-                className="nudge-btn w-auto min-w-[44px] flex-1 px-2"
-                aria-label={`${delta < 0 ? 'Diminuir' : 'Aumentar'} ${current.label} em ${Math.abs(delta)}`}
-                onClick={() => {
-                  update((c) =>
-                    withCurrent(
-                      c,
-                      current.stat,
-                      currentValue(c, current.stat, stats) + delta,
-                      stats,
-                    ),
-                  );
-                  setSaid(current.stat);
-                }}
-              >
-                <span aria-hidden="true">
-                  {delta < 0 ? '−' : '+'}
-                  {Math.abs(delta)}
-                </span>
-              </button>
-            ))}
-            <button
-              type="button"
-              className="chip"
-              onClick={() => close(current.stat)}
-            >
-              Fechar
-            </button>
-          </div>
+          <VitalQuickRow
+            key={current.stat}
+            vital={current.stat}
+            character={character}
+            stats={stats}
+            update={update}
+            showField={compact}
+            className="mt-1"
+            onAdjust={() => setSaid(current.stat)}
+            onClose={() => close(current.stat)}
+          />
         )}
         {/* Always there; it has text only after a quick tap. */}
         <span role="status" className="sr-only">

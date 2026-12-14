@@ -1,4 +1,5 @@
 import { useId, type RefObject } from 'react';
+import { useCompactVitals } from '../../hooks/useMediaQuery';
 import type { Character } from '../../lib/character/model';
 import {
   currentValue,
@@ -6,6 +7,7 @@ import {
   type Stats,
 } from '../../lib/character/stats';
 import { CRISIS } from '../../lib/conditions';
+import { CompactVitals } from './CompactVitals';
 import { Stepper } from './Stepper';
 import { LABEL, type Edit } from './shared';
 import type { Mode } from './tabs';
@@ -42,8 +44,10 @@ export function DerivedPairs({
 /**
  * The numbers under the name, in both modes. Montar: the maxima as a stat bar
  * (builders watch them move with the dice and the Class benefits), read-only.
- * Jogar: PV, PM and PI as tone rows with a decrease, the current value, the
- * maximum and an increase. A `null` `stats` (the entries are loading) is one
+ * Jogar: PV, PM and PI as tone blocks with a decrease, the current value, the
+ * maximum and an increase; below `sm`, three narrow columns with a readout, a
+ * decrease and an increase, the exact number being in the quick panel the
+ * readout opens (`CompactVitals`). A `null` `stats` (the entries are loading) is one
  * skeleton line. `targetRef` is what the pinned strip watches.
  */
 export function VitalsStrip({
@@ -60,6 +64,7 @@ export function VitalsStrip({
   targetRef?: RefObject<HTMLDivElement>;
 }) {
   const ids = useId();
+  const compact = useCompactVitals();
   if (!stats) {
     return (
       <div ref={targetRef} className="vitals" aria-hidden="true">
@@ -96,6 +101,20 @@ export function VitalsStrip({
           </span>
         )}
         <DerivedPairs stats={stats} />
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div ref={targetRef} className="vitals" data-mode="jogar">
+        <CompactVitals
+          character={character}
+          update={update}
+          stats={stats}
+          crisis={crisis}
+        />
+        <DerivedPairs stats={stats} className="hidden lg:flex" />
       </div>
     );
   }
