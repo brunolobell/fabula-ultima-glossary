@@ -10,3 +10,13 @@ export async function findEditor() {
   await waitFor(() => expect(header).not.toHaveAttribute('aria-busy', 'true'));
   return header;
 }
+
+/**
+ * Waits for the pinned strip of Jogar. It is never in the first commit of the
+ * editor: `useScrolledPast` sets it from an effect, once the observer reports,
+ * so a test that has just found the editor must wait for it. Reading it at
+ * once only works when React happens to flush that effect before the test
+ * resumes, which a busy machine breaks.
+ */
+export const findPinnedToolbar = () =>
+  screen.findByRole('toolbar', { name: 'Pontos atuais' });

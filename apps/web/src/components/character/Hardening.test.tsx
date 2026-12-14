@@ -17,6 +17,7 @@ import {
   saveCharacter,
   STORAGE_KEY,
 } from '../../lib/character/storage';
+import { findPinnedToolbar } from '../../test/editor';
 import { mockApi } from '../../test/fixtures';
 
 beforeEach(() => localStorage.clear());
@@ -322,6 +323,7 @@ describe('The pinned strip in Jogar: keyboard and speech', () => {
   async function open() {
     vi.stubGlobal('IntersectionObserver', ScrolledPast);
     await openEditor({ classes: [ELEMENTALISTA] }, '?modo=jogar');
+    await findPinnedToolbar();
   }
 
   it('moves among the numbers with the arrows, Home and End', async () => {

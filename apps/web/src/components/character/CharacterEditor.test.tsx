@@ -17,6 +17,7 @@ import {
   saveCharacter,
   STORAGE_KEY,
 } from '../../lib/character/storage';
+import { findPinnedToolbar } from '../../test/editor';
 import { mockApi } from '../../test/fixtures';
 
 beforeEach(() => localStorage.clear());
@@ -551,8 +552,10 @@ describe('Character Builder editor: layout', () => {
 
   it('pads the scroll for the strip only while it shows', async () => {
     let scrollPast: (past: boolean) => void = () => {};
+    let observing = false;
     class Controlled {
       constructor(callback: IntersectionObserverCallback) {
+        observing = true;
         scrollPast = (past) =>
           callback(
             [
@@ -575,6 +578,8 @@ describe('Character Builder editor: layout', () => {
     }
     vi.stubGlobal('IntersectionObserver', Controlled);
     const view = await openEditor();
+    // The observer is made by an effect: wait for it before driving it.
+    await waitFor(() => expect(observing).toBe(true));
     const root = document.documentElement;
     expect(root).not.toHaveAttribute('data-pinned-strip');
     act(() => scrollPast(true));
@@ -1314,6 +1319,7 @@ describe('Character Builder editor: the pinned strip in Jogar', () => {
   it('is a toolbar of three buttons, not hidden from assistive technology', async () => {
     vi.stubGlobal('IntersectionObserver', ScrolledPast);
     await openEditor(opened, '?modo=jogar');
+    await findPinnedToolbar();
     const bar = within(toolbar());
     expect(
       bar.getAllByRole('button').map((b) => b.textContent),
@@ -1334,6 +1340,7 @@ describe('Character Builder editor: the pinned strip in Jogar', () => {
   it('opens a quick row for one number at a time and changes it by 1 or 5', async () => {
     vi.stubGlobal('IntersectionObserver', ScrolledPast);
     await openEditor(opened, '?modo=jogar');
+    await findPinnedToolbar();
     const pv = within(toolbar()).getByRole('button', { name: 'PV 45/45' });
     expect(pv).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(pv);
@@ -1364,7 +1371,9 @@ describe('Character Builder editor: the pinned strip in Jogar', () => {
   it('is the read-only line in Montar and goes away when the mode changes', async () => {
     vi.stubGlobal('IntersectionObserver', ScrolledPast);
     await openEditor(opened, '?modo=montar');
-    expect(screen.getByText(/^Nv 5 · PV/).closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(
+      (await screen.findByText(/^Nv 5 · PV/)).closest('[aria-hidden="true"]'),
+    ).not.toBeNull();
     expect(screen.queryByRole('toolbar')).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Jogar' }));
     expect(toolbar()).toBeInTheDocument();
