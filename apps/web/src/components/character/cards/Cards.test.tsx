@@ -669,7 +669,9 @@ describe('Attribute dice and the state row', () => {
     });
     const on = card().getByRole('img', { name: 'Crise: ativa' });
     expect(on).toHaveAttribute('data-active', 'true');
-    expect(on).toHaveAttribute('tabindex', '0');
+    // Nothing to reach: it has no tooltip and no action.
+    expect(on).not.toHaveAttribute('tabindex');
+    expect(off).not.toHaveAttribute('tabindex');
     expect(on).not.toHaveAttribute('aria-pressed');
     fireEvent.click(on);
     expect(
@@ -677,55 +679,77 @@ describe('Attribute dice and the state row', () => {
     ).toBeInTheDocument();
   });
 
-  it('describes a toggle by its phrase and shows the tooltip on focus', () => {
+  it('gives each state icon its name and its phrase for a screen reader, with no tooltip', () => {
     attrs(base());
+    const state = card().getByRole('group', { name: 'Estado' });
+    expect(within(state).queryByRole('tooltip')).toBeNull();
     const lento = button('Lento');
+    expect(lento).toHaveAccessibleName('Lento');
+    expect(lento).toHaveAccessibleDescription('Reduz o dado de Destreza em um.');
+    expect(button('Guarda')).toHaveAccessibleDescription(
+      'Resistente a todo dano e +2 em testes opostos, até o seu próximo turno.',
+    );
+    const crisis = within(state).getByRole('img', { name: 'Crise: inativa' });
+    expect(crisis).toHaveAccessibleDescription(
+      'PV atuais na metade do máximo ou menos.',
+    );
+    // Hover and focus open nothing, so nothing covers the heading.
+    fireEvent.pointerEnter(lento);
+    fireEvent.pointerEnter(crisis);
+    act(() => lento.focus());
+    expect(card().queryByRole('tooltip')).toBeNull();
+    expect(
+      document.getElementById(lento.getAttribute('aria-describedby')!),
+    ).not.toHaveAttribute('role');
+  });
+
+  it('describes a die step by its phrase and shows the tooltip on focus', () => {
+    attrs(base());
+    const step = button('Reduzir o dado de DES');
     const tip = document.getElementById(
-      lento.getAttribute('aria-describedby')!,
+      step.getAttribute('aria-describedby')!,
     )!;
     expect(tip).toHaveAttribute('role', 'tooltip');
     expect(tip).not.toBeVisible();
-    act(() => lento.focus());
+    act(() => step.focus());
     expect(tip).toBeVisible();
-    expect(tip).toHaveTextContent('Lento');
-    expect(lento).toHaveAccessibleDescription(
-      'Reduz o dado de Destreza em um.',
-    );
-    fireEvent.keyDown(lento, { key: 'Escape' });
+    expect(tip).toHaveTextContent('Reduzir o dado de DES');
+    expect(step).toHaveAccessibleDescription('Um passo abaixo, até d6.');
+    fireEvent.keyDown(step, { key: 'Escape' });
     expect(tip).not.toBeVisible();
-    act(() => lento.blur());
-    act(() => lento.focus());
+    act(() => step.blur());
+    act(() => step.focus());
     expect(tip).toBeVisible();
-    act(() => lento.blur());
+    act(() => step.blur());
     expect(tip).not.toBeVisible();
   });
 
   it('shows the tooltip on mouse hover, which Escape also hides', () => {
     attrs(base());
-    const crisis = card().getByRole('img', { name: 'Crise: inativa' });
+    const step = button('Aumentar o dado de DES');
     const tip = document.getElementById(
-      crisis.getAttribute('aria-describedby')!,
+      step.getAttribute('aria-describedby')!,
     )!;
-    fireEvent.pointerEnter(crisis);
+    fireEvent.pointerEnter(step);
     expect(tip).toBeVisible();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(tip).not.toBeVisible();
-    fireEvent.pointerLeave(crisis);
-    fireEvent.pointerEnter(crisis);
+    fireEvent.pointerLeave(step);
+    fireEvent.pointerEnter(step);
     expect(tip).toBeVisible();
-    fireEvent.pointerLeave(crisis);
+    fireEvent.pointerLeave(step);
     expect(tip).not.toBeVisible();
   });
 
   it('opens no tooltip for the focus a tap or click gives', () => {
     attrs(base());
-    const lento = button('Lento');
+    const step = button('Reduzir o dado de DES');
     const tip = document.getElementById(
-      lento.getAttribute('aria-describedby')!,
+      step.getAttribute('aria-describedby')!,
     )!;
-    fireEvent.pointerDown(lento);
-    act(() => lento.focus());
-    fireEvent.click(lento);
+    fireEvent.pointerDown(step);
+    act(() => step.focus());
+    fireEvent.click(step);
     expect(tip).not.toBeVisible();
   });
 
@@ -747,21 +771,21 @@ describe('Attribute dice and the state row', () => {
 
   it('stays closed when a clicked button gets its focus back', () => {
     attrs(base());
-    const lento = button('Lento');
+    const step = button('Reduzir o dado de DES');
     // As when the window is focused again: no pointer, and not :focus-visible.
     focusVisible(() => false);
-    act(() => lento.focus());
-    expect(tipOf(lento)).not.toBeVisible();
+    act(() => step.focus());
+    expect(tipOf(step)).not.toBeVisible();
   });
 
   it('opens on focus where :focus-visible is not a known selector', () => {
     attrs(base());
-    const lento = button('Lento');
+    const step = button('Reduzir o dado de DES');
     focusVisible(() => {
       throw new SyntaxError('unknown pseudo-class');
     });
-    act(() => lento.focus());
-    expect(tipOf(lento)).toBeVisible();
+    act(() => step.focus());
+    expect(tipOf(step)).toBeVisible();
   });
 
   // A 200 px tooltip on a 1024 px screen, by where its 44 px icon is.
@@ -788,15 +812,15 @@ describe('Attribute dice and the state row', () => {
         },
       );
       attrs(base());
-      const lento = button('Lento');
-      fireEvent.pointerEnter(lento);
-      const tip = tipOf(lento);
+      const step = button('Reduzir o dado de DES');
+      fireEvent.pointerEnter(step);
+      const tip = tipOf(step);
       const shift = parseFloat(tip.style.getPropertyValue('--hint-shift'));
       expect(unmoved + shift).toBe(expected);
       expect(tip.hasAttribute('data-below')).toBe(below);
       // The wrapper of the control, not the row, is what it is placed by.
       expect(tip.parentElement).toHaveClass('relative');
-      expect(tip.parentElement).toContainElement(lento);
+      expect(tip.parentElement).toContainElement(step);
     },
   );
 

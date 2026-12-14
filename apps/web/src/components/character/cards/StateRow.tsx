@@ -1,14 +1,16 @@
+import { useId, type ReactNode } from 'react';
 import type { Character } from '../../../lib/character/model';
 import { inCrisis, type Stats } from '../../../lib/character/stats';
 import { CONDITIONS, CRISIS, GUARD } from '../../../lib/conditions';
-import { Hint } from '../Hint';
 import { toggled, type Edit } from '../shared';
 
 /**
  * Crise (lights by itself), Guarda and the six Conditions. Every name is
  * written under its icon, the phrase of each one that is on is listed under
  * the row, and a closed "O que cada estado faz" explains all eight without
- * toggling anything. The tooltips are only a bonus for mouse and keyboard.
+ * toggling anything, so the icons carry no tooltip: what a tooltip would say
+ * is already on screen. A screen reader still gets the phrase as the
+ * description of each icon.
  */
 export function StateRow({
   character,
@@ -49,17 +51,12 @@ export function StateRow({
         aria-label="Estado"
         className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-x-2 gap-y-3"
       >
-        <Hint
-          label={CRISIS.label}
-          phrase={CRISIS.phrase}
-          className="flex flex-col items-center gap-1"
-        >
+        <StateCell phrase={CRISIS.phrase}>
           {(describedBy) => (
             <>
-              {/* Not a button: focusable only to reach its tooltip. */}
+              {/* Not a button, and not focusable: it only reports. */}
               <div
                 role="img"
-                tabIndex={0}
                 aria-label={`${CRISIS.label}: ${crisis ? 'ativa' : 'inativa'}`}
                 aria-describedby={describedBy}
                 data-active={crisis}
@@ -74,15 +71,10 @@ export function StateRow({
               <StateName pressed={crisis}>{CRISIS.label}</StateName>
             </>
           )}
-        </Hint>
+        </StateCell>
         {toggles.map(
           ({ label, phrase, icon: Icon, color, pressed, toggle }) => (
-            <Hint
-              key={label}
-              label={label}
-              phrase={phrase}
-              className="flex flex-col items-center gap-1"
-            >
+            <StateCell key={label} phrase={phrase}>
               {(describedBy) => (
                 <>
                   <button
@@ -102,7 +94,7 @@ export function StateRow({
                   </StateName>
                 </>
               )}
-            </Hint>
+            </StateCell>
           ),
         )}
       </div>
@@ -125,6 +117,30 @@ export function StateRow({
           ))}
         </ul>
       </details>
+    </div>
+  );
+}
+
+/**
+ * One icon and its name in a column. `phrase` is the accessible description
+ * of the icon, held in a hidden node that `aria-describedby` still reaches (as
+ * a `Hint` does), so a screen reader hears it once and sighted users see it in
+ * the lists instead.
+ */
+function StateCell({
+  phrase,
+  children,
+}: {
+  phrase: string;
+  children: (describedBy: string) => ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <span id={id} hidden>
+        {phrase}
+      </span>
+      {children(id)}
     </div>
   );
 }
