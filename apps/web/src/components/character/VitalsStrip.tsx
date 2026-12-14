@@ -8,6 +8,7 @@ import {
 } from '../../lib/character/stats';
 import { CRISIS } from '../../lib/conditions';
 import { CompactVitals } from './CompactVitals';
+import { AttributeDiceRow } from './AttributeDiceRow';
 import { Stepper } from './Stepper';
 import { LABEL, type Edit } from './shared';
 import type { Mode } from './tabs';
@@ -42,7 +43,9 @@ export function DerivedPairs({
 }
 
 /**
- * The numbers under the name, in both modes. Montar: the maxima as a stat bar
+ * The second and third lines of the sheet header, in both modes: PV, PM and PI
+ * with Defesa, Def.M and Iniciativa, then the attribute dice (`AttributeDiceRow`,
+ * always). Montar: the maxima as a stat bar
  * (builders watch them move with the dice and the Class benefits), read-only.
  * Jogar: PV, PM and PI as tone blocks with a decrease, the current value, the
  * maximum and an increase; below `sm`, three narrow columns with a readout, a
@@ -101,6 +104,7 @@ export function VitalsStrip({
           </span>
         )}
         <DerivedPairs stats={stats} />
+        <AttributeDiceRow character={character} update={update} />
       </div>
     );
   }
@@ -114,7 +118,8 @@ export function VitalsStrip({
           stats={stats}
           crisis={crisis}
         />
-        <DerivedPairs stats={stats} className="hidden lg:flex" />
+        <DerivedPairs stats={stats} />
+        <AttributeDiceRow character={character} update={update} />
       </div>
     );
   }
@@ -174,9 +179,8 @@ export function VitalsStrip({
           </div>
         ))}
       </div>
-      {/* Below lg they are in Mesa, under the dice they follow: a phone has
-          no room for them here (the rows are 44 px). */}
-      <DerivedPairs stats={stats} className="hidden lg:flex" />
+      <DerivedPairs stats={stats} />
+      <AttributeDiceRow character={character} update={update} />
     </div>
   );
 }

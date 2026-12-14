@@ -237,7 +237,6 @@ function CharacterEditor({ id }: { id: string }) {
   const { mode, tab, tabs, selectTab, selectMode } =
     useBuilderView(character);
   const vitalsRef = useRef<HTMLDivElement>(null);
-  const [focusAfter, setFocusAfter] = useState<string | null>(null);
   const { bySlug } = index;
   const classDetails = useCallback(
     (slug: string) => {
@@ -250,15 +249,6 @@ function CharacterEditor({ id }: { id: string }) {
 
   // The undo offer is for the tab it was made on.
   useEffect(() => dismissUndo(), [mode, tab, dismissUndo]);
-
-  // A jump to a heading of another tab (the dice notice): once it shows.
-  useEffect(() => {
-    if (!focusAfter || !ready || mode !== 'montar' || tab !== 'geral') return;
-    const el = document.getElementById(focusAfter);
-    el?.focus();
-    el?.scrollIntoView?.({ block: 'start' });
-    setFocusAfter(null);
-  }, [focusAfter, ready, mode, tab]);
 
   if (!character) return <NotFound />;
   const stats = ready
@@ -287,11 +277,6 @@ function CharacterEditor({ id }: { id: string }) {
         viewKey={`${mode}:${tab}`}
         saveFailed={saveFailed}
         deleted={deleted}
-        onFixDice={
-          mode === 'montar' && tab === 'geral'
-            ? undefined
-            : () => setFocusAfter('atributos')
-        }
         vitalsRef={vitalsRef}
       />
 

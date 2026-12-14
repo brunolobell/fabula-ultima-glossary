@@ -85,15 +85,15 @@ const header = () => card('Personagem');
 const openTab = (name: string) =>
   fireEvent.click(screen.getByRole('tab', { name }));
 
-/** Opens Visão geral, where the Nome, the Pronomes and the Nv are. */
+/** Opens Visão geral: the Traços, the Ajustes and the Class benefits. */
 const overview = () => {
   openTab('Visão geral');
   return within(screen.getByRole('tabpanel'));
 };
 
-/** Types `value` in the Nv field on Visão geral, then returns to Classes e Poderes. */
+/** Types `value` in the Nv field of the header, then opens Classes e Poderes. */
 const setLevel = (value: string) => {
-  fireEvent.change(overview().getByLabelText('Nv'), { target: { value } });
+  fireEvent.change(header().getByLabelText('Nv'), { target: { value } });
   openTab('Classes e Poderes');
 };
 
@@ -320,7 +320,7 @@ describe('Character Builder editor: Classes and Skills', () => {
 
   it('keeps the last valid level when the field is emptied', async () => {
     await openEditor({}, '?aba=geral');
-    const level = overview().getByLabelText('Nv');
+    const level = header().getByLabelText('Nv');
     fireEvent.change(level, { target: { value: '' } });
     expect(loadCharacter('a')?.level).toBe(5);
     fireEvent.change(level, { target: { value: '12' } });
@@ -514,21 +514,21 @@ describe('Character Builder editor: layout', () => {
     }
   });
 
-  it('says the level and the Classes under the name, and "sem classe" when there are none', async () => {
-    await openEditor({ classes: [elementalistAt(2)], pronouns: 'ela' });
-    expect(header().getByText('Nível 5 · Elementalista 2 · ela')).toBeInTheDocument();
-  });
-
-  it('says "sem classe" for a character with none', async () => {
-    await openEditor();
-    expect(header().getByText('Nível 5 · sem classe')).toBeInTheDocument();
+  it('holds the name, the pronouns and the level as fields in the header, on every tab', async () => {
+    await openEditor({ name: 'Lyra', pronouns: 'ela', level: 7 }, '?aba=equipamento');
+    expect(header().getByLabelText('Nome')).toHaveValue('Lyra');
+    expect(header().getByLabelText('Pronomes')).toHaveValue('ela');
+    expect(header().getByLabelText('Nv')).toHaveValue(7);
+    expect(
+      header().getByRole('heading', { level: 1, name: 'Lyra' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps the numbers in the header and out of the cards that are gone', async () => {
     await openEditor({}, '?aba=geral');
     expect(stat('PV')).toBe('45');
     expect(stat('Defesa')).toBe('8');
-    expect(screen.getByRole('region', { name: 'Atributos' })).toBeInTheDocument();
+    expect(header().getByRole('list', { name: 'Atributos' })).toBeInTheDocument();
     for (const name of ['Estado', 'Afinidades'])
       expect(screen.queryByRole('region', { name })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Ficha do personagem' })).toBeNull();
@@ -537,10 +537,13 @@ describe('Character Builder editor: layout', () => {
     ).toBeNull();
   });
 
-  it('has no boxed card: the sections sit under a hairline heading', async () => {
+  it('keeps the name, the level and the dice out of Visão geral: they are in the header', async () => {
     await openEditor({}, '?aba=geral');
-    const attributes = screen.getByRole('region', { name: 'Atributos' });
-    expect(attributes.className).not.toMatch(/\bborder\b|bg-surface/);
+    const panel = within(screen.getByRole('tabpanel'));
+    for (const name of ['Nome', 'Pronomes', 'Nv'])
+      expect(panel.queryByLabelText(name)).toBeNull();
+    expect(panel.queryByRole('combobox', { name: /dado básico/ })).toBeNull();
+    expect(header().getByLabelText('Nome')).toBeInTheDocument();
   });
 
   it('has no pinned strip without IntersectionObserver', async () => {
@@ -789,7 +792,7 @@ describe('Character Builder editor: entries the data no longer has', () => {
 describe('Character Builder editor: cards and header', () => {
   it('saves every change, so the page shows it again after a reload', async () => {
     const view = await openEditor({}, '?aba=geral');
-    fireEvent.change(overview().getByLabelText('Nome'), {
+    fireEvent.change(header().getByLabelText('Nome'), {
       target: { value: 'Lyra Vento' },
     });
     expect(
@@ -808,7 +811,7 @@ describe('Character Builder editor: cards and header', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('full');
     });
-    fireEvent.change(overview().getByLabelText('Nome'), {
+    fireEvent.change(header().getByLabelText('Nome'), {
       target: { value: 'Lyra Vento' },
     });
     const alert = await screen.findByRole('alert');
@@ -847,7 +850,7 @@ describe('Character Builder editor: cards and header', () => {
 
   it('warns about a base set of Attributes the rules do not allow', async () => {
     await openEditor({}, '?aba=geral');
-    const attributes = card('Atributos');
+    const attributes = header();
     fireEvent.change(attributes.getByLabelText('DES: dado básico'), {
       target: { value: '10' },
     });
@@ -938,7 +941,7 @@ describe('Character Builder editor: another tab', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Lyra da Outra Aba' }),
     ).toBeInTheDocument();
-    fireEvent.change(overview().getByLabelText('Pronomes'), {
+    fireEvent.change(header().getByLabelText('Pronomes'), {
       target: { value: 'ela' },
     });
     expect(loadCharacter('a')).toMatchObject({
@@ -966,7 +969,7 @@ describe('Character Builder editor: another tab', () => {
     expect(
       within(alert).getByRole('button', { name: 'Exportar arquivo' }),
     ).toBeInTheDocument();
-    fireEvent.change(overview().getByLabelText('Nome'), {
+    fireEvent.change(header().getByLabelText('Nome'), {
       target: { value: 'Lyra Vento' },
     });
     expect(loadCharacter('a')).toBeNull();
@@ -1025,7 +1028,7 @@ describe('Character editor: current PV and PM when the level changes', () => {
       { level: 7, current: { pv: 2, pm: 30, pi: null } },
       '?aba=geral',
     );
-    const level = overview().getByLabelText('Nv');
+    const level = header().getByLabelText('Nv');
     fireEvent.focus(level);
     fireEvent.change(level, { target: { value: '1' } });
     fireEvent.change(level, { target: { value: '12' } });
@@ -1156,14 +1159,13 @@ describe('Character Builder editor: Montar and Jogar', () => {
     ).toBeInTheDocument();
   });
 
-  it('repeats Defesa, Def.M and Iniciativa under the dice, for a screen with no room in the header', async () => {
+  it('keeps Defesa, Def.M and Iniciativa in the header in Jogar, and Defesa follows a Condition', async () => {
     await openEditor(withClass, '?modo=jogar');
-    const dice = within(screen.getByRole('region', { name: 'Dados em jogo' }));
-    expect(dice.getByRole('definition', { name: 'Defesa' })).toHaveTextContent('8');
-    expect(dice.getByRole('definition', { name: 'Def.M' })).toBeInTheDocument();
-    expect(dice.getByRole('definition', { name: 'Iniciativa' })).toBeInTheDocument();
+    expect(stat('Defesa')).toBe('8');
+    expect(stat('Def.M')).toBeDefined();
+    expect(stat('Iniciativa')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Lento' }));
-    expect(dice.getByRole('definition', { name: 'Defesa' })).toHaveTextContent('6');
+    expect(stat('Defesa')).toBe('6');
   });
 
   it('toggles a Condition and changes the die in Mesa, and the number follows', async () => {
@@ -1301,22 +1303,16 @@ describe('Character Builder editor: the dice notice', () => {
     attributes: { des: 12, ast: 6, vig: 8, von: 6 },
   };
 
-  it('shows in the header of the other tabs and jumps to the Atributos heading', async () => {
-    await openEditor(badDice, '?aba=equipamento');
-    fireEvent.click(
-      header().getByRole('link', { name: 'Os dados não combinam com o nível' }),
-    );
-    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Visão geral');
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Atributos' })).toHaveFocus(),
-    );
-  });
-
-  it('is not repeated in the header on Visão geral, where the note is', async () => {
-    await openEditor(badDice, '?aba=geral');
-    expect(header().queryByRole('link', { name: /dados não combinam/ })).toBeNull();
-    expect(screen.getByText(/Os dados não combinam com o nível\./)).toBeInTheDocument();
-  });
+  it.each(['?aba=equipamento', '?aba=geral', '?modo=jogar'])(
+    'shows in the header whichever the view (%s), next to the dice',
+    async (search) => {
+      await openEditor(badDice, search);
+      expect(
+        header().getByText(/Os dados não combinam com o nível\./),
+      ).toBeInTheDocument();
+      expect(header().getByLabelText('DES: dado básico')).toHaveValue('12');
+    },
+  );
 });
 
 describe('Character Builder editor: the pinned strip in Jogar', () => {

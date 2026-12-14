@@ -13,8 +13,8 @@ import { computeStats, type ClassLookup } from '../../../lib/character/stats';
 import type { Edit } from '../shared';
 import { VitalsStrip } from '../VitalsStrip';
 import { AffinitiesCard } from './AffinitiesCard';
-import { AttributeBaseDice, AttributeSteps } from './AttributesCard';
-import { IdentityFields, ResourcesFields } from './IdentityCard';
+import { AttributeSteps, DiceFitNotice } from './AttributesCard';
+import { ClassBenefits, IdentityInputs, ResourcesFields } from './IdentityCard';
 import { StateRow } from './StateRow';
 
 const base = (patch: Partial<Character> = {}): Character => ({
@@ -283,7 +283,7 @@ describe('VitalsStrip in Montar', () => {
   });
 });
 
-describe('IdentityFields', () => {
+describe('IdentityInputs and ClassBenefits', () => {
   const fields = (
     initial: Character,
     extra: { classDetails?: ClassLookup; onChange?: (c: Character) => void } = {},
@@ -291,11 +291,14 @@ describe('IdentityFields', () => {
     render(
       <Harness initial={initial} {...extra}>
         {(p) => (
-          <IdentityFields
-            character={p.character}
-            update={p.update}
-            classDetails={p.classDetails}
-          />
+          <>
+            <IdentityInputs character={p.character} update={p.update} />
+            <ClassBenefits
+              character={p.character}
+              update={p.update}
+              classDetails={p.classDetails}
+            />
+          </>
         )}
       </Harness>,
     );
@@ -416,7 +419,7 @@ describe('ResourcesFields', () => {
 describe('Attribute dice and the state row', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  /** The base dice (Montar), then what Mesa shows: the vitals, Estado, the steps. */
+  /** The vitals with the base dice (the header), then what Mesa shows: Estado, the steps. */
   const attrs = (initial: Character, onChange?: (c: Character) => void) =>
     render(
       <Harness initial={initial} onChange={onChange}>
@@ -428,7 +431,7 @@ describe('Attribute dice and the state row', () => {
               stats={p.stats}
               mode="jogar"
             />
-            <AttributeBaseDice character={p.character} update={p.update} />
+            <DiceFitNotice character={p.character} />
             <AttributeSteps character={p.character} update={p.update} />
             <StateRow
               character={p.character}
@@ -467,9 +470,9 @@ describe('Attribute dice and the state row', () => {
 
   it('lays the base dice and the dice in play out as four columns from 360 px', () => {
     attrs(base());
-    const base_ = die('DES').closest('ul')!;
     const steps = row('DES').closest('ul')!;
-    expect(base_).toHaveClass('min-[360px]:grid-cols-4');
+    // The base dice are the header's third line, four across at any width.
+    expect(die('DES').closest('ul')).toHaveClass('vitals-dice');
     expect(steps).toHaveClass('min-[360px]:grid-cols-4');
     // Label, the die written out, then the two toggles.
     expect([...row('DES').children].map((c) => c.tagName)).toEqual([
@@ -551,6 +554,8 @@ describe('Attribute dice and the state row', () => {
     expect(
       within(row('DES')).getByText('dado básico d8, dado atual d6'),
     ).toHaveClass('sr-only');
+    // The header says it beside the label of the dropdown.
+    expect(screen.getByText('→ d6')).toHaveAttribute('aria-hidden', 'true');
     expect(die('DES')).toHaveValue('8');
     expect(within(row('AST')).queryByText(/→/)).toBeNull();
     expect(within(row('AST')).getByText('d8')).toBeInTheDocument();

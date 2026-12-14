@@ -6,7 +6,6 @@ import { ResourcesFields } from './cards/IdentityCard';
 import { StateRow } from './cards/StateRow';
 import { Notice } from './Notice';
 import { PlayLegend } from './PlayLegend';
-import { DerivedPairs } from './VitalsStrip';
 import type { Edit } from './shared';
 import type { TabId } from './tabs';
 
@@ -77,8 +76,6 @@ export function MesaTab({
           Dados em jogo
         </h2>
         <AttributeSteps character={character} update={update} />
-        {/* The header has them from lg. */}
-        <DerivedPairs stats={stats} className="mt-3 lg:hidden" />
       </section>
 
       <AffinitiesCard character={character} update={update} />

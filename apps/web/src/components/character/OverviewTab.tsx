@@ -6,15 +6,13 @@ import { spellGroups, supremeSpells } from '../../lib/character/spells';
 import type { ClassLookup } from '../../lib/character/stats';
 import { TextField } from '../assembler/Fields';
 import { AdjustmentsFields } from './AdjustmentsFields';
-import { AttributeBaseDice } from './cards/AttributesCard';
-import { IdentityFields } from './cards/IdentityCard';
+import { ClassBenefits } from './cards/IdentityCard';
 import { ClassCountWarning } from './ClassCountWarning';
 import type { Edit } from './shared';
 import { tabId, tabSearch, type TabId } from './tabs';
 
 /**
- * The "Visão geral" tab (Montar): who the character is, the base dice, the
- * Traits, the manual adjustments, and a line per other tab.
+ * The "Visão geral" tab (Montar): the Class benefits to choose, the Traits, the manual adjustments, and a line per other tab.
  */
 export function OverviewTab({
   character,
@@ -54,22 +52,11 @@ export function OverviewTab({
 
   return (
     <>
-      <div className="grid gap-x-8 md:grid-cols-2">
-        <div className="min-w-0">
-          <h2 className="h-tertiary">Identidade</h2>
-          <IdentityFields
-            character={character}
-            update={update}
-            classDetails={classDetails}
-          />
-        </div>
-        <section aria-labelledby="atributos" className="min-w-0">
-          <h2 id="atributos" tabIndex={-1} className="h-tertiary">
-            Atributos
-          </h2>
-          <AttributeBaseDice character={character} update={update} />
-        </section>
-      </div>
+      <ClassBenefits
+        character={character}
+        update={update}
+        classDetails={classDetails}
+      />
 
       <h2 className="h-tertiary">Traços</h2>
       <div className="grid gap-3 sm:grid-cols-3">

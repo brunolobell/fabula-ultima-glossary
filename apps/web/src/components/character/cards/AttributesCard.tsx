@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import type {
   AttributeKey,
   Character,
@@ -15,84 +14,29 @@ import { LiveRegion, Notice } from '../Notice';
 import { LABEL, toggled, type Edit } from '../shared';
 
 const KEYS: AttributeKey[] = ['des', 'ast', 'vig', 'von'];
-const DICE: Die[] = [6, 8, 10, 12];
 const STEPS = [
   { field: 'increased', verb: 'Aumentar', glyph: '▲' },
   { field: 'decreased', verb: 'Reduzir', glyph: '▼' },
 ] as const;
 
-/** One Attribute of the base dice: the label over its dropdown. */
-function BaseDie({
-  attr,
-  character,
-  update,
-}: {
-  attr: AttributeKey;
-  character: Character;
-  update: Edit;
-}) {
-  const id = useId();
-  const name = ATTRIBUTE_LABEL[attr];
-  return (
-    <li className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className={`${LABEL} leading-6`}>
-        {name}
-      </label>
-      <select
-        id={id}
-        aria-label={`${name}: dado básico`}
-        className="field w-full min-w-0 px-2"
-        value={character.attributes[attr]}
-        onChange={(event) => {
-          const die = Number(event.target.value) as Die;
-          update((c) => ({
-            ...c,
-            attributes: { ...c.attributes, [attr]: die },
-          }));
-        }}
-      >
-        {DICE.map((d) => (
-          <option key={d} value={d}>
-            d{d}
-          </option>
-        ))}
-      </select>
-    </li>
-  );
-}
-
 /**
- * Montar, Visão geral: the four base dice. What changes them in play lives in
- * Mesa ("Dados em jogo"); the base die is a build choice.
+ * Said when the four base dice do not fit the level. Lives in the sheet header,
+ * next to the dice it is about.
  */
-export function AttributeBaseDice({
-  character,
-  update,
-}: {
-  character: Character;
-  update: Edit;
-}) {
+export function DiceFitNotice({ character }: { character: Character }) {
   return (
-    <>
-      {/* Four across from 360 px; two by two on a narrower screen. */}
-      <ul className="grid max-w-md grid-cols-2 gap-3 min-[360px]:grid-cols-4">
-        {KEYS.map((k) => (
-          <BaseDie key={k} attr={k} character={character} update={update} />
-        ))}
-      </ul>
-      <LiveRegion>
-        {!diceFitLevel(character) && (
-          <Notice className="mt-3">
-            <p>Os dados não combinam com o nível.</p>
-            <p className="mt-1 text-meta text-ink">
-              {character.level < 20
-                ? 'Os conjuntos iniciais são d8/d8/d8/d8, d10/d8/d8/d6 e d10/d10/d6/d6.'
-                : 'No nível 20 um dado básico sobe um passo; no 40, mais um.'}
-            </p>
-          </Notice>
-        )}
-      </LiveRegion>
-    </>
+    <LiveRegion>
+      {!diceFitLevel(character) && (
+        <Notice>
+          <p>Os dados não combinam com o nível.</p>
+          <p className="mt-1 text-meta text-ink">
+            {character.level < 20
+              ? 'Os conjuntos iniciais são d8/d8/d8/d8, d10/d8/d8/d6 e d10/d10/d6/d6.'
+              : 'No nível 20 um dado básico sobe um passo; no 40, mais um.'}
+          </p>
+        </Notice>
+      )}
+    </LiveRegion>
   );
 }
 

@@ -1,36 +1,27 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntrySummary } from '../../api/types';
-import { classLevel } from '../../lib/character/levels';
 import {
   displayName,
   type Character,
 } from '../../lib/character/model';
-import { diceFitLevel, type Stats } from '../../lib/character/stats';
+import type { Stats } from '../../lib/character/stats';
 import { BUILDER_PATH } from '../../lib/characterBuilder';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { AlertIcon } from '../Icons';
 import { ExportPanel, ExportToggle } from './ExportButtons';
 import { useExportActions } from './useExportActions';
 import { ModeSwitch } from './ModeSwitch';
-import { LiveRegion, Notice } from './Notice';
+import { DiceFitNotice } from './cards/AttributesCard';
+import { IdentityInputs } from './cards/IdentityCard';
+import { Notice } from './Notice';
 import type { Edit } from './shared';
-import { tabSearch, type Mode } from './tabs';
+import type { Mode } from './tabs';
 import { VitalsStrip } from './VitalsStrip';
 
-/** "Nível 5 · Elementalista 4 / Guardião 1 · ela/dela", or "sem classe". */
-function sheetSummary(ch: Character): string {
-  const classes =
-    ch.classes.map((c) => `${c.name} ${classLevel(c)}`).join(' / ') ||
-    'sem classe';
-  return [`Nível ${ch.level}`, classes, ch.pronouns.trim()]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 /**
- * The compact sheet header: the way back, the export menu, the name, the mode
- * switch and the vitals strip. It renders from the character alone, so it is
+ * The compact sheet header: the way back, the export menu, the mode switch and
+ * three lines: the name, pronouns and level fields, the vitals, the base dice. It renders from the character alone, so it is
  * there while the entry index loads (`stats` is then null and the vitals are
  * one skeleton line).
  */
@@ -44,7 +35,6 @@ export function SheetHeader({
   viewKey,
   saveFailed,
   deleted,
-  onFixDice,
   vitalsRef,
 }: {
   character: Character;
@@ -57,8 +47,6 @@ export function SheetHeader({
   viewKey: string;
   saveFailed: boolean;
   deleted: boolean;
-  /** Goes to the base dice in Montar. Omitted where they are already shown. */
-  onFixDice?: () => void;
   vitalsRef: RefObject<HTMLDivElement>;
 }) {
   const name = displayName(character);
@@ -166,35 +154,13 @@ export function SheetHeader({
             </button>
           </Notice>
         )}
-        {/* The region stays; the note comes and goes inside it. */}
-        <LiveRegion>
-          {onFixDice && !diceFitLevel(character) && (
-            <Notice>
-              <p>
-                <Link
-                  to={{
-                    search: tabSearch('geral', 'montar'),
-                    hash: '#atributos',
-                  }}
-                  replace
-                  className="tap"
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey)
-                      return;
-                    onFixDice();
-                  }}
-                >
-                  Os dados não combinam com o nível
-                </Link>
-              </p>
-            </Notice>
-          )}
-        </LiveRegion>
+        <DiceFitNotice character={character} />
       </div>
 
       <div className="sheet-title">
-        <h1 className="h-main">{name}</h1>
-        <p className="text-meta tabular-nums">{sheetSummary(character)}</p>
+        {/* The name is the page's heading; the field beside it edits it. */}
+        <h1 className="sr-only">{name}</h1>
+        <IdentityInputs character={character} update={update} />
       </div>
 
       <div className="sheet-mode">

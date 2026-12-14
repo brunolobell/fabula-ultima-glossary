@@ -21,10 +21,58 @@ import { LABEL, type Edit } from '../shared';
 const LEVEL_UP_LABEL = 'Subir de nível (10 EXP)';
 
 /**
- * Montar, Visão geral: who the character is. The name, the pronouns, the level
- * and the +5 PV or PM choice of the Classes that offer one.
+ * The first line of the sheet header: the name, the pronouns and the level, as
+ * fields, in both modes and on every tab.
  */
-export function IdentityFields({
+export function IdentityInputs({
+  character,
+  update,
+}: {
+  character: Character;
+  update: Edit;
+}) {
+  const text = (field: 'name' | 'pronouns') => (value: string) =>
+    update((c) => ({ ...c, [field]: value }));
+  /** The character as the level field was entered. */
+  const levelStart = useRef<Character | null>(null);
+
+  return (
+    <div className="sheet-identity">
+      <TextField label="Nome" value={character.name} onChange={text('name')} />
+      <TextField
+        label="Pronomes"
+        value={character.pronouns}
+        onChange={text('pronouns')}
+      />
+      <label
+        className="flex flex-col gap-1"
+        onFocus={() => {
+          levelStart.current = character;
+        }}
+        onBlur={() => {
+          levelStart.current = null;
+        }}
+      >
+        <span className={LABEL}>Nv</span>
+        <NumberInput
+          min={MIN_LEVEL}
+          max={MAX_LEVEL}
+          value={character.level}
+          onChange={(n) => {
+            const start = levelStart.current;
+            update((c) => setLevel(c, n, start ?? c));
+          }}
+        />
+      </label>
+    </div>
+  );
+}
+
+/**
+ * Montar, Visão geral: the +5 PV or PM choice of the Classes that offer one.
+ * Nothing renders when no Class does.
+ */
+export function ClassBenefits({
   character,
   update,
   classDetails,
@@ -36,59 +84,22 @@ export function IdentityFields({
   const choosers = character.classes.filter(
     (c) => classDetails(c.slug)?.hpOrMp,
   );
-  const text = (field: 'name' | 'pronouns') => (value: string) =>
-    update((c) => ({ ...c, [field]: value }));
-  /** The character as the level field was entered. */
-  const levelStart = useRef<Character | null>(null);
-
+  if (choosers.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-      <div className="grid min-w-0 flex-[1_1_16rem] grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_5rem]">
-        <div className="col-span-2 sm:col-span-1">
-          <TextField
-            label="Nome"
-            value={character.name}
-            onChange={text('name')}
+    <>
+      <h2 className="h-tertiary">Benefícios de Classe</h2>
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        {choosers.map((c) => (
+          <BenefitChooser
+            key={c.slug}
+            legend={`${c.name}: +5 PV ou PM`}
+            value={c.benefit}
+            warnPending
+            onChange={(b) => update((ch) => setBenefit(ch, c.slug, b))}
           />
-        </div>
-        <div className="col-span-2 sm:col-span-1">
-          <TextField
-            label="Pronomes"
-            value={character.pronouns}
-            onChange={text('pronouns')}
-          />
-        </div>
-        <label
-          className="flex flex-col gap-1"
-          onFocus={() => {
-            levelStart.current = character;
-          }}
-          onBlur={() => {
-            levelStart.current = null;
-          }}
-        >
-          <span className={LABEL}>Nv</span>
-          <NumberInput
-            min={MIN_LEVEL}
-            max={MAX_LEVEL}
-            value={character.level}
-            onChange={(n) => {
-              const start = levelStart.current;
-              update((c) => setLevel(c, n, start ?? c));
-            }}
-          />
-        </label>
+        ))}
       </div>
-      {choosers.map((c) => (
-        <BenefitChooser
-          key={c.slug}
-          legend={`${c.name}: +5 PV ou PM`}
-          value={c.benefit}
-          warnPending
-          onChange={(b) => update((ch) => setBenefit(ch, c.slug, b))}
-        />
-      ))}
-    </div>
+    </>
   );
 }
 
