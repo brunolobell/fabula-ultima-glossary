@@ -419,6 +419,55 @@ describe('Equipamento tab', () => {
     ).toBeNull();
   });
 
+  /** Opens the "Preço" panel and types a maximum in it. */
+  const maxPrice = (value: string) => {
+    if (!shopRegion().queryByRole('group', { name: /^Preço/ })) {
+      fireEvent.click(
+        shopRegion().getByRole('button', { name: /^Preço/ }),
+      );
+    }
+    fireEvent.change(
+      within(shopRegion().getByRole('group', { name: /^Preço/ })).getByRole(
+        'spinbutton',
+        { name: /Preço máximo/ },
+      ),
+      { target: { value } },
+    );
+  };
+
+  it('filters by a maximum price', async () => {
+    await openTab();
+    maxPrice('150');
+    expect(offered('Camisa de seda')).toBeInTheDocument();
+    expect(offered('Adaga de aço')).toBeInTheDocument();
+    expect(offered('Katana')).toBeNull();
+    expect(offered('Cota de placas')).toBeNull();
+    maxPrice('');
+    expect(offered('Cota de placas')).toBeInTheDocument();
+  });
+
+  it('shows the chosen price on its button and combines it with the other filters', async () => {
+    await openTab();
+    maxPrice('200');
+    expect(
+      shopRegion().getByRole('button', { name: /^Preço: até 200 z/ }),
+    ).toBeInTheDocument();
+    tick('Marcial', /^Marcial/);
+    expect(offered('Katana')).toBeInTheDocument();
+    expect(offered('Cota de placas')).toBeNull();
+    expect(offered('Camisa de seda')).toBeNull();
+  });
+
+  it('clears the price with "Limpar filtros"', async () => {
+    await openTab();
+    maxPrice('100');
+    expect(offered('Adaga de aço')).toBeNull();
+    fireEvent.click(
+      shopRegion().getByRole('button', { name: 'Limpar filtros' }),
+    );
+    expect(offered('Adaga de aço')).toBeInTheDocument();
+  });
+
   it('counts the items on Visão geral', async () => {
     await openTab({ equipment: equipment(['katana']) }, '?aba=geral');
     fireEvent.click(screen.getByRole('link', { name: 'Equipamento: 1 item' }));

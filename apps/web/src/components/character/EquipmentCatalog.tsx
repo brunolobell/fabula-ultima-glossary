@@ -11,6 +11,7 @@ import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
 import { CLASS_TRAIT_LABEL } from '../../lib/classTraits';
 import { entryPath } from '../../lib/entryTypes';
+import { filterByMaxPrice, maxPriceFromParam } from '../../lib/equipmentOrder';
 import { shopSpecs } from '../../lib/equipmentShopFilters';
 import { toggleSelection } from '../../lib/forgeFilters';
 import {
@@ -55,6 +56,9 @@ export function EquipmentCatalog({
 }) {
   const headingId = useId();
   const [filters, setFilters] = useState<Selection>({});
+  // Typed text; a half-typed or invalid value filters nothing.
+  const [priceText, setPriceText] = useState('');
+  const maxPrice = maxPriceFromParam(priceText);
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE);
   const [status, setStatus] = useState('');
@@ -84,9 +88,10 @@ export function EquipmentCatalog({
     [items],
   );
   const rows = buildRowsFor(shopSpecs, forSale, NO_INDEX, filters);
-  const matching = applyRowSpecs(shopSpecs, forSale, filters).filter((e) =>
-    fold(e.name).includes(query),
-  );
+  const matching = filterByMaxPrice(
+    applyRowSpecs(shopSpecs, forSale, filters),
+    maxPrice,
+  ).filter((e) => fold(e.name).includes(query));
   const blocked = matching.filter((e) =>
     blockedBy(e.details as EquipmentDetails),
   );
@@ -126,13 +131,42 @@ export function EquipmentCatalog({
           setLimit(PAGE);
         }}
         onClear={
-          hasActiveFilters(filters)
+          hasActiveFilters(filters) || maxPrice !== null
             ? () => {
                 setFilters({});
+                setPriceText('');
                 setLimit(PAGE);
               }
             : undefined
         }
+        extraPanel={{
+          label:
+            maxPrice === null
+              ? 'Preço'
+              : `Preço: até ${maxPrice.toLocaleString('pt-BR')} z`,
+          active: maxPrice !== null,
+          content: (
+            <label className="flex items-center gap-2">
+              <span>Preço máximo</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                placeholder="z"
+                className="field w-28"
+                value={priceText}
+                onChange={(event) => {
+                  setPriceText(event.target.value);
+                  setLimit(PAGE);
+                }}
+              />
+              <span aria-hidden="true" className="text-muted">
+                z
+              </span>
+            </label>
+          ),
+        }}
       />
       <label className="mt-1 flex min-h-[44px] items-center gap-2">
         <input
