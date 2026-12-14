@@ -249,9 +249,19 @@ describe('VitalsStrip in Montar', () => {
     expect(screen.getByRole('definition', { name: 'Defesa' })).toHaveTextContent(
       '8',
     );
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('spinbutton')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
+    // The chips hold no field; the only ones in the bar are the identity
+    // fields and the dice.
+    const chips = screen.getByRole('definition', { name: 'PV' }).closest('dl')!;
+    expect(within(chips).queryByRole('textbox')).toBeNull();
+    expect(within(chips).queryByRole('spinbutton')).toBeNull();
+    expect(within(chips).queryByRole('button')).toBeNull();
+  });
+
+  it('holds the name, pronouns and level fields', () => {
+    vitals(base(), { mode: 'montar' });
+    expect(screen.getByLabelText('Nome')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pronomes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nv')).toBeInTheDocument();
   });
 
   it('tones the PV, PM and PI chips', () => {

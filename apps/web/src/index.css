@@ -1047,11 +1047,16 @@
   .sheet-alerts > :not(:empty) {
     margin-top: 8px;
   }
-  /* Line one: the name, pronouns and level fields. */
+  /* Line one: the title, the name as the main heading. */
   .sheet-title {
     grid-area: title;
     min-width: 0;
     margin-top: 6px;
+  }
+  /* First line of the vitals bar: the name, pronouns and level fields. */
+  .vitals > .sheet-identity {
+    flex: 1 1 100%;
+    min-width: 0;
   }
   .sheet-identity {
     display: grid;

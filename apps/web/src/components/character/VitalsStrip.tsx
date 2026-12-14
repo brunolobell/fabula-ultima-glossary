@@ -9,6 +9,7 @@ import {
 import { CRISIS } from '../../lib/conditions';
 import { CompactVitals } from './CompactVitals';
 import { AttributeDiceRow } from './AttributeDiceRow';
+import { IdentityInputs } from './cards/IdentityCard';
 import { Stepper } from './Stepper';
 import { LABEL, type Edit } from './shared';
 import type { Mode } from './tabs';
@@ -43,9 +44,10 @@ export function DerivedPairs({
 }
 
 /**
- * The second and third lines of the sheet header, in both modes: PV, PM and PI
- * with Defesa, Def.M and Iniciativa, then the attribute dice (`AttributeDiceRow`,
- * always). Montar: the maxima as a stat bar
+ * The vitals bar of the sheet header, in both modes: the name, pronouns and
+ * level fields (`IdentityInputs`, always, even while the entries load), PV, PM
+ * and PI with Defesa, Def.M and Iniciativa, then the attribute dice
+ * (`AttributeDiceRow`, always). Montar: the maxima as a stat bar
  * (builders watch them move with the dice and the Class benefits), read-only.
  * Jogar: PV, PM and PI as tone blocks with a decrease, the current value, the
  * maximum and an increase; below `sm`, three narrow columns with a readout, a
@@ -68,10 +70,16 @@ export function VitalsStrip({
 }) {
   const ids = useId();
   const compact = useCompactVitals();
+  const identity = <IdentityInputs character={character} update={update} />;
   if (!stats) {
     return (
-      <div ref={targetRef} className="vitals" aria-hidden="true">
-        <span className="skeleton w-full" style={{ height: '2rem' }} />
+      <div ref={targetRef} className="vitals" aria-busy="true">
+        {identity}
+        <span
+          className="skeleton w-full"
+          style={{ height: '2rem' }}
+          aria-hidden="true"
+        />
       </div>
     );
   }
@@ -82,6 +90,7 @@ export function VitalsStrip({
   if (mode === 'montar') {
     return (
       <div ref={targetRef} className="vitals" data-mode="montar">
+        {identity}
         <dl className="vitals-chips">
           {VITALS.map(({ stat, label, icon: Icon, tone }) => (
             <div key={stat} data-tone={tone} className="vital-chip">
@@ -112,6 +121,7 @@ export function VitalsStrip({
   if (compact) {
     return (
       <div ref={targetRef} className="vitals" data-mode="jogar">
+        {identity}
         <CompactVitals
           character={character}
           update={update}
@@ -126,6 +136,7 @@ export function VitalsStrip({
 
   return (
     <div ref={targetRef} className="vitals" data-mode="jogar">
+      {identity}
       <div className="vital-blocks">
         {VITALS.map(({ stat, label, icon: Icon, tone }) => (
           <div

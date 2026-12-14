@@ -13,7 +13,6 @@ import { ExportPanel, ExportToggle } from './ExportButtons';
 import { useExportActions } from './useExportActions';
 import { ModeSwitch } from './ModeSwitch';
 import { DiceFitNotice } from './cards/AttributesCard';
-import { IdentityInputs } from './cards/IdentityCard';
 import { Notice } from './Notice';
 import type { Edit } from './shared';
 import type { Mode } from './tabs';
@@ -21,8 +20,9 @@ import { VitalsStrip } from './VitalsStrip';
 
 /**
  * The compact sheet header: the way back, the export menu, the mode switch and
- * three lines: the name, pronouns and level fields, the vitals, the base dice. It renders from the character alone, so it is
- * there while the entry index loads (`stats` is then null and the vitals are
+ * three lines: the title (the name), the vitals bar (with the name, pronouns
+ * and level fields) and the base dice. It renders from the character alone, so
+ * it is there while the entry index loads (`stats` is then null and the vitals are
  * one skeleton line).
  */
 export function SheetHeader({
@@ -158,9 +158,9 @@ export function SheetHeader({
       </div>
 
       <div className="sheet-title">
-        {/* The name is the page's heading; the field beside it edits it. */}
-        <h1 className="sr-only">{name}</h1>
-        <IdentityInputs character={character} update={update} />
+        {/* The name is the page's heading; the fields that edit it are in the
+            vitals bar. */}
+        <h1 className="h-main">{name}</h1>
       </div>
 
       <div className="sheet-mode">
