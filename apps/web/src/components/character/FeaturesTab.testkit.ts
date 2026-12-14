@@ -8,6 +8,7 @@ import { newCharacter, type Character } from '../../lib/character/model';
 import { loadCharacter, saveCharacter } from '../../lib/character/storage';
 import type { CharacterFeature } from '../../lib/features';
 import { mockApi } from '../../test/fixtures';
+import { findEditor } from '../../test/editor';
 
 export function seed(patch: Partial<Character>) {
   saveCharacter({
@@ -35,7 +36,7 @@ export async function renderEditor(
     ),
   );
   render(strict ? createElement(StrictMode, null, app) : app);
-  await screen.findByRole('region', { name: 'Personagem' });
+  await findEditor();
 }
 
 export async function openEditor(

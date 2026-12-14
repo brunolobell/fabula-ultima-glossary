@@ -10,6 +10,7 @@ import {
   spellGroups,
   type SpellGroup,
 } from '../../lib/character/spells';
+import { LiveRegion, Notice } from './Notice';
 import { LABEL, pickKey, type Edit } from './shared';
 import { SpellRow } from './SpellRow';
 import { TypedSpellForm } from './TypedSpellForm';
@@ -121,15 +122,19 @@ export function SpellGroupCard(props: Props) {
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary">
+      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary tabular-nums">
         {group.label} · {picks.length} de {size}{' '}
         {size === 1 ? 'feitiço' : 'feitiços'}
       </h2>
-      {over > 0 && (
-        <p className="text-primary">
-          Remova {over} {over === 1 ? 'feitiço' : 'feitiços'}
-        </p>
-      )}
+      <LiveRegion>
+        {over > 0 && (
+          <Notice className="mt-2">
+            <p>
+              Remova {over} {over === 1 ? 'feitiço' : 'feitiços'}
+            </p>
+          </Notice>
+        )}
+      </LiveRegion>
       {picks.length > 0 && (
         <ul className="divide-y divide-line border-b border-line">
           {picks.map((pick) => (

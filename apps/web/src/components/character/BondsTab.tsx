@@ -12,9 +12,9 @@ export function BondsTab({
 }) {
   return (
     <section aria-labelledby="lacos-titulo">
-      <h2 id="lacos-titulo" className="h-minor">
+      <h2 id="lacos-titulo" className="h-tertiary">
         Laços{' '}
-        <span className="text-muted">
+        <span className="text-muted tabular-nums">
           ({character.bonds.length} de {MAX_BONDS})
         </span>
       </h2>

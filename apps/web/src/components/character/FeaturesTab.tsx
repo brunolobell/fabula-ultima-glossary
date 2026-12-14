@@ -37,6 +37,7 @@ import {
 } from '../../lib/features';
 import { MissingEntry } from './ClassCard';
 import { FeatureDialog, type FeatureDraft } from './FeatureDialog';
+import { Notice } from './Notice';
 import type { Edit } from './shared';
 
 /** The Entry a feature is linked to, if the data still has it. */
@@ -316,7 +317,7 @@ export function FeaturesTab({
 
   return (
     <section aria-labelledby="caracteristicas-titulo">
-      <h2 id="caracteristicas-titulo" className="h-minor">
+      <h2 id="caracteristicas-titulo" className="h-tertiary">
         Características
       </h2>
       <button
@@ -338,9 +339,9 @@ export function FeaturesTab({
             <h3 className="h-minor">{heading(kind, pool, character)}</h3>
             {kind.note && <p className="text-meta">{kind.note}</p>}
             {notes.map((note) => (
-              <p key={note} className="text-meta">
-                {note}
-              </p>
+              <Notice key={note} className="mt-2">
+                <p>{note}</p>
+              </Notice>
             ))}
             <ul className="divide-y divide-line">
               {features.map((feature) => (

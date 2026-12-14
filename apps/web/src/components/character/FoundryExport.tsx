@@ -9,6 +9,7 @@ import {
 import type { Character } from '../../lib/character/model';
 import { headingSlug } from '../../lib/headings';
 import { plainText } from '../../lib/plainText';
+import { Notice } from './Notice';
 
 /** `<name>-foundry.json`, so it is never taken for the builder's own `<name>.json`. */
 function fileName(name: string): string {
@@ -121,9 +122,9 @@ export function FoundryExport({
         {status}
       </p>
       {failed > 0 && (
-        <p className="mt-2 text-primary">
-          Não foi possível carregar {texts(failed)}; vai o resumo.
-        </p>
+        <Notice className="mt-3">
+          <p>Não foi possível carregar {texts(failed)}; vai o resumo.</p>
+        </Notice>
       )}
       {warnings.length > 0 && (
         <>

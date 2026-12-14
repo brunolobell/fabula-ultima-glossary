@@ -7,13 +7,13 @@ import {
   isMastered,
   lowerSkill,
   raiseSkill,
-  removeClass,
   removeSkill,
   setBenefit,
 } from '../../lib/character/levels';
 import type { Character, ClassPick } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
 import { BenefitChooser } from './BenefitChooser';
+import { Notice } from './Notice';
 import { SkillLink } from './SkillLink';
 import type { Edit } from './shared';
 
@@ -27,7 +27,9 @@ export function MissingEntry({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-primary">Entrada não encontrada: {name}</span>
+      <Notice className="min-w-0">
+        <p>Entrada não encontrada: {name}</p>
+      </Notice>
       <button
         type="button"
         className="chip"
@@ -52,6 +54,7 @@ export function ClassCard({
   skills,
   character,
   update,
+  onRemove,
 }: {
   pick: ClassPick;
   entry: EntrySummary | undefined;
@@ -59,13 +62,15 @@ export function ClassCard({
   skills: EntrySummary[];
   character: Character;
   update: Edit;
+  /** Takes the Class off the character; the tab offers to bring it back. */
+  onRemove: (slug: string, name: string) => void;
 }) {
   const headingId = useId();
-  const drop = () => update((c) => removeClass(c, pick.slug));
+  const drop = () => onRemove(pick.slug, entry?.name ?? pick.name);
 
   if (!entry || entry.type !== 'class') {
     return (
-      <li className="border-b border-line py-4">
+      <li data-class={pick.slug} className="border-b border-line py-4">
         <MissingEntry name={pick.name} onRemove={drop} />
       </li>
     );
@@ -77,15 +82,15 @@ export function ClassCard({
   const lost = pick.skills.filter((s) => !known.has(s.slug));
 
   return (
-    <li className="border-b border-line py-4">
+    <li data-class={pick.slug} className="border-b border-line py-4">
       <section aria-labelledby={headingId}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id={headingId} className="font-heading text-xl uppercase">
+          <h3 id={headingId} className="font-heading text-lg uppercase">
             <Link to={entryPath(entry)} className="tap">
               {entry.name}
             </Link>
           </h3>
-          <span className="font-bold">
+          <span className="font-bold tabular-nums">
             {isMastered(pick) ? 'Dominada' : `Nível ${level}`}
           </span>
         </div>

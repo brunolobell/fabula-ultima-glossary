@@ -11,6 +11,7 @@ import type { Character } from '../../lib/character/model';
 import { knownSpellSlugs } from '../../lib/character/spells';
 import { requirementText } from '../../lib/requirements';
 import { MissingEntry } from './ClassCard';
+import { Notice } from './Notice';
 import { LABEL, type Edit } from './shared';
 import { SkillLink } from './SkillLink';
 
@@ -53,7 +54,10 @@ export function HeroicSkillsSection({
   return (
     <section aria-labelledby="poderes-heroicos">
       <h2 id="poderes-heroicos" className="h-tertiary">
-        Poderes Heroicos ({taken.length} de {budget})
+        Poderes Heroicos{' '}
+        {budget === 0 && taken.length === 0
+          ? '(nenhum ainda)'
+          : `(${taken.length} de ${budget})`}
       </h2>
       {taken.length > 0 && (
         <ul className="divide-y divide-line border-b border-line">
@@ -80,9 +84,9 @@ export function HeroicSkillsSection({
                 <div>
                   <SkillLink entry={entry} />
                   {!met && (
-                    <span className="ml-2 text-meta text-primary">
-                      Requisito não cumprido
-                    </span>
+                    <Notice className="mt-1">
+                      <p>Requisito não cumprido</p>
+                    </Notice>
                   )}
                 </div>
                 <button

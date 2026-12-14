@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { ClassPick } from '../../lib/character/model';
+import { LiveRegion, Notice } from './Notice';
 
 const OPTIONS = [
   { benefit: 'hp', label: '+5 PV' },
@@ -43,8 +44,14 @@ export function BenefitChooser({
           </label>
         ))}
       </div>
-      {warnPending && value === null && (
-        <p className="text-meta text-primary">Escolha pendente.</p>
+      {warnPending && (
+        <LiveRegion>
+          {value === null && (
+            <Notice className="mt-2">
+              <p>Escolha pendente.</p>
+            </Notice>
+          )}
+        </LiveRegion>
       )}
     </fieldset>
   );

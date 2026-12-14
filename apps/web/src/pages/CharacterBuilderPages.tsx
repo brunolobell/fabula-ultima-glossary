@@ -9,25 +9,25 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ClassDetails } from '../api/types';
 import { BondsTab } from '../components/character/BondsTab';
 import { BuilderTabs } from '../components/character/BuilderTabs';
-import { AffinitiesCard } from '../components/character/cards/AffinitiesCard';
-import { AttributesCard } from '../components/character/cards/AttributesCard';
-import { IdentityCard } from '../components/character/cards/IdentityCard';
 import { ClassesTab } from '../components/character/ClassesTab';
 import { EquipmentTab } from '../components/character/EquipmentTab';
-import { ExportButtons } from '../components/character/ExportButtons';
 import { FeaturesTab } from '../components/character/FeaturesTab';
+import { MesaTab } from '../components/character/MesaTab';
+import { Notice } from '../components/character/Notice';
 import { OverviewTab } from '../components/character/OverviewTab';
 import { PinnedStrip } from '../components/character/PinnedStrip';
+import { SheetHeader } from '../components/character/SheetHeader';
 import { SpellsTab } from '../components/character/SpellsTab';
 import {
   panelId,
   tabId,
-  useBuilderTab,
+  useBuilderView,
+  type TabId,
 } from '../components/character/tabs';
 import { ErrorState, PageSkeleton } from '../components/States';
 import { useCharacter } from '../hooks/useCharacter';
 import { useEntryIndex } from '../hooks/useEntryIndex';
-import { classLevel } from '../lib/character/levels';
+import { classLevel, removeClass } from '../lib/character/levels';
 import { newId } from '../lib/character/id';
 import {
   displayName,
@@ -154,9 +154,9 @@ export function CharacterListPage() {
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 text-primary">
-          {error}
-        </p>
+        <Notice role="alert" className="mt-4">
+          <p>{error}</p>
+        </Notice>
       )}
 
       {characters.length === 0 ? (
@@ -220,21 +220,22 @@ function NotFound() {
   );
 }
 
-function EditorTitle({ character }: { character: Character }) {
-  useDocumentTitle(displayName(character));
-  return <h1 className="h-main">{displayName(character)}</h1>;
-}
+const GUIDE_PATH = '/guias/criar-um-personagem';
 
 /**
- * The editor: a header with the name and the export buttons, the three cards
- * (one per row), then the tabs. On a phone a pinned strip keeps the numbers of
- * Card 1 in sight once it scrolls away.
+ * The editor: the sheet header (name, mode switch, vitals), the tab bar of the
+ * open mode, then the open tab. Montar builds the character; Jogar plays it.
+ * In Jogar a pinned strip keeps PV, PM and PI at hand once the header scrolls
+ * away; in Montar, on a phone, it is a read-only line.
  */
 function CharacterEditor({ id }: { id: string }) {
-  const { character, update, saveFailed, deleted } = useCharacter(id);
+  const { character, update, undo, undoLast, dismissUndo, saveFailed, deleted } =
+    useCharacter(id);
   const index = useEntryIndex();
-  const [tab, selectTab] = useBuilderTab();
-  const firstCard = useRef<HTMLDivElement>(null);
+  const { mode, tab, tabs, selectTab, selectMode } =
+    useBuilderView(character);
+  const vitalsRef = useRef<HTMLDivElement>(null);
+  const [focusAfter, setFocusAfter] = useState<string | null>(null);
   const { bySlug } = index;
   const classDetails = useCallback(
     (slug: string) => {
@@ -243,75 +244,114 @@ function CharacterEditor({ id }: { id: string }) {
     },
     [bySlug],
   );
-  if (!character) return <NotFound />;
   const ready = !index.isPending && !index.isError;
+
+  // The undo offer is for the tab it was made on.
+  useEffect(() => dismissUndo(), [mode, tab, dismissUndo]);
+  const removeClassWithUndo = useCallback(
+    (slug: string, name: string) =>
+      update((c) => removeClass(c, slug), { undo: `${name} removida.` }),
+    [update],
+  );
+
+  // A jump to a heading of another tab (the dice notice): once it shows.
+  useEffect(() => {
+    if (!focusAfter || !ready || mode !== 'montar' || tab !== 'geral') return;
+    const el = document.getElementById(focusAfter);
+    el?.focus();
+    el?.scrollIntoView?.({ block: 'start' });
+    setFocusAfter(null);
+  }, [focusAfter, ready, mode, tab]);
+
+  if (!character) return <NotFound />;
   const stats = ready
     ? computeStats(character, classDetails, (slug) => bySlug.get(slug))
     : null;
+  const build = (to: TabId) => selectMode('montar', to);
 
   return (
     <div>
-      <p>
-        <Link to={BUILDER_PATH} className="tap">
-          ← Meus personagens
-        </Link>
-      </p>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <EditorTitle character={character} />
-        <ExportButtons character={character} stats={stats} bySlug={bySlug} />
-      </div>
-      {saveFailed && (
-        <p role="alert" className="mt-4 text-primary">
-          Não foi possível salvar neste navegador. As mudanças ficam só nesta
-          aba: use "Exportar arquivo" para não perdê-las.
-        </p>
+      {stats && (
+        <PinnedStrip
+          target={vitalsRef}
+          character={character}
+          stats={stats}
+          mode={mode}
+          update={update}
+        />
       )}
-      {deleted && (
-        <p role="alert" className="mt-4 text-primary">
-          Este personagem foi excluído em outra aba. As mudanças daqui não são
-          mais salvas: use "Exportar arquivo" para não perdê-las.
-        </p>
-      )}
-      {index.isPending ? (
-        <PageSkeleton />
-      ) : index.isError || !stats ? (
-        <ErrorState onRetry={() => index.refetch()} />
-      ) : (
-        <>
-          <div className="mt-6 grid grid-cols-1 gap-4">
-            <div ref={firstCard} className="grid min-w-0">
-              <IdentityCard
-                character={character}
-                update={update}
-                stats={stats}
-                classDetails={classDetails}
-              />
-            </div>
-            <AttributesCard
-              character={character}
-              update={update}
-              stats={stats}
-            />
-            <AffinitiesCard character={character} update={update} />
-          </div>
-          <PinnedStrip target={firstCard} character={character} stats={stats} />
+      <SheetHeader
+        character={character}
+        update={update}
+        stats={stats}
+        bySlug={bySlug}
+        mode={mode}
+        onSelectMode={(next) => selectMode(next)}
+        viewKey={`${mode}:${tab}`}
+        saveFailed={saveFailed}
+        deleted={deleted}
+        onFixDice={
+          mode === 'montar' && tab === 'geral'
+            ? undefined
+            : () => setFocusAfter('atributos')
+        }
+        vitalsRef={vitalsRef}
+      />
 
-          <div className="mt-8">
-            <BuilderTabs current={tab} onSelect={selectTab} />
-            <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+      <div className="mt-1">
+        <BuilderTabs tabs={tabs} current={tab} onSelect={selectTab} />
+        <div
+          role="tabpanel"
+          className="sheet-body"
+          id={panelId(tab)}
+          aria-labelledby={tabId(tab)}
+        >
+          {index.isPending ? (
+            <PageSkeleton />
+          ) : index.isError || !stats ? (
+            <ErrorState onRetry={() => index.refetch()} />
+          ) : (
+            <>
               {tab === 'geral' && (
                 <OverviewTab
                   character={character}
                   update={update}
                   bySlug={bySlug}
+                  classDetails={classDetails}
+                  onPlay={() => selectMode('jogar')}
                 />
               )}
               {tab === 'classes' && (
-                <ClassesTab
+                <>
+                  {character.classes.length === 0 && (
+                    <Notice tone="info" className="mt-4">
+                      <p>
+                        Comece escolhendo uma classe. Nome e atributos ficam em
+                        Visão geral.{' '}
+                        <Link to={GUIDE_PATH}>
+                          Ver o guia Criar um personagem
+                        </Link>
+                      </p>
+                    </Notice>
+                  )}
+                  <ClassesTab
+                    character={character}
+                    update={update}
+                    entries={index.entries}
+                    bySlug={bySlug}
+                    undo={undo}
+                    onRemoveClass={removeClassWithUndo}
+                    onUndo={undoLast}
+                    onDismissUndo={dismissUndo}
+                  />
+                </>
+              )}
+              {tab === 'mesa' && (
+                <MesaTab
                   character={character}
                   update={update}
-                  entries={index.entries}
-                  bySlug={bySlug}
+                  stats={stats}
+                  onBuild={build}
                 />
               )}
               {tab === 'feiticos' && (
@@ -341,10 +381,10 @@ function CharacterEditor({ id }: { id: string }) {
               {tab === 'lacos' && (
                 <BondsTab character={character} update={update} />
               )}
-            </div>
-          </div>
-        </>
-      )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

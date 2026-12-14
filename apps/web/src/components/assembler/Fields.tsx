@@ -2,7 +2,8 @@ import { useId } from 'react';
 import type { AssemblySlot, DamageType } from '../../api/types';
 import { DAMAGE_LABEL, DAMAGE_ORDER, capitalize } from '../../lib/creatures';
 
-const LABEL = 'font-heading uppercase tracking-wider';
+/** Antonio labels are 15 px (DESIGN.md 4), so a heading (18 px and up) outranks its fields. */
+const LABEL = 'font-heading text-label uppercase tracking-wider';
 
 /** A labelled `<select>`. */
 export function SelectField({

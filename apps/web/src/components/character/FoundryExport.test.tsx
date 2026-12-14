@@ -6,6 +6,7 @@ import { App } from '../../App';
 import { newCharacter, type Character } from '../../lib/character/model';
 import { saveCharacter } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
+import { findEditor } from '../../test/editor';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -80,7 +81,8 @@ async function openEditor(
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  await screen.findByRole('region', { name: 'Personagem' });
+  await findEditor();
+  fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
 }
 
 const foundryChip = () => screen.getByRole('button', { name: 'Foundry' });

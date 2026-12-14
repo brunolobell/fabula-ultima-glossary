@@ -991,13 +991,502 @@
   .skip-link:focus {
     top: 8px;
   }
+
+  /* ---------- Character Builder: sheet header, modes, vitals, tab bar ---------- */
+  /* The header is a grid of named areas so one DOM order serves every width:
+     back link and export on one row on a phone and a tablet; from `lg` the
+     export button joins the name row, to save a row. Gaps are margins, so an
+     empty area (no panel, no alert) takes no height. */
+  .sheet-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'back export'
+      'panel panel'
+      'alerts alerts'
+      'title title'
+      'mode mode'
+      'vitals vitals';
+  }
+  .sheet-back {
+    grid-area: back;
+    align-self: center;
+    margin: 0;
+    line-height: 1.3;
+  }
+  .sheet-export {
+    grid-area: export;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .sheet-autosave {
+    display: none;
+    min-width: 8rem;
+    color: var(--ink-muted);
+    font-size: 1rem;
+    text-align: right;
+  }
+  /* A failure is the one state that is not quiet: ink, not muted, and a
+     triangle, so it is not told by colour alone. */
+  .sheet-autosave:has(svg) {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .sheet-panel {
+    grid-area: panel;
+  }
+  .sheet-alerts {
+    grid-area: alerts;
+    display: grid;
+  }
+  /* No gap and no margin while it is empty: the live region inside is always
+     there, and the row must take no space without it. */
+  .sheet-alerts > :not(:empty) {
+    margin-top: 8px;
+  }
+  .sheet-title {
+    grid-area: title;
+    min-width: 0;
+    margin-top: 2px;
+  }
+  .sheet-title .h-main {
+    margin: 0;
+    padding-bottom: 6px;
+  }
+  .sheet-title p {
+    margin: 2px 0 0;
+    color: var(--ink-muted);
+    line-height: 1.3;
+  }
+  .sheet-mode {
+    grid-area: mode;
+    margin-top: 8px;
+  }
+  .sheet-vitals {
+    grid-area: vitals;
+    margin-top: 8px;
+  }
+  @media (min-width: 768px) {
+    .sheet-head {
+      grid-template-areas:
+        'back export'
+        'panel panel'
+        'alerts alerts'
+        'title mode'
+        'vitals vitals';
+    }
+    .sheet-mode {
+      align-self: center;
+      margin: 4px 0 0 24px;
+    }
+    .sheet-autosave {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .sheet-head {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        'back back back'
+        'alerts alerts alerts'
+        'title mode export'
+        'panel panel panel'
+        'vitals vitals vitals';
+    }
+    .sheet-export {
+      align-self: center;
+      margin: 4px 0 0 12px;
+    }
+  }
+  .export-panel {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Montar | Jogar: the one solid-filled control on the page. Two joined
+     segments, one filled; tabs are underlined text and actions are outlined
+     chips, so the three never pass for each other. */
+  .segmented {
+    display: flex;
+    width: 100%;
+  }
+  @media (min-width: 768px) {
+    .segmented {
+      width: 15rem;
+    }
+  }
+  .segmented > [role='radio'] {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line-control);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .segmented > [role='radio']:first-child {
+    border-radius: 4px 0 0 4px;
+  }
+  .segmented > [role='radio']:last-child {
+    margin-left: -1px;
+    border-radius: 0 4px 4px 0;
+  }
+  .segmented > [role='radio']:hover {
+    background: var(--tint-key);
+  }
+  .segmented > [role='radio'][aria-checked='true'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+    z-index: 1;
+  }
+  .segmented > [role='radio']:focus-visible {
+    z-index: 2;
+  }
+
+  /* The tab bar: underlined text on a hairline, one row that scrolls sideways
+     on a phone. The fade at the right edge says there is more. */
+  .tabbar {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabbar-scroll {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-right: 24px;
+  }
+  .tabbar-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .tabbar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--bg));
+  }
+  @media (min-width: 768px) {
+    .tabbar-scroll {
+      padding-right: 0;
+    }
+    .tabbar::after {
+      display: none;
+    }
+  }
+  .tab {
+    flex: none;
+    scroll-snap-align: start;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-weight: 700;
+    font-size: 1rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tab:hover {
+    background: var(--tint-key);
+  }
+  .tab[aria-selected='true'] {
+    color: var(--primary);
+    box-shadow: inset 0 -2px 0 var(--primary);
+  }
+  /* The scroller would clip an outline drawn outside the tab. */
+  .tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* Vitals: a stat bar (6.4) under the name. Montar shows the maxima as chips
+     and pairs; Jogar shows PV, PM and PI as tone rows with steppers. */
+  .vitals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .vitals-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+  }
+  .vital-chip,
+  .vital-block,
+  .pinned-vital {
+    color: var(--on-stat);
+  }
+  .vital-chip[data-tone='hp'],
+  .vital-block[data-tone='hp'],
+  .pinned-vital[data-tone='hp'] {
+    background: var(--hp);
+  }
+  .vital-chip[data-tone='mp'],
+  .vital-block[data-tone='mp'],
+  .pinned-vital[data-tone='mp'] {
+    background: var(--mp);
+  }
+  .vital-chip[data-tone='pi'],
+  .vital-block[data-tone='pi'],
+  .pinned-vital[data-tone='pi'] {
+    background: var(--pi);
+  }
+  .vital-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 2px;
+  }
+  .vital-chip dt {
+    font-family: 'Antonio', sans-serif;
+    font-size: 0.9375rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .vital-chip dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .vital-crisis {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .vitals-derived {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0;
+  }
+  .vital-pair {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .vital-pair dt {
+    color: var(--ink-muted);
+  }
+  .vital-pair dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Jogar: one 44 px row per number below `sm`, three blocks from `sm`. */
+  .vital-blocks {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  @media (min-width: 640px) {
+    .vital-blocks {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .vital-blocks {
+      flex: 0 1 42rem;
+    }
+  }
+  .vital-block {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0 0 10px;
+    border-radius: 2px;
+  }
+  .vital-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 24px;
+    line-height: 1.2;
+  }
+  .vital-crisis-on {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  /* A minimum width, so the steppers of the three rows line up. */
+  .vital-max {
+    min-width: 3rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (min-width: 640px) {
+    .vital-block {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 2px;
+      padding: 4px 6px 6px;
+    }
+    .vital-block .nudge {
+      justify-content: space-between;
+    }
+    .vital-max {
+      min-width: 0;
+    }
+  }
+  .vital-block .nudge {
+    gap: 4px;
+  }
+  /* A short field: three digits fit between the buttons of a narrow block. */
+  .vital-block .nudge .field {
+    padding: 0 4px;
+  }
+
+  /* A nudge field (the Stepper component; `.stepper` is the guide steps): a number with a decrease and an increase button, 44 px each. */
+  .nudge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .nudge-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-control);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+  .nudge-btn:hover:not([aria-disabled='true']) {
+    background: var(--tint-key);
+  }
+  .nudge-btn[aria-disabled='true'] {
+    color: var(--ink-muted);
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+  /* The 44 px target is for touch; a mouse gets the shorter control. */
+  @media (pointer: fine) {
+    .nudge-btn {
+      width: 36px;
+      height: 36px;
+    }
+    .nudge .field {
+      min-height: 36px;
+    }
+  }
+  /* The pinned strip's buttons: one number each, tone-filled. */
+  .pinned-vital {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 2px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pinned-vital[aria-expanded='true'] {
+    box-shadow: inset 0 0 0 2px var(--bg), inset 0 -4px 0 var(--bg);
+  }
+  .pinned-vital:focus-visible {
+    outline-offset: -4px;
+    outline-color: var(--on-stat);
+  }
+
+  /* A message in the key-highlight band (Notice): no border, no stripe. */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 100%;
+    padding: 8px 20px 8px 12px;
+    background: var(--grad-key);
+  }
+  .notice-icon {
+    margin-top: 0.3em;
+    color: var(--accent-ink);
+  }
+  .notice-body {
+    min-width: 0;
+  }
+  .notice-body > :first-child {
+    margin: 0;
+  }
+  .notice[data-tone='warning'] .notice-body > :first-child {
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+  .notice[data-tone='warning'] .notice-body > :first-child a {
+    color: inherit;
+  }
+
+  /* Type of the editor (agent 5, typeset). Prose stops at the measure, as in
+     an Entry; tables, rows and controls keep the column. The Notice band fades
+     out, so a shorter text column leaves it looking the same. */
+  .sheet-body p,
+  .sheet-body .disclosure dl,
+  .notice-body {
+    max-width: var(--measure);
+  }
+  .sheet-body p,
+  .notice-body {
+    text-wrap: pretty;
+  }
+  /* Short names in the legend are Antonio labels, so 15 px (DESIGN.md 4). */
+  .disclosure dt {
+    font-size: 0.9375rem;
+  }
 }
 
 /* Character Builder: below `lg` the pinned strip (PinnedStrip) covers the top
    of the viewport, so a field scrolled into view must stop under it. */
 @media (max-width: 1023px) {
   :root[data-pinned-strip] {
-    scroll-padding-top: 48px;
+    scroll-padding-top: var(--pinned-strip-h, 48px);
+  }
+}
+/* From `lg` only Jogar pins a strip (sticky, in the content column). */
+@media (min-width: 1024px) {
+  :root[data-pinned-strip='jogar'] {
+    scroll-padding-top: var(--pinned-strip-h, 48px);
   }
 }
 

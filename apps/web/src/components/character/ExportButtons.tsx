@@ -1,85 +1,108 @@
-import { useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import type { EntrySummary } from '../../api/types';
-import { characterMarkdown } from '../../lib/character/markdown';
 import type { Character } from '../../lib/character/model';
-import { spellGroups, supremeSpells } from '../../lib/character/spells';
-import { currentDice, type Stats } from '../../lib/character/stats';
-import { exportFile } from '../../lib/character/storage';
-import { headingSlug } from '../../lib/headings';
+import type { Stats } from '../../lib/character/stats';
+import { ChevronIcon } from '../Icons';
 import { FoundryExport } from './FoundryExport';
+import type { ExportActions } from './useExportActions';
 
-function fileName(name: string): string {
-  return `${name.trim() ? headingSlug(name) : 'personagem'}.json`;
+const EXPORT_PANEL_ID = 'painel-exportar';
+
+/** The one outlined chip that opens the Exportar panel. */
+export function ExportToggle({
+  open,
+  onToggle,
+  buttonRef,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  buttonRef: RefObject<HTMLButtonElement>;
+}) {
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      className="chip"
+      aria-expanded={open}
+      aria-controls={EXPORT_PANEL_ID}
+      onClick={onToggle}
+    >
+      Exportar
+      <ChevronIcon
+        className={open ? 'rotate-180 transition-transform' : 'transition-transform'}
+      />
+    </button>
+  );
 }
 
 /**
- * Copiar Markdown, Exportar arquivo and Foundry (a panel below the row), with a
- * polite status line. `stats` is null while the entries load: the numbers would
- * miss the Classes and the Spells their groups, so the copy and the Foundry
- * panel wait (the file holds neither).
+ * Copiar Markdown, Exportar arquivo and Foundry (a panel below the rows), with
+ * the status line. The status is a polite live region that is always in the
+ * page, so "Ficha copiada." is heard with the panel closed too; it is only
+ * shown while the panel is open. Escape closes the panel.
  */
-export function ExportButtons({
+export function ExportPanel({
+  open,
   character,
   stats,
   bySlug,
+  actions,
+  onClose,
 }: {
+  open: boolean;
   character: Character;
   stats: Stats | null;
   bySlug: ReadonlyMap<string, EntrySummary>;
+  actions: ExportActions;
+  onClose: () => void;
 }) {
-  const [status, setStatus] = useState('');
   const [foundryOpen, setFoundryOpen] = useState(false);
-
-  const copy = async () => {
-    if (!stats) return;
-    const lookup = (slug: string) => bySlug.get(slug);
-    const md = characterMarkdown(character, stats, currentDice(character), {
-      groups: spellGroups(character, lookup),
-      supreme: supremeSpells(character, lookup),
-    });
-    try {
-      await navigator.clipboard.writeText(md);
-      setStatus('Ficha copiada.');
-    } catch {
-      setStatus('Não foi possível copiar. Use "Exportar arquivo".');
-    }
-  };
-
-  const download = () => {
-    const url = URL.createObjectURL(
-      new Blob([exportFile(character)], { type: 'application/json' }),
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName(character.name);
-    link.click();
-    URL.revokeObjectURL(url);
-    setStatus('Arquivo baixado.');
-  };
-
+  // The Foundry panel goes with the Exportar panel.
+  useEffect(() => {
+    if (!open) setFoundryOpen(false);
+  }, [open]);
   return (
-    <div className="flex flex-col items-start gap-1">
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="chip" disabled={!stats} onClick={copy}>
-          Copiar Markdown
-        </button>
-        <button type="button" className="chip" onClick={download}>
-          Exportar arquivo
-        </button>
-        <button
-          type="button"
-          className="chip"
-          aria-expanded={foundryOpen}
-          disabled={!stats}
-          onClick={() => setFoundryOpen((open) => !open)}
-        >
-          Foundry
-        </button>
-      </div>
-      <p className="text-meta" aria-live="polite">
-        {status}
+    <div
+      id={EXPORT_PANEL_ID}
+      className={open ? 'export-panel' : undefined}
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      {open && (
+        <div className="grid gap-1 sm:grid-cols-3">
+          <button
+            type="button"
+            className="chip"
+            disabled={!stats}
+            onClick={actions.copy}
+          >
+            Copiar Markdown
+          </button>
+          <button type="button" className="chip" onClick={actions.download}>
+            Exportar arquivo
+          </button>
+          <button
+            type="button"
+            className="chip"
+            aria-expanded={foundryOpen}
+            disabled={!stats}
+            onClick={() => setFoundryOpen((o) => !o)}
+          >
+            Foundry
+          </button>
+        </div>
+      )}
+      <p
+        aria-live="polite"
+        className={open ? 'mt-1 min-h-[1lh] text-meta' : 'sr-only'}
+      >
+        {actions.status}
       </p>
-      {foundryOpen && stats && (
+      {open && foundryOpen && stats && (
         <FoundryExport character={character} bySlug={bySlug} />
       )}
     </div>

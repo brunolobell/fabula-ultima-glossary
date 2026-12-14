@@ -12,6 +12,7 @@ import {
 } from '../../lib/character/model';
 import { loadCharacter, saveCharacter } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
+import { findEditor } from '../../test/editor';
 import { EquipmentCatalog } from './EquipmentCatalog';
 
 beforeEach(() => localStorage.clear());
@@ -64,7 +65,7 @@ async function openTab(
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  await screen.findByRole('region', { name: 'Personagem' });
+  await findEditor();
 }
 
 const region = (name: string) => within(screen.getByRole('region', { name }));
@@ -238,7 +239,26 @@ describe('Equipamento tab', () => {
     expect(saved()).toEqual(equipment([]));
   });
 
-  const wallet = () => screen.getByTestId('zenites').textContent;
+  /** The Zênites field of the tab: the only place the money is edited. */
+  const field = () => screen.getByLabelText('Zênites') as HTMLInputElement;
+  const wallet = () => `Zênites: ${field().value} z`;
+
+  it('edits the Zênites in the tab, once, and saves them', async () => {
+    await openTab();
+    expect(screen.getAllByLabelText('Zênites')).toHaveLength(1);
+    expect(field()).toHaveValue(500);
+    fireEvent.change(field(), { target: { value: '1200' } });
+    expect(loadCharacter('a')!.zenit).toBe(1200);
+    // Empty or negative keeps the last valid value; a huge one is cut.
+    fireEvent.change(field(), { target: { value: '' } });
+    fireEvent.change(field(), { target: { value: '-4' } });
+    expect(loadCharacter('a')!.zenit).toBe(1200);
+    fireEvent.change(field(), { target: { value: '1e17' } });
+    expect(field()).toHaveValue(9999999);
+    // It is not in Visão geral, nor in Jogar's Mesa.
+    fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
+    expect(screen.queryByLabelText('Zênites')).toBeNull();
+  });
 
   it('takes the price from the Zênites and gives it back on removal', async () => {
     await openTab();
@@ -315,7 +335,7 @@ describe('Equipamento tab', () => {
   });
 
   it('counts the items on Visão geral', async () => {
-    await openTab({ equipment: equipment(['katana']) }, '');
+    await openTab({ equipment: equipment(['katana']) }, '?aba=geral');
     fireEvent.click(screen.getByRole('link', { name: 'Equipamento: 1 item' }));
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Equipamento');
   });
@@ -356,6 +376,42 @@ describe('Equipamento catalog', () => {
   });
 });
 
+describe('Equipamento catalog: the unarmed attack', () => {
+  it('is not sold: it has no price and fills every empty hand', () => {
+    const weapon = (slug: string, name: string, cost: number | null) =>
+      ({
+        slug,
+        name,
+        type: 'equipment',
+        details: {
+          kind: 'weapon',
+          rarity: 'basic',
+          martial: false,
+          cost,
+          range: 'melee',
+        },
+      }) as unknown as EntrySummary;
+    render(
+      <MemoryRouter>
+        <EquipmentCatalog
+          character={newCharacter('a', '')}
+          update={() => {}}
+          entries={[
+            weapon('ataque-desarmado', 'Ataque desarmado', null),
+            weapon('adaga', 'Adaga', 100),
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Adicionar Ataque desarmado' }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Adicionar Adaga' }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('Equipamento tab: martial items in the shop', () => {
   const shop = () => region('Adicionar item');
   const button = (name: string) =>
@@ -371,16 +427,30 @@ describe('Equipamento tab: martial items in the shop', () => {
     expect(saved().items).toHaveLength(0);
   });
 
-  it('shows the reason on mouse hover, and under the item after a tap', async () => {
+  it('writes the reason in the row, so a phone needs no hover', async () => {
     await openTab();
     const add = button('Cota de placas');
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    fireEvent.pointerEnter(add.parentElement!, { pointerType: 'mouse' });
-    expect(screen.getByRole('tooltip')).toHaveTextContent(WHY);
-    fireEvent.pointerLeave(add.parentElement!);
-    fireEvent.click(add);
     const row = add.closest('li')!;
-    expect(within(row).getByRole('status')).toHaveTextContent(WHY);
+    expect(within(row).getByText(WHY)).toBeVisible();
+    // Other rows say nothing.
+    const free = button('Camisa de seda').closest('li')!;
+    expect(within(free).queryByText(/Nenhuma classe/)).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('hides what cannot be added on request, and says how many', async () => {
+    await openTab();
+    expect(button('Cota de placas')).toBeInTheDocument();
+    const toggle = shop().getByRole('checkbox', {
+      name: 'Ocultar o que não posso adicionar',
+    });
+    fireEvent.click(toggle);
+    expect(shop().queryByRole('button', { name: 'Adicionar Cota de placas' }))
+      .toBeNull();
+    expect(button('Camisa de seda')).toBeInTheDocument();
+    expect(shop().getByText(/\(\d+ ocultos?\)/)).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(button('Cota de placas')).toBeInTheDocument();
   });
 
   it('leaves it enabled with the matching Class', async () => {

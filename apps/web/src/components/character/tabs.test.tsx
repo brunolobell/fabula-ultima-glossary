@@ -1,0 +1,237 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { newCharacter, type Character } from '../../lib/character/model';
+import {
+  implicitView,
+  MODE_STORAGE_KEY,
+  readStoredMode,
+  resolveView,
+  tabSearch,
+  tabsFor,
+  useBuilderView,
+  writeStoredMode,
+} from './tabs';
+
+beforeEach(() => localStorage.clear());
+
+const withClass = (patch: Partial<Character> = {}): Character => ({
+  ...newCharacter('a', '2026-01-01T00:00:00.000Z'),
+  classes: [{ slug: 'elementalista', name: 'Elementalista', benefit: null, skills: [] }],
+  ...patch,
+});
+const noClass = () => newCharacter('a', '2026-01-01T00:00:00.000Z');
+
+const resolve = (query: string, character: Character) =>
+  resolveView(new URLSearchParams(query), implicitView(character));
+
+describe('the stored mode', () => {
+  it('is read per character from its own key', () => {
+    writeStoredMode('a', 'jogar');
+    writeStoredMode('b', 'montar');
+    expect(readStoredMode('a')).toBe('jogar');
+    expect(readStoredMode('b')).toBe('montar');
+    expect(readStoredMode('c')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(MODE_STORAGE_KEY)!)).toEqual({
+      a: 'jogar',
+      b: 'montar',
+    });
+  });
+
+  it.each(['not json', '[1]', '"jogar"', '{"a":"flutuar"}', 'null'])(
+    'ignores an unreadable value (%s) without throwing',
+    (raw) => {
+      localStorage.setItem(MODE_STORAGE_KEY, raw);
+      expect(readStoredMode('a')).toBeNull();
+      // And a write replaces it.
+      writeStoredMode('a', 'jogar');
+      expect(readStoredMode('a')).toBe('jogar');
+    },
+  );
+
+  it('survives a storage that throws', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(readStoredMode('a')).toBeNull();
+    expect(() => writeStoredMode('a', 'jogar')).not.toThrow();
+    vi.restoreAllMocks();
+  });
+});
+
+describe('resolveView: the order of the five rules', () => {
+  it('1. takes a valid ?modo= first, even against the tab and the stored mode', () => {
+    writeStoredMode('a', 'montar');
+    expect(resolve('modo=jogar&aba=classes', withClass())).toEqual({
+      mode: 'jogar',
+      tab: 'mesa',
+    });
+    expect(resolve('modo=montar&aba=mesa', withClass())).toEqual({
+      mode: 'montar',
+      tab: 'geral',
+    });
+  });
+
+  it('2. takes the mode a tab implies when ?modo= is missing or invalid', () => {
+    writeStoredMode('a', 'jogar');
+    for (const aba of ['geral', 'classes', 'caracteristicas'])
+      expect(resolve(`aba=${aba}`, withClass()).mode).toBe('montar');
+    expect(resolve('aba=mesa', withClass())).toEqual({
+      mode: 'jogar',
+      tab: 'mesa',
+    });
+    expect(resolve('modo=tudo&aba=classes', withClass()).mode).toBe('montar');
+  });
+
+  it('2. leaves the mode alone for the tabs both modes have', () => {
+    writeStoredMode('a', 'jogar');
+    for (const aba of ['feiticos', 'equipamento', 'lacos'])
+      expect(resolve(`aba=${aba}`, withClass())).toEqual({
+        mode: 'jogar',
+        tab: aba,
+      });
+    writeStoredMode('a', 'montar');
+    expect(resolve('aba=lacos', withClass())).toEqual({
+      mode: 'montar',
+      tab: 'lacos',
+    });
+  });
+
+  it('3. builds a character with no Class, whatever was stored', () => {
+    writeStoredMode('a', 'jogar');
+    expect(resolve('', noClass())).toEqual({ mode: 'montar', tab: 'classes' });
+    expect(resolve('aba=feiticos', noClass()).mode).toBe('montar');
+  });
+
+  it('4. reopens a character with a Class in the last mode used on this device', () => {
+    writeStoredMode('a', 'jogar');
+    expect(resolve('', withClass())).toEqual({ mode: 'jogar', tab: 'mesa' });
+  });
+
+  it('5. defaults to Montar, on Visão geral for a character with a Class', () => {
+    expect(resolve('', withClass())).toEqual({ mode: 'montar', tab: 'geral' });
+  });
+
+  it('falls back to the default tab of the mode for an unknown or foreign tab', () => {
+    expect(resolve('aba=nada', withClass()).tab).toBe('geral');
+    expect(resolve('modo=jogar&aba=caracteristicas', withClass()).tab).toBe(
+      'mesa',
+    );
+    expect(resolve('modo=montar&aba=mesa', noClass()).tab).toBe('classes');
+  });
+});
+
+describe('tabs of each mode and tabSearch', () => {
+  it('lists the tabs of Montar and of Jogar in order', () => {
+    expect(tabsFor('montar').map((t) => t.label)).toEqual([
+      'Visão geral',
+      'Classes e Poderes',
+      'Feitiços',
+      'Características',
+      'Equipamento',
+      'Laços',
+    ]);
+    expect(tabsFor('jogar').map((t) => t.label)).toEqual([
+      'Mesa',
+      'Feitiços',
+      'Equipamento',
+      'Laços',
+    ]);
+  });
+
+  it('writes the mode when given, and the tab unless it is Mesa in Jogar', () => {
+    expect(tabSearch('classes')).toBe('?aba=classes');
+    expect(tabSearch('geral')).toBe('?aba=geral');
+    expect(tabSearch('feiticos', 'montar')).toBe('?modo=montar&aba=feiticos');
+    expect(tabSearch('mesa', 'jogar')).toBe('?modo=jogar');
+    expect(tabSearch('lacos', 'jogar')).toBe('?modo=jogar&aba=lacos');
+  });
+});
+
+describe('useBuilderView', () => {
+  function Probe({ character }: { character: Character }) {
+    const view = useBuilderView(character);
+    const { search } = useLocation();
+    return (
+      <div>
+        <p data-testid="view">
+          {view.mode}:{view.tab}
+        </p>
+        <p data-testid="search">{search}</p>
+        <button onClick={() => view.selectMode('jogar')}>jogar</button>
+        <button onClick={() => view.selectMode('montar')}>montar</button>
+        <button onClick={() => view.selectMode('montar', 'classes')}>
+          montar-classes
+        </button>
+        <button onClick={() => view.selectTab('feiticos')}>feiticos</button>
+        <button onClick={() => view.selectTab('geral')}>geral</button>
+      </div>
+    );
+  }
+  const show = (path: string, character: Character) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Probe character={character} />
+      </MemoryRouter>,
+    );
+  const view = () => screen.getByTestId('view').textContent;
+  const search = () => screen.getByTestId('search').textContent;
+
+  it('writes ?modo= explicitly and the stored mode on a switch', () => {
+    show('/x', withClass());
+    expect(view()).toBe('montar:geral');
+    fireEvent.click(screen.getByText('jogar'));
+    expect(view()).toBe('jogar:mesa');
+    expect(search()).toBe('?modo=jogar');
+    expect(readStoredMode('a')).toBe('jogar');
+  });
+
+  it('keeps the tab the new mode also has, and drops the one it lacks', () => {
+    show('/x?aba=feiticos', withClass());
+    fireEvent.click(screen.getByText('jogar'));
+    expect(view()).toBe('jogar:feiticos');
+    expect(Object.fromEntries(new URLSearchParams(search()!))).toEqual({
+      modo: 'jogar',
+      aba: 'feiticos',
+    });
+    fireEvent.click(screen.getByText('montar'));
+    expect(view()).toBe('montar:feiticos');
+  });
+
+  it('goes to the default tab of the new mode when the tab is not there', () => {
+    show('/x?modo=montar&aba=classes', withClass());
+    fireEvent.click(screen.getByText('jogar'));
+    expect(search()).toBe('?modo=jogar');
+    expect(view()).toBe('jogar:mesa');
+  });
+
+  it('can switch to Montar on a given tab', () => {
+    show('/x?modo=jogar', withClass());
+    fireEvent.click(screen.getByText('montar-classes'));
+    expect(view()).toBe('montar:classes');
+  });
+
+  it('leaves the default tab out of the URL', () => {
+    show('/x?aba=feiticos', withClass());
+    fireEvent.click(screen.getByText('geral'));
+    expect(search()).toBe('');
+    expect(view()).toBe('montar:geral');
+  });
+
+  it('does not move the Reader when the character gets its first Class', () => {
+    writeStoredMode('a', 'jogar');
+    const { rerender } = show('/x', noClass());
+    expect(view()).toBe('montar:classes');
+    act(() => {
+      rerender(
+        <MemoryRouter initialEntries={['/x']}>
+          <Probe character={withClass()} />
+        </MemoryRouter>,
+      );
+    });
+    expect(view()).toBe('montar:classes');
+  });
+});

@@ -1,0 +1,163 @@
+import { useId, type RefObject } from 'react';
+import type { Character } from '../../lib/character/model';
+import {
+  currentValue,
+  inCrisis,
+  type Stats,
+} from '../../lib/character/stats';
+import { CRISIS } from '../../lib/conditions';
+import { Stepper } from './Stepper';
+import { LABEL, type Edit } from './shared';
+import type { Mode } from './tabs';
+import { VITALS, withCurrent } from './vitals';
+
+/** Defesa, Def.M and Iniciativa as label and value pairs. */
+export function DerivedPairs({
+  stats,
+  className = '',
+}: {
+  stats: Stats;
+  className?: string;
+}) {
+  const ids = useId();
+  const derived: [string, number][] = [
+    ['Defesa', stats.defesa],
+    ['Def.M', stats.defesaMagica],
+    ['Iniciativa', stats.iniciativa],
+  ];
+  return (
+    <dl className={`vitals-derived ${className}`}>
+      {derived.map(([label, value], i) => (
+        <div key={label} className="vital-pair">
+          <dt id={`${ids}-${i}`} className={LABEL}>
+            {label}
+          </dt>
+          <dd aria-labelledby={`${ids}-${i}`}>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * The numbers under the name, in both modes. Montar: the maxima as a stat bar
+ * (builders watch them move with the dice and the Class benefits), read-only.
+ * Jogar: PV, PM and PI as tone rows with a decrease, the current value, the
+ * maximum and an increase. A `null` `stats` (the entries are loading) is one
+ * skeleton line. `targetRef` is what the pinned strip watches.
+ */
+export function VitalsStrip({
+  character,
+  update,
+  stats,
+  mode,
+  targetRef,
+}: {
+  character: Character;
+  update: Edit;
+  stats: Stats | null;
+  mode: Mode;
+  targetRef?: RefObject<HTMLDivElement>;
+}) {
+  const ids = useId();
+  if (!stats) {
+    return (
+      <div ref={targetRef} className="vitals" aria-hidden="true">
+        <span className="skeleton w-full" style={{ height: '2rem' }} />
+      </div>
+    );
+  }
+  const crisis = inCrisis(character, stats);
+  const CrisisIcon = CRISIS.icon;
+  const crisisAt = `Crise em ${stats.crise} PV`;
+
+  if (mode === 'montar') {
+    return (
+      <div ref={targetRef} className="vitals" data-mode="montar">
+        <dl className="vitals-chips">
+          {VITALS.map(({ stat, label, icon: Icon, tone }) => (
+            <div key={stat} data-tone={tone} className="vital-chip">
+              <Icon aria-hidden="true" size={18} className="shrink-0" />
+              <dt id={`${ids}-m-${stat}`} className={LABEL}>
+                {label}
+              </dt>
+              <dd aria-labelledby={`${ids}-m-${stat}`}>{stats[stat]}</dd>
+            </div>
+          ))}
+        </dl>
+        {crisis && (
+          <span className="vital-crisis" title={crisisAt}>
+            <CrisisIcon
+              aria-hidden="true"
+              size={24}
+              className="text-st-crisis"
+            />
+            Crise
+          </span>
+        )}
+        <DerivedPairs stats={stats} />
+      </div>
+    );
+  }
+
+  return (
+    <div ref={targetRef} className="vitals" data-mode="jogar">
+      <div className="vital-blocks">
+        {VITALS.map(({ stat, label, icon: Icon, tone }) => (
+          <div
+            key={stat}
+            role="group"
+            aria-label={label}
+            data-tone={tone}
+            className="vital-block"
+          >
+            <span className="vital-name">
+              <Icon aria-hidden="true" size={20} className="shrink-0" />
+              <span className={LABEL}>{label}</span>
+              {/* A slot on every row, so the fields line up and PV's does not
+                  move when Crise appears. */}
+              <span data-crisis-slot={stat === 'pv' ? '' : undefined}>
+                {stat === 'pv' && crisis && (
+                  <span className="vital-crisis-on" title={crisisAt}>
+                    <CrisisIcon aria-hidden="true" size={20} />
+                    Crise
+                  </span>
+                )}
+              </span>
+            </span>
+            <Stepper
+              label={label}
+              inputLabel={`${label} atual`}
+              value={currentValue(character, stat, stats)}
+              max={stats[stat]}
+              describedBy={
+                stat === 'pv'
+                  ? `${ids}-max-pv ${ids}-crise`
+                  : `${ids}-max-${stat}`
+              }
+              onChange={(n) =>
+                update((c) => withCurrent(c, stat, n, stats))
+              }
+              suffix={
+                <span
+                  id={`${ids}-max-${stat}`}
+                  className="vital-max"
+                >
+                  / {stats[stat]}
+                </span>
+              }
+            />
+            {stat === 'pv' && (
+              <span id={`${ids}-crise`} hidden>
+                {crisisAt}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      {/* Below lg they are in Mesa, under the dice they follow: a phone has
+          no room for them here (the rows are 44 px). */}
+      <DerivedPairs stats={stats} className="hidden lg:flex" />
+    </div>
+  );
+}

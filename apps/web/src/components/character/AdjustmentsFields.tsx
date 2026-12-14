@@ -33,9 +33,10 @@ export function AdjustmentsFields({
 
   return (
     <fieldset className="mt-4">
-      <legend className="h-minor w-full">Ajustes</legend>
-      <p className="text-meta">
-        Os efeitos dos Poderes não entram sozinhos: some aqui o que eles mudam.
+      <legend className="h-tertiary w-full">Ajustes</legend>
+      <p>
+        Os efeitos dos Poderes não entram nos números sozinhos: some aqui o que
+        eles mudam.
       </p>
       <ol className="mt-2 grid gap-3">
         {character.adjustments.map((adj, i) => {
@@ -65,7 +66,7 @@ export function AdjustmentsFields({
                 type="text"
                 className="field"
                 aria-label={`Motivo do ajuste ${n}`}
-                placeholder="Motivo"
+                placeholder="Motivo, como o nome do Poder"
                 value={adj.note}
                 onChange={(event) => edit(i, { note: event.target.value })}
               />

@@ -24,6 +24,7 @@ import {
 } from '../../lib/character/model';
 import { currentDice } from '../../lib/character/stats';
 import { entryPath } from '../../lib/entryTypes';
+import { LiveRegion, Notice } from './Notice';
 import { LABEL, type Edit } from './shared';
 
 /** "Precisão (DES + AST) +1 · Dano RA + 4 físico · uma mão · corpo a corpo". */
@@ -149,26 +150,30 @@ export function EquipmentSlots({
                   Ocupada pela arma de duas mãos
                 </p>
               )}
-              {item && !details && (
-                <p className="mt-1 text-primary">
-                  Entrada não encontrada: {item.name}
-                </p>
-              )}
               {details?.kind === 'weapon' && (
                 <p className="mt-1 text-meta">
                   {decorateChecks(attackLine(details))}
                 </p>
               )}
-              {details &&
-                slotWarnings(slot, details, {
-                  fits: fitsSlot(character, slot, lookup),
-                  martial: martial[slot],
-                  unreadable: unreadable.includes(item.name),
-                }).map((warning) => (
-                  <p key={warning} className="mt-1 text-primary">
-                    {warning}
-                  </p>
-                ))}
+              {/* The region stays, so a warning that comes later (a lost
+                  Skill, a hand taken) is announced. */}
+              <LiveRegion>
+                {item && !details && (
+                  <Notice className="mt-2">
+                    <p>Entrada não encontrada: {item.name}</p>
+                  </Notice>
+                )}
+                {details &&
+                  slotWarnings(slot, details, {
+                    fits: fitsSlot(character, slot, lookup),
+                    martial: martial[slot],
+                    unreadable: unreadable.includes(item.name),
+                  }).map((warning) => (
+                    <Notice key={warning} className="mt-2">
+                      <p>{warning}</p>
+                    </Notice>
+                  ))}
+              </LiveRegion>
               {item && (
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <button

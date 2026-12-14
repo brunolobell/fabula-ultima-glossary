@@ -6,13 +6,18 @@ import {
   detailsOf,
   removeItem,
 } from '../../lib/character/equipment';
-import type { Character, OwnedItem } from '../../lib/character/model';
+import {
+  MAX_COUNT,
+  type Character,
+  type OwnedItem,
+} from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
 import { equipmentPrice } from '../../lib/statCells';
 import { MissingEntry } from './ClassCard';
 import { EquipmentCatalog } from './EquipmentCatalog';
 import { EquipmentSlots } from './EquipmentSlots';
-import type { Edit } from './shared';
+import { NumberInput } from './NumberInput';
+import { LABEL, type Edit } from './shared';
 
 const zenit = (n: number) => `${n.toLocaleString('pt-BR')} z`;
 
@@ -60,7 +65,7 @@ function Backpack({ character, update, bySlug }: Props) {
                       <Link to={entryPath(entry)} className="tap">
                         {entry.name}
                       </Link>
-                      <p className="text-meta">{equipmentPrice(details)}</p>
+                      <p className="text-meta tabular-nums">{equipmentPrice(details)}</p>
                     </div>
                     <button
                       type="button"
@@ -90,12 +95,31 @@ export function EquipmentTab({
   entries: EntrySummary[];
 }) {
   const { character, update } = props;
+  const zenitId = useId();
 
   return (
     <div>
-      <p data-testid="zenites" className="mt-4 font-bold tabular-nums">
-        Zênites: {zenit(character.zenit)}
-      </p>
+      {/* The one place the money is edited: buying and removing items moves it. */}
+      <div className="mt-4 flex w-fit flex-col gap-1">
+        <label htmlFor={zenitId} className={LABEL}>
+          Zênites
+        </label>
+        <div className="flex items-center gap-2">
+          <NumberInput
+            id={zenitId}
+            min={0}
+            max={MAX_COUNT}
+            className="w-32"
+            value={character.zenit}
+            onChange={(n) =>
+              update((c) => ({ ...c, zenit: Math.trunc(n) }))
+            }
+          />
+          <span aria-hidden="true" className="font-bold">
+            z
+          </span>
+        </div>
+      </div>
       {character.level > 5 && (
         <p className="text-meta">
           Criando acima do nível 5, o livro sugere{' '}

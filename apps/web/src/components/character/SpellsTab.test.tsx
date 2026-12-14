@@ -16,6 +16,7 @@ import {
 } from '../../lib/character/model';
 import { loadCharacter, saveCharacter } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
+import { findEditor } from '../../test/editor';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -51,7 +52,7 @@ async function openEditor(
   mockApi({ builder: true });
   seed(patch);
   renderEditor(query);
-  await screen.findByRole('region', { name: 'Personagem' });
+  await findEditor();
 }
 
 const elementalist = (level: number) => ({
@@ -137,6 +138,8 @@ describe('Feitiços tab: where it is', () => {
     renderEditor('?aba=feiticos');
     expect(screen.queryByText(/Feitiços sem Poder/)).toBeNull();
     expect(screen.queryByText(/Magia Elemental/)).toBeNull();
+    // The header is there, but the copy waits for the entries.
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
     expect(
       screen.getByRole('button', { name: 'Copiar Markdown' }),
     ).toBeDisabled();
@@ -308,7 +311,7 @@ describe('Feitiços tab: data seeded before the grants', () => {
     mockApi();
     seed(patch);
     renderEditor('?aba=feiticos');
-    await screen.findByRole('region', { name: 'Personagem' });
+    await findEditor();
   }
 
   it('says the data is old instead of the empty state', async () => {
@@ -335,7 +338,7 @@ describe('Feitiços tab: Feitiços Extras', () => {
       heroicSkills: [{ slug: 'feiticos-extras', name: 'Feitiços Extras' }],
     });
     renderEditor('?aba=feiticos');
-    await screen.findByRole('region', { name: 'Personagem' });
+    await findEditor();
 
     const extras = () => group(/^Feitiços Extras ·/);
     const select = () =>
@@ -561,6 +564,7 @@ describe('Feitiços tab: what the picks count for', () => {
       heroicSkills: [VULCAO],
       spells: [RAIO],
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Copiar Markdown' }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(String(writeText.mock.calls[0][0])).toContain(
@@ -629,7 +633,7 @@ describe('Feitiços tab: the Magisferas, a Tecnomagia option', () => {
     serveMagisferas(entry);
     seed(patch);
     renderEditor('?aba=feiticos');
-    await screen.findByRole('region', { name: 'Personagem' });
+    await findEditor();
   }
 
   const magisferas = () => group(/^Magisferas ·/);

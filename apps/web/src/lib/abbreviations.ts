@@ -36,3 +36,16 @@ export function abbreviationsIn(...texts: (string | undefined)[]): Abbreviation[
   }
   return ABBREVIATIONS.filter((a) => found.has(a.sigla));
 }
+
+/**
+ * What the Mesa (Jogar) abbreviates, for its "Legenda". Kept apart from
+ * `ABBREVIATIONS` on purpose: those are matched inside Entry texts, and words
+ * like "IM", "AB" or "Crise" would light up the siglas legend of other pages.
+ * The Affinity lines are `AFFINITY_LABEL` and `AFFINITY_PHRASE` (creatures.ts,
+ * conditions.ts), the book's own terms.
+ */
+export const PLAY_TERMS: readonly { sigla: string; term: string; gloss: string }[] = [
+  { sigla: 'Nv', term: 'Nível', gloss: 'o nível do personagem' },
+  { sigla: 'Def.M', term: 'Defesa Mágica', gloss: 'o que o teste de um Feitiço precisa igualar ou superar para atingir você' },
+  { sigla: 'Crise', term: 'Crise', gloss: 'PV atuais na metade do máximo ou menos' },
+];
