@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { EntrySummary, HeroicSkillDetails } from '../../api/types';
 import {
   addHeroic,
@@ -10,10 +9,10 @@ import {
 } from '../../lib/character/heroic';
 import type { Character } from '../../lib/character/model';
 import { knownSpellSlugs } from '../../lib/character/spells';
-import { entryPath } from '../../lib/entryTypes';
 import { requirementText } from '../../lib/requirements';
 import { MissingEntry } from './ClassCard';
 import { LABEL, type Edit } from './shared';
+import { SkillLink } from './SkillLink';
 
 const fold = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -78,16 +77,14 @@ export function HeroicSkillsSection({
                 key={`${ref.slug}-${i}`}
                 className="flex flex-wrap items-center justify-between gap-2 py-2"
               >
-                <span>
-                  <Link to={entryPath(entry)} className="tap">
-                    {entry.name}
-                  </Link>
+                <div>
+                  <SkillLink entry={entry} />
                   {!met && (
                     <span className="ml-2 text-meta text-primary">
                       Requisito não cumprido
                     </span>
                   )}
-                </span>
+                </div>
                 <button
                   type="button"
                   className="chip"
@@ -130,9 +127,7 @@ export function HeroicSkillsSection({
                   className="flex flex-wrap items-center justify-between gap-2 py-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <Link to={entryPath(h)} className="tap">
-                      {h.name}
-                    </Link>
+                    <SkillLink entry={h} />
                     <p className="text-meta">
                       {requirementText(details.requirements, bySlug)}
                     </p>

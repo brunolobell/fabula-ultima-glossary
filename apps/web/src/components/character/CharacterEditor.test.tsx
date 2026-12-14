@@ -226,6 +226,27 @@ describe('Character Builder editor: Classes and Skills', () => {
     ]);
   });
 
+  it('shows what a Skill gives on mouse hover and keyboard focus', async () => {
+    await openEditor({ classes: [elementalistAt(1)] });
+    const link = card('Elementalista').getByRole('link', {
+      name: 'Magia Elemental',
+    });
+    expect(link).toHaveAccessibleDescription(
+      'Aprende um feitiço de Elementalista.',
+    );
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Magia ElementalAprende um feitiço de Elementalista.',
+    );
+    fireEvent.pointerLeave(link.parentElement!);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => link.focus());
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Aprende um feitiço de Elementalista.',
+    );
+  });
+
   it('disables + for a Skill at its highest NP', async () => {
     await openEditor({ classes: [elementalistAt(1)] });
     const cls = card('Elementalista');
@@ -564,6 +585,22 @@ describe('Character Builder editor: Heroic Skills', () => {
     expect(
       screen.getByRole('button', { name: 'Adicionar PV Extras' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows what a Heroic Skill gives, offered or taken', async () => {
+    const PHRASE = 'Aumenta permanentemente seus PV máximos em 10.';
+    await openEditor({ level: 10, classes: [elementalistAt(10)] });
+    const offered = screen.getByRole('link', { name: 'PV Extras' });
+    expect(offered).toHaveAccessibleDescription(PHRASE);
+    fireEvent.pointerEnter(offered.parentElement!, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(PHRASE);
+    fireEvent.pointerLeave(offered.parentElement!);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Adicionar PV Extras' }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'PV Extras' }),
+    ).toHaveAccessibleDescription(PHRASE);
   });
 
   it('flags a taken Heroic Skill whose requirement is no longer met', async () => {

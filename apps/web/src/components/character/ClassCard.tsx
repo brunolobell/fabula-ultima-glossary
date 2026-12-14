@@ -14,6 +14,7 @@ import {
 import type { Character, ClassPick } from '../../lib/character/model';
 import { entryPath } from '../../lib/entryTypes';
 import { BenefitChooser } from './BenefitChooser';
+import { SkillLink } from './SkillLink';
 import type { Edit } from './shared';
 
 /** "Entrada não encontrada: X" with a button that drops the saved pick. */
@@ -114,9 +115,7 @@ export function ClassCard({
                 key={skill.slug}
                 className="flex flex-wrap items-center justify-between gap-2 py-1"
               >
-                <Link to={entryPath(skill)} className="tap min-w-0">
-                  {skill.name}
-                </Link>
+                <SkillLink entry={skill} className="min-w-0" />
                 <span className="flex items-center gap-2">
                   <span className="text-meta tabular-nums">
                     NP {np} / {max}
