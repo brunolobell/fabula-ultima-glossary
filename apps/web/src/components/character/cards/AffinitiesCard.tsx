@@ -1,5 +1,5 @@
 import type { DamageType } from '../../../api/types';
-import { DAMAGE_COLOR, DAMAGE_ICON } from '../../../lib/damageIcons';
+import { DAMAGE_COLOR, DAMAGE_ICON } from '../../../lib/bookIcons';
 import {
   AFFINITY_LABEL,
   DAMAGE_LABEL,

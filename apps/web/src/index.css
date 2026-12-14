@@ -39,16 +39,18 @@
   --hp: #a83d4e;
   --mp: #2f5f9e;
   --pi: #2f6b3a;
-  /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
-  --dmg-physical: #5a6b7a;
-  --dmg-air: #1f7a8c;
-  --dmg-bolt: #9c8800;
-  --dmg-dark: #8a3a86;
-  --dmg-earth: #8a5a2b;
-  --dmg-fire: #c0391b;
-  --dmg-ice: #2f6fb0;
-  --dmg-light: #b5790a;
-  --dmg-poison: #3f7d2a;
+  /* Damage-type icons: the fills the books print (Livro Básico stat blocks),
+     the same in both themes. The outline carries the contrast, not the fill. */
+  --dmg-physical: #dadada;
+  --dmg-air: #c9d23e;
+  --dmg-bolt: #ffee5a;
+  --dmg-dark: #533986;
+  --dmg-earth: #cda24d;
+  --dmg-fire: #e99f31;
+  --dmg-ice: #c4e2f8;
+  --dmg-light: #fff7b9;
+  --dmg-poison: #c87ea0;
+  --dmg-outline: #1d1d1b;
   /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
   --st-abalado: #7a4fa0;
   --st-atordoado: #a15c00;
@@ -99,16 +101,10 @@
   --hp: #e2788a;
   --mp: #7ba6e6;
   --pi: #7fcf8a;
-  /* Damage-type icons of the Affinities card (graphics, 3:1 on --bg). */
-  --dmg-physical: #a9b9c8;
-  --dmg-air: #5fc6d8;
-  --dmg-bolt: #f5d547;
-  --dmg-dark: #d68ad0;
-  --dmg-earth: #d1a06b;
-  --dmg-fire: #f2845c;
-  --dmg-ice: #8cc0f0;
-  --dmg-light: #f4f4ee;
-  --dmg-poison: #8fd070;
+  /* No outline on a dark page: the book fills stand alone (5.9 to 16:1 on
+     --bg), except the dark one, lightened in its own hue (1.9 -> 5.4:1). */
+  --dmg-outline: none;
+  --dmg-dark: #9a80d4;
   /* Crise, Guarda and Condition icons (graphics, 3:1 on --bg and on the pressed tint). */
   --st-abalado: #c39be8;
   --st-atordoado: #f2a64a;
@@ -291,6 +287,19 @@
     height: 11px;
     background: var(--primary);
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+  /* A stat block attack or spell: the book's icon (melee, ranged, spell),
+     black as printed, stands where the diamond would, centred on the first line. */
+  .bullets > li.icon-item::before {
+    content: none;
+  }
+  .bullets > li.icon-item > .item-icon {
+    position: absolute;
+    left: 4px;
+    top: calc(4px + 0.3em);
+    width: 18px;
+    height: 18px;
+    color: var(--ink);
   }
   /* "**Título.** Texto" items use the banded default form of the guide. */
   .entry-body ul > li:has(> strong:first-child) {
@@ -597,6 +606,16 @@
   /* Affinity of one damage type: the icon, the code in effect as a badge under
      it, and a transparent select over both. The badge stays inside the cell,
      so a tap on it opens the menu. */
+  /* A damage icon as the books print it: the fill is the text colour
+     (`text-dmg-*`), with a dark outline drawn under it (half shows outside).
+     The stroke is in glyph units (a ~790 square): 56 is about 2 px at 28 px. */
+  .damage-icon {
+    stroke: var(--dmg-outline);
+    stroke-width: 56;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    overflow: visible;
+  }
   .affinity-cell {
     position: relative;
     display: flex;

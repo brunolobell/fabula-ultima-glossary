@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CreatureDetails } from '../api/types';
+import { ACTION_ICON } from '../lib/bookIcons';
 import { decorateChecks } from '../lib/check';
 import { DAMAGE_ORDER, affinityLabel, damageTypeText } from '../lib/creatures';
 import { numberCells, signed } from '../lib/statBlock';
@@ -27,6 +28,8 @@ function Section({
     </section>
   );
 }
+
+const SpellIcon = ACTION_ICON.spell;
 
 /** The stat block of a Creature: the facts a Game Master reads at the table. */
 export function StatBlock({
@@ -83,31 +86,37 @@ export function StatBlock({
           title="Ataques básicos"
         >
           <ul className="bullets">
-            {d.attacks.map((attack) => (
-              <li key={attack.name}>
-                <p>
-                  <strong>{attack.name}</strong>{' '}
-                  <span className="text-muted">
-                    ·{' '}
-                    {attack.range === 'melee' ? 'corpo a corpo' : 'à distância'}
-                  </span>
-                </p>
-                <p>
-                  {decorateChecks(
-                    `(${attack.accuracy})${attack.accuracyBonus ? ` ${signed(attack.accuracyBonus)}` : ''}`,
-                  )}
-                  {attack.damage !== null && (
-                    <>
-                      {' · '}
-                      {decorateChecks(`(RA + ${attack.damage})`)} de dano
-                      {attack.damageType &&
-                        ` ${damageTypeText(attack.damageType)}`}
-                    </>
-                  )}
-                </p>
-                {attack.effect && <p>{decorateChecks(attack.effect)}</p>}
-              </li>
-            ))}
+            {d.attacks.map((attack) => {
+              const Icon = ACTION_ICON[attack.range];
+              return (
+                <li key={attack.name} className="icon-item">
+                  <Icon aria-hidden="true" className="item-icon" />
+                  <p>
+                    <strong>{attack.name}</strong>{' '}
+                    <span className="text-muted">
+                      ·{' '}
+                      {attack.range === 'melee'
+                        ? 'corpo a corpo'
+                        : 'à distância'}
+                    </span>
+                  </p>
+                  <p>
+                    {decorateChecks(
+                      `(${attack.accuracy})${attack.accuracyBonus ? ` ${signed(attack.accuracyBonus)}` : ''}`,
+                    )}
+                    {attack.damage !== null && (
+                      <>
+                        {' · '}
+                        {decorateChecks(`(RA + ${attack.damage})`)} de dano
+                        {attack.damageType &&
+                          ` ${damageTypeText(attack.damageType)}`}
+                      </>
+                    )}
+                  </p>
+                  {attack.effect && <p>{decorateChecks(attack.effect)}</p>}
+                </li>
+              );
+            })}
           </ul>
         </Section>
       )}
@@ -116,7 +125,8 @@ export function StatBlock({
         <Section id={`${idPrefix}feiticos`} nested={nested} title="Feitiços">
           <ul className="bullets">
             {d.spells.map((spell) => (
-              <li key={spell.name}>
+              <li key={spell.name} className="icon-item">
+                <SpellIcon aria-hidden="true" className="item-icon" />
                 <p>
                   <strong>{spell.name}</strong>{' '}
                   {spell.offensive && (

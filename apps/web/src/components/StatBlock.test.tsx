@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { CreatureDetails } from '../api/types';
+import { ACTION_GLYPH } from '../lib/bookGlyphs';
 import { StatBlock } from './StatBlock';
 
 const base: CreatureDetails = {
@@ -87,5 +88,37 @@ describe('StatBlock', () => {
     );
     expect(region.getByText(/de dano de fogo/)).toBeInTheDocument();
     expect(region.getByText(/de dano físico/)).toBeInTheDocument();
+  });
+
+  it("marks each attack and spell with the book's icon, hidden from screen readers", () => {
+    const attack = (name: string, range: 'melee' | 'ranged') => ({
+      name,
+      range,
+      accuracy: 'DES + VIG',
+      accuracyBonus: 0,
+      damage: 5,
+      damageType: 'physical' as const,
+    });
+    show({
+      attacks: [attack('Soco', 'melee'), attack('Flecha', 'ranged')],
+      spells: [
+        {
+          name: 'Clarão',
+          mpCost: '10',
+          target: 'Uma criatura',
+          duration: 'Instantâneo',
+          offensive: true,
+          effect: 'Causa dano.',
+        },
+      ],
+    });
+    const iconOf = (name: string) => {
+      const svg = screen.getByText(name).closest('li')?.querySelector('svg');
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+      return svg?.querySelector('path')?.getAttribute('d');
+    };
+    expect(iconOf('Soco')).toBe(ACTION_GLYPH.melee.d);
+    expect(iconOf('Flecha')).toBe(ACTION_GLYPH.ranged.d);
+    expect(iconOf('Clarão')).toBe(ACTION_GLYPH.spell.d);
   });
 });
