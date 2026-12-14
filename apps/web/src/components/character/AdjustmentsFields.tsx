@@ -3,6 +3,7 @@ import type {
   Adjustment,
   Character,
 } from '../../lib/character/model';
+import { removedAdjustmentLabel } from '../../lib/character/undoLabels';
 import { NumberInput } from './NumberInput';
 import type { Edit } from './shared';
 
@@ -33,7 +34,9 @@ export function AdjustmentsFields({
 
   return (
     <fieldset className="mt-4">
-      <legend className="h-tertiary w-full">Ajustes</legend>
+      <legend data-home="adjustment" className="h-tertiary w-full">
+        Ajustes
+      </legend>
       <p>
         Os efeitos dos Poderes não entram nos números sozinhos: some aqui o que
         eles mudam.
@@ -42,7 +45,11 @@ export function AdjustmentsFields({
         {character.adjustments.map((adj, i) => {
           const n = i + 1;
           return (
-            <li key={i} className="grid grid-cols-[1fr_5rem] gap-2">
+            <li
+              key={i}
+              data-row={`adjustment:${i}`}
+              className="grid grid-cols-[1fr_5rem] gap-2"
+            >
               <select
                 className="field"
                 aria-label={`Valor ajustado ${n}`}
@@ -75,10 +82,16 @@ export function AdjustmentsFields({
                 className="chip"
                 aria-label={`Remover ajuste ${n}`}
                 onClick={() =>
-                  update((c) => ({
-                    ...c,
-                    adjustments: c.adjustments.filter((_, idx) => idx !== i),
-                  }))
+                  update(
+                    (c) => ({
+                      ...c,
+                      adjustments: c.adjustments.filter((_, idx) => idx !== i),
+                    }),
+                    {
+                      undo: removedAdjustmentLabel(STAT_LABEL[adj.stat]),
+                      row: `adjustment:${i}`,
+                    },
+                  )
                 }
               >
                 Remover

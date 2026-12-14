@@ -748,7 +748,7 @@ describe('Character Builder editor: entries the data no longer has', () => {
       screen.getByRole('button', { name: 'Remover Classe Apagada' }),
     );
     expect(screen.queryByText(/Entrada não encontrada/)).toBeNull();
-    expect(screen.getByText('Classe Apagada removida.')).toBeInTheDocument();
+    expect(screen.getByText('Removido: Classe Apagada')).toBeInTheDocument();
     expect(loadCharacter('a')?.classes).toEqual([]);
   });
 

@@ -178,7 +178,9 @@ describe('Equipamento tab', () => {
     expect(derived('Defesa')).toBe('8');
     expect(saved()).toEqual(equipment([]));
     expect(document.activeElement).toBe(
-      screen.getByRole('heading', { name: 'Equipado' }),
+      screen.getByRole('button', {
+        name: 'Desfazer. Removido: Camisa de seda',
+      }),
     );
   });
 

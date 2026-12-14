@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   ClassDetails,
   EntrySource,
@@ -19,7 +19,6 @@ import {
 } from '../../lib/character/model';
 import { bookOrder } from '../../lib/character/powers';
 import { SOURCE_LABEL } from '../../lib/sources';
-import type { Undo } from '../../hooks/useCharacter';
 import { BenefitChooser } from './BenefitChooser';
 import { ClassCard } from './ClassCard';
 import { ClassCountWarning } from './ClassCountWarning';
@@ -71,21 +70,11 @@ export function ClassesTab({
   update,
   entries,
   bySlug,
-  undo,
-  onRemoveClass,
-  onUndo,
-  onDismissUndo,
 }: {
   character: Character;
   update: Edit;
   entries: EntrySummary[];
   bySlug: ReadonlyMap<string, EntrySummary>;
-  /** The removal that can be taken back, or null. */
-  undo: Undo | null;
-  /** Removes a Class (and keeps the character as it was, for one step). */
-  onRemoveClass: (slug: string, name: string) => void;
-  onUndo: () => void;
-  onDismissUndo: () => void;
 }) {
   const { groups, skills, heroics } = useCatalog(entries);
   const [picked, setPicked] = useState('');
@@ -102,40 +91,6 @@ export function ClassesTab({
     setBenefitPick(null);
   };
 
-  const undoButton = useRef<HTMLButtonElement>(null);
-  const select = useRef<HTMLSelectElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const removed = useRef<string | null>(null);
-  /** The Class to return the focus to once an undo has put it back. */
-  const restoring = useRef<string | null>(null);
-
-  // A removal leaves nothing to stand on (the button is gone with its Class),
-  // so the focus goes to the way back.
-  useEffect(() => {
-    if (undo) undoButton.current?.focus();
-  }, [undo]);
-
-  useEffect(() => {
-    const slug = restoring.current;
-    if (!slug || !character.classes.some((c) => c.slug === slug)) return;
-    restoring.current = null;
-    list.current
-      ?.querySelector<HTMLElement>(`[data-class="${CSS.escape(slug)}"] a`)
-      ?.focus();
-  }, [character]);
-
-  const removeClassWithUndo = (slug: string, name: string) => {
-    removed.current = slug;
-    onRemoveClass(slug, name);
-  };
-  const undoRemoval = () => {
-    restoring.current = removed.current;
-    onUndo();
-  };
-  const dismiss = () => {
-    onDismissUndo();
-    select.current?.focus();
-  };
   const add = () => {
     if (!chosen) return;
     update((c) =>
@@ -146,30 +101,8 @@ export function ClassesTab({
 
   return (
     <div>
-      {/* Always there, so that what lands in it is announced. */}
-      <LiveRegion>
-        {undo && (
-          <Notice tone="info" className="mt-4">
-            <p>{undo.label}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                ref={undoButton}
-                type="button"
-                className="chip"
-                aria-label={`Desfazer. ${undo.label}`}
-                onClick={undoRemoval}
-              >
-                Desfazer
-              </button>
-              <button type="button" className="chip" onClick={dismiss}>
-                Dispensar
-              </button>
-            </div>
-          </Notice>
-        )}
-      </LiveRegion>
       <section aria-labelledby="classes">
-        <h2 id="classes" className="h-tertiary">
+        <h2 id="classes" data-home="class skill" className="h-tertiary">
           Classes
         </h2>
         <p className="font-bold tabular-nums">
@@ -190,7 +123,7 @@ export function ClassesTab({
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className={LABEL}>Classe</span>
             <select
-              ref={select}
+              data-undo-focus="class"
               className="field"
               value={picked}
               onChange={(event) => pickClass(event.target.value)}
@@ -234,7 +167,7 @@ export function ClassesTab({
         </div>
         {reason && <p className="mt-2 text-meta">{reason}</p>}
 
-        <ul ref={list} className="mt-4 border-t border-line">
+        <ul className="mt-4 border-t border-line">
           {character.classes.map((pick) => (
             <ClassCard
               key={pick.slug}
@@ -243,7 +176,6 @@ export function ClassesTab({
               skills={skills.get(pick.slug) ?? []}
               character={character}
               update={update}
-              onRemove={removeClassWithUndo}
             />
           ))}
         </ul>

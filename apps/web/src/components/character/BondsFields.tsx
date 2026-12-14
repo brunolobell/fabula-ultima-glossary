@@ -4,6 +4,7 @@ import {
   type Character,
   type Emotion,
 } from '../../lib/character/model';
+import { removedBondLabel } from '../../lib/character/undoLabels';
 import type { Edit } from './shared';
 
 /** Each pair holds at most one of its two emotions. */
@@ -39,7 +40,11 @@ export function BondsFields({
         {bonds.map((bond, i) => {
           const n = i + 1;
           return (
-            <li key={i} className="grid gap-2 border-b border-line pb-3">
+            <li
+              key={i}
+              data-row={`bond:${i}`}
+              className="grid gap-2 border-b border-line pb-3"
+            >
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -57,10 +62,16 @@ export function BondsFields({
                   className="chip"
                   aria-label={`Remover laço ${n}`}
                   onClick={() =>
-                    update((c) => ({
-                      ...c,
-                      bonds: c.bonds.filter((_, idx) => idx !== i),
-                    }))
+                    update(
+                      (c) => ({
+                        ...c,
+                        bonds: c.bonds.filter((_, idx) => idx !== i),
+                      }),
+                      {
+                        undo: removedBondLabel(bond.name, n),
+                        row: `bond:${i}`,
+                      },
+                    )
                   }
                 >
                   Remover

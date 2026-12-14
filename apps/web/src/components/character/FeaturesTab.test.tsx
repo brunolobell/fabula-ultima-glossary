@@ -79,11 +79,13 @@ describe('the Características tab', () => {
     expect(saved()).toEqual([DANCE]);
   });
 
-  it('removes a feature and keeps focus on the page', async () => {
+  it('removes a feature and moves focus to Desfazer', async () => {
     await openEditor({ features: [DANCE, FLIGHT] });
     press(panel().getByRole('button', { name: 'Remover Dança do Leão' }));
     expect(saved()).toEqual([FLIGHT]);
-    expect(addButton()).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Desfazer. Removido: Dança do Leão' }),
+    ).toHaveFocus();
   });
 
   it('loads and saves a character from before this slice', async () => {
@@ -110,7 +112,9 @@ describe('the Características tab', () => {
     ).toBeVisible();
     press(panel().getByRole('button', { name: 'Remover Robô antigo' }));
     expect(saved()).toEqual([]);
-    expect(addButton()).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Desfazer. Removido: Robô antigo' }),
+    ).toHaveFocus();
   });
 
   it('is counted on Visão geral, with a link to the tab', async () => {

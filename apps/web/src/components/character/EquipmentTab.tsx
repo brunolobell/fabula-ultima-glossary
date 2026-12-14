@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntrySummary } from '../../api/types';
 import {
@@ -11,6 +11,7 @@ import {
   type Character,
   type OwnedItem,
 } from '../../lib/character/model';
+import { removedLabel } from '../../lib/character/undoLabels';
 import { entryPath } from '../../lib/entryTypes';
 import { equipmentPrice } from '../../lib/statCells';
 import { MissingEntry } from './ClassCard';
@@ -30,19 +31,20 @@ interface Props {
 /** "Mochila": every owned item that is not in a slot. */
 function Backpack({ character, update, bySlug }: Props) {
   const headingId = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
   const { items, slots } = character.equipment;
   const worn = new Set(Object.values(slots));
   const bag = items.filter((i) => !worn.has(i.id));
 
-  const remove = (item: OwnedItem) => {
-    update((c) => removeItem(c, item.id));
-    heading.current?.focus();
-  };
+  /** One step of undo: the snapshot also holds the zênites the refund changed. */
+  const remove = (item: OwnedItem) =>
+    update((c) => removeItem(c, item.id), {
+      undo: removedLabel(item.name),
+      row: `item:${item.id}`,
+    });
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary">
+      <h2 id={headingId} data-home="item" className="h-tertiary">
         Mochila
       </h2>
       {bag.length === 0 ? (
@@ -53,7 +55,11 @@ function Backpack({ character, update, bySlug }: Props) {
             const entry = bySlug.get(item.slug);
             const details = detailsOf(item.slug, (s) => bySlug.get(s));
             return (
-              <li key={item.id} className="py-2">
+              <li
+                key={item.id}
+                data-row={`item:${item.id}`}
+                className="py-2"
+              >
                 {!entry || !details ? (
                   <MissingEntry
                     name={item.name}

@@ -27,6 +27,7 @@ import {
 } from '../../lib/character/cookbook';
 import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
+import { removedLabel } from '../../lib/character/undoLabels';
 import { entryPath } from '../../lib/entryTypes';
 import {
   groupFeatures,
@@ -123,7 +124,7 @@ function FeatureRow({
 
   if (feature.slug && !entry) {
     return (
-      <li className="py-2">
+      <li data-row={`feature:${feature.id}`} className="py-2">
         <MissingEntry name={feature.name} onRemove={onRemove} />
       </li>
     );
@@ -142,7 +143,10 @@ function FeatureRow({
       : null;
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2">
+    <li
+      data-row={`feature:${feature.id}`}
+      className="flex flex-wrap items-center justify-between gap-2 py-2"
+    >
       <div className="min-w-0 flex-1 basis-60 break-words">
         {entry ? (
           <Link to={entryPath(entry)} className="tap">
@@ -309,15 +313,22 @@ export function FeaturesTab({
       : null;
   };
 
-  const remove = (id: string) => {
-    update((c) => ({ ...c, features: c.features.filter((f) => f.id !== id) }));
-    // The row is about to go: keep the focus on the tab.
-    addButton.current?.focus();
+  /** One step of undo; the notice takes the focus (the row's button is gone). */
+  const remove = (feature: CharacterFeature) => {
+    const name = linkedEntry(feature, bySlug)?.name ?? feature.name;
+    update(
+      (c) => ({ ...c, features: c.features.filter((f) => f.id !== feature.id) }),
+      { undo: removedLabel(name), row: `feature:${feature.id}` },
+    );
   };
 
   return (
     <section aria-labelledby="caracteristicas-titulo">
-      <h2 id="caracteristicas-titulo" className="h-tertiary">
+      <h2
+        id="caracteristicas-titulo"
+        data-home="feature"
+        className="h-tertiary"
+      >
         Características
       </h2>
       <button
@@ -352,7 +363,7 @@ export function FeaturesTab({
                   suggestion={suggestionFor(feature, pool)}
                   onLink={(entry) => link(feature.id, entry)}
                   onEdit={(opener) => setDialog({ editing: feature, opener })}
-                  onRemove={() => remove(feature.id)}
+                  onRemove={() => remove(feature)}
                 />
               ))}
             </ul>

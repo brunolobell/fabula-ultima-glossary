@@ -7,10 +7,12 @@ import {
   isMastered,
   lowerSkill,
   raiseSkill,
+  removeClass,
   removeSkill,
   setBenefit,
 } from '../../lib/character/levels';
 import type { Character, ClassPick } from '../../lib/character/model';
+import { removedLabel } from '../../lib/character/undoLabels';
 import { entryPath } from '../../lib/entryTypes';
 import { BenefitChooser } from './BenefitChooser';
 import { Notice } from './Notice';
@@ -54,7 +56,6 @@ export function ClassCard({
   skills,
   character,
   update,
-  onRemove,
 }: {
   pick: ClassPick;
   entry: EntrySummary | undefined;
@@ -62,15 +63,19 @@ export function ClassCard({
   skills: EntrySummary[];
   character: Character;
   update: Edit;
-  /** Takes the Class off the character; the tab offers to bring it back. */
-  onRemove: (slug: string, name: string) => void;
 }) {
   const headingId = useId();
-  const drop = () => onRemove(pick.slug, entry?.name ?? pick.name);
+  const row = `class:${pick.slug}`;
+  /** One step of undo: the notice offers the Class back, Skill Levels and all. */
+  const drop = () =>
+    update((c) => removeClass(c, pick.slug), {
+      undo: removedLabel(entry?.name ?? pick.name),
+      row,
+    });
 
   if (!entry || entry.type !== 'class') {
     return (
-      <li data-class={pick.slug} className="border-b border-line py-4">
+      <li data-row={row} className="border-b border-line py-4">
         <MissingEntry name={pick.name} onRemove={drop} />
       </li>
     );
@@ -82,7 +87,7 @@ export function ClassCard({
   const lost = pick.skills.filter((s) => !known.has(s.slug));
 
   return (
-    <li data-class={pick.slug} className="border-b border-line py-4">
+    <li data-row={row} className="border-b border-line py-4">
       <section aria-labelledby={headingId}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id={headingId} className="font-heading text-lg uppercase">
@@ -161,11 +166,18 @@ export function ClassCard({
             );
           })}
           {lost.map((s) => (
-            <li key={s.slug} className="py-1">
+            <li
+              key={s.slug}
+              data-row={`skill:${pick.slug}:${s.slug}`}
+              className="py-1"
+            >
               <MissingEntry
                 name={s.name}
                 onRemove={() =>
-                  update((c) => removeSkill(c, pick.slug, s.slug))
+                  update((c) => removeSkill(c, pick.slug, s.slug), {
+                    undo: removedLabel(s.name),
+                    row: `skill:${pick.slug}:${s.slug}`,
+                  })
                 }
               />
             </li>

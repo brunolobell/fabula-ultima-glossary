@@ -10,6 +10,16 @@ import {
 /** The one step that can be taken back: what it was, in words for the Reader. */
 export interface Undo {
   label: string;
+  /** Where the removed thing was, as `kind:key` (the `data-row` of its row). */
+  row?: string;
+}
+
+/** What `update` may ask for besides the change itself. */
+export interface UpdateOptions {
+  /** Keep the character as it was, for one step, under this label. */
+  undo?: string;
+  /** The `data-row` of the row that goes away, so an undo can focus it again. */
+  row?: string;
 }
 
 /**
@@ -39,10 +49,13 @@ export function useCharacter(id: string) {
   const latest = useRef(character);
   const snapshot = useRef<Character | null>(null);
 
-  const keepUndo = useCallback((next: { label: string; before: Character } | null) => {
-    snapshot.current = next?.before ?? null;
-    setUndo(next ? { label: next.label } : null);
-  }, []);
+  const keepUndo = useCallback(
+    (next: { label: string; row?: string; before: Character } | null) => {
+      snapshot.current = next?.before ?? null;
+      setUndo(next ? { label: next.label, row: next.row } : null);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!character || deleted || character === saved.current) return;
@@ -77,14 +90,18 @@ export function useCharacter(id: string) {
   }, [id, keepUndo]);
 
   const update = useCallback(
-    (fn: (c: Character) => Character, options?: { undo?: string }) => {
+    (fn: (c: Character) => Character, options?: UpdateOptions) => {
       const before = latest.current;
       if (!before) return;
       const next = fn(before);
       if (next === before) return;
       const stamped = { ...next, updatedAt: new Date().toISOString() };
       latest.current = stamped;
-      keepUndo(options?.undo ? { label: options.undo, before } : null);
+      keepUndo(
+        options?.undo
+          ? { label: options.undo, row: options.row, before }
+          : null,
+      );
       setCharacter(stamped);
     },
     [keepUndo],

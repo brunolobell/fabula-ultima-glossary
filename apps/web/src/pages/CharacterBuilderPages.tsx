@@ -19,6 +19,7 @@ import { PinnedStrip } from '../components/character/PinnedStrip';
 import { PoderesTab } from '../components/character/PoderesTab';
 import { SheetHeader } from '../components/character/SheetHeader';
 import { SpellsTab } from '../components/character/SpellsTab';
+import { UndoNotice } from '../components/character/UndoNotice';
 import {
   panelId,
   tabId,
@@ -28,7 +29,7 @@ import {
 import { ErrorState, PageSkeleton } from '../components/States';
 import { useCharacter } from '../hooks/useCharacter';
 import { useEntryIndex } from '../hooks/useEntryIndex';
-import { classLevel, removeClass } from '../lib/character/levels';
+import { classLevel } from '../lib/character/levels';
 import { newId } from '../lib/character/id';
 import {
   displayName,
@@ -249,11 +250,6 @@ function CharacterEditor({ id }: { id: string }) {
 
   // The undo offer is for the tab it was made on.
   useEffect(() => dismissUndo(), [mode, tab, dismissUndo]);
-  const removeClassWithUndo = useCallback(
-    (slug: string, name: string) =>
-      update((c) => removeClass(c, slug), { undo: `${name} removida.` }),
-    [update],
-  );
 
   // A jump to a heading of another tab (the dice notice): once it shows.
   useEffect(() => {
@@ -313,6 +309,11 @@ function CharacterEditor({ id }: { id: string }) {
             <ErrorState onRetry={() => index.refetch()} />
           ) : (
             <>
+              <UndoNotice
+                undo={undo}
+                onUndo={undoLast}
+                onDismiss={dismissUndo}
+              />
               {tab === 'geral' && (
                 <OverviewTab
                   character={character}
@@ -340,10 +341,6 @@ function CharacterEditor({ id }: { id: string }) {
                     update={update}
                     entries={index.entries}
                     bySlug={bySlug}
-                    undo={undo}
-                    onRemoveClass={removeClassWithUndo}
-                    onUndo={undoLast}
-                    onDismissUndo={dismissUndo}
                   />
                 </>
               )}

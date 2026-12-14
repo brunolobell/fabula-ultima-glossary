@@ -9,6 +9,7 @@ import {
 } from '../../lib/character/heroic';
 import type { Character } from '../../lib/character/model';
 import { knownSpellSlugs } from '../../lib/character/spells';
+import { removedLabel } from '../../lib/character/undoLabels';
 import { requirementText } from '../../lib/requirements';
 import { MissingEntry } from './ClassCard';
 import { Notice } from './Notice';
@@ -53,7 +54,7 @@ export function HeroicSkillsSection({
 
   return (
     <section aria-labelledby="poderes-heroicos">
-      <h2 id="poderes-heroicos" className="h-tertiary">
+      <h2 id="poderes-heroicos" data-home="heroic" className="h-tertiary">
         Poderes Heroicos{' '}
         {budget === 0 && taken.length === 0
           ? '(nenhum ainda)'
@@ -63,10 +64,15 @@ export function HeroicSkillsSection({
         <ul className="divide-y divide-line border-b border-line">
           {taken.map((ref, i) => {
             const entry = bySlug.get(ref.slug);
-            const remove = () => update((c) => removeHeroic(c, ref));
+            const row = `heroic:${ref.slug}`;
+            const remove = () =>
+              update((c) => removeHeroic(c, ref), {
+                undo: removedLabel(entry?.name ?? ref.name),
+                row,
+              });
             if (!entry || entry.type !== 'heroic-skill') {
               return (
-                <li key={`${ref.slug}-${i}`} className="py-2">
+                <li key={`${ref.slug}-${i}`} data-row={row} className="py-2">
                   <MissingEntry name={ref.name} onRemove={remove} />
                 </li>
               );
@@ -79,6 +85,7 @@ export function HeroicSkillsSection({
             return (
               <li
                 key={`${ref.slug}-${i}`}
+                data-row={row}
                 className="flex flex-wrap items-center justify-between gap-2 py-2"
               >
                 <div>

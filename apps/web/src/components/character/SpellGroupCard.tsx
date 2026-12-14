@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { EntrySummary, SpellDetails } from '../../api/types';
 import type { Character, TypedSpell } from '../../lib/character/model';
 import {
@@ -111,7 +111,6 @@ function SpellPicker({ group, character, update, entries, bySlug }: Props) {
 export function SpellGroupCard(props: Props) {
   const { group, character, update, bySlug } = props;
   const headingId = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
   const { over, picks, size } = group;
 
   const addTyped = (name: string, typed: TypedSpell) =>
@@ -122,7 +121,7 @@ export function SpellGroupCard(props: Props) {
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary tabular-nums">
+      <h2 id={headingId} data-home="spell" className="h-tertiary tabular-nums">
         {group.label} · {picks.length} de {size}{' '}
         {size === 1 ? 'feitiço' : 'feitiços'}
       </h2>
@@ -143,7 +142,6 @@ export function SpellGroupCard(props: Props) {
               pick={pick}
               bySlug={bySlug}
               update={update}
-              onRemoved={() => heading.current?.focus()}
             />
           ))}
         </ul>

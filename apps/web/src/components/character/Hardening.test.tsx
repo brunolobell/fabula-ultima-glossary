@@ -91,7 +91,7 @@ describe('Remover Classe: one step of undo', () => {
     const regions = screen.getAllByRole('status');
     remove('Elementalista');
     expect(slugs()).toEqual(['quimerista']);
-    const notice = screen.getByText('Elementalista removida.');
+    const notice = screen.getByText('Removido: Elementalista');
     // The region was already in the page: what is put in it is announced.
     expect(regions.some((r) => r.contains(notice))).toBe(true);
     expect(desfazer()).toHaveFocus();
@@ -109,7 +109,7 @@ describe('Remover Classe: one step of undo', () => {
     expect(screen.queryByRole('link', { name: 'Elementalista' })).toBeNull();
     fireEvent.click(desfazer());
     expect(loadCharacter('a')!.classes).toEqual(before);
-    expect(screen.queryByText('Elementalista removida.')).toBeNull();
+    expect(screen.queryByText('Removido: Elementalista')).toBeNull();
     expect(screen.getByRole('link', { name: 'Elementalista' })).toHaveFocus();
     expect(screen.getByText(/^NP 2 \//)).toBeInTheDocument();
     // Still there after a reload, and no notice.
@@ -118,7 +118,7 @@ describe('Remover Classe: one step of undo', () => {
     expect(
       await screen.findByRole('link', { name: 'Elementalista' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Elementalista removida.')).toBeNull();
+    expect(screen.queryByText('Removido: Elementalista')).toBeNull();
   });
 
   it('can be taken back for a Class whose entry is gone', async () => {
@@ -134,14 +134,14 @@ describe('Remover Classe: one step of undo', () => {
     await openEditor({ classes: [ELEMENTALISTA, QUIMERISTA] });
     remove('Elementalista');
     remove('Quimerista');
-    expect(screen.getByText('Quimerista removida.')).toBeInTheDocument();
-    expect(screen.queryByText('Elementalista removida.')).toBeNull();
+    expect(screen.getByText('Removido: Quimerista')).toBeInTheDocument();
+    expect(screen.queryByText('Removido: Elementalista')).toBeNull();
     fireEvent.change(screen.getByLabelText('Classe'), {
       target: { value: 'dancarino' },
     });
     fireEvent.click(screen.getByRole('radio', { name: '+5 PV' }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar classe' }));
-    expect(screen.queryByText('Quimerista removida.')).toBeNull();
+    expect(screen.queryByText('Removido: Quimerista')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Desfazer/ })).toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe('Remover Classe: one step of undo', () => {
     await openEditor({ classes: [ELEMENTALISTA, QUIMERISTA] });
     remove('Elementalista');
     fireEvent.click(screen.getByRole('button', { name: 'Dispensar' }));
-    expect(screen.queryByText('Elementalista removida.')).toBeNull();
+    expect(screen.queryByText('Removido: Elementalista')).toBeNull();
     expect(screen.getByLabelText('Classe')).toHaveFocus();
     expect(slugs()).toEqual(['quimerista']);
   });
@@ -159,7 +159,7 @@ describe('Remover Classe: one step of undo', () => {
     remove('Elementalista');
     fireEvent.click(screen.getByRole('tab', { name: 'Laços' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Classes e Poderes' }));
-    expect(screen.queryByText('Elementalista removida.')).toBeNull();
+    expect(screen.queryByText('Removido: Elementalista')).toBeNull();
   });
 
   it('goes away when another tab saves a newer copy, and that copy stays', async () => {
@@ -171,7 +171,7 @@ describe('Remover Classe: one step of undo', () => {
       updatedAt: '2099-01-01T00:00:00.000Z',
     });
     otherTabWrote();
-    expect(screen.queryByText('Elementalista removida.')).toBeNull();
+    expect(screen.queryByText('Removido: Elementalista')).toBeNull();
     expect(loadCharacter('a')!.name).toBe('Da outra aba');
     expect(slugs()).toEqual(['quimerista']);
   });
@@ -181,7 +181,7 @@ describe('Remover Classe: one step of undo', () => {
     remove('Elementalista');
     deleteCharacter('a');
     otherTabWrote();
-    expect(screen.queryByText('Elementalista removida.')).toBeNull();
+    expect(screen.queryByText('Removido: Elementalista')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'excluído em outra aba',
     );

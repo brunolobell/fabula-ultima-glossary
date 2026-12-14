@@ -45,9 +45,9 @@ describe('useCharacter: one step of undo', () => {
     const before = result.current.character!;
     expect(result.current.undo).toBeNull();
 
-    act(() => result.current.update(drop, { undo: 'Elementalista removida.' }));
+    act(() => result.current.update(drop, { undo: 'Removido: Elementalista' }));
     expect(result.current.character!.classes).toEqual([]);
-    expect(result.current.undo).toEqual({ label: 'Elementalista removida.' });
+    expect(result.current.undo).toEqual({ label: 'Removido: Elementalista' });
     expect(loadCharacter('a')!.classes).toEqual([]);
 
     act(() => result.current.undoLast());
@@ -59,6 +59,23 @@ describe('useCharacter: one step of undo', () => {
     expect(result.current.undo).toBeNull();
     // Saved like any edit.
     expect(loadCharacter('a')!.classes).toEqual([CLASS]);
+  });
+
+  it('carries the row of the removed thing, for the focus after Desfazer', () => {
+    seed();
+    const { result } = renderHook(() => useCharacter('a'));
+    act(() =>
+      result.current.update(drop, {
+        undo: 'Removido: Elementalista',
+        row: 'class:elementalista',
+      }),
+    );
+    expect(result.current.undo).toEqual({
+      label: 'Removido: Elementalista',
+      row: 'class:elementalista',
+    });
+    act(() => result.current.dismissUndo());
+    expect(result.current.undo).toBeNull();
   });
 
   it('does not offer a step for an edit that asks for none', () => {

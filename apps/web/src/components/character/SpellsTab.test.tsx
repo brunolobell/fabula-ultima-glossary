@@ -201,14 +201,14 @@ describe('Feitiços tab: picking from a list', () => {
     expect(loadCharacter('a')?.spells).toEqual([picked('fulgur', 'Fulgur')]);
   });
 
-  it('moves focus to the group heading, not the next Remover', async () => {
+  it('moves focus to Desfazer, not the next Remover', async () => {
     await openEditor({
       classes: [elementalist(2)],
       spells: [RAIO, picked('fulgur', 'Fulgur')],
     });
     press(elemental().getByRole('button', { name: 'Remover Raio' }));
     expect(
-      screen.getByRole('heading', { name: /^Magia Elemental ·/ }),
+      screen.getByRole('button', { name: 'Desfazer. Removido: Raio' }),
     ).toHaveFocus();
     expect(
       elemental().getByRole('button', { name: 'Remover Fulgur' }),
@@ -282,13 +282,13 @@ describe('Feitiços tab: removing orphans', () => {
     );
   });
 
-  it('moves focus to the section heading while orphans remain', async () => {
+  it('moves focus to Desfazer while orphans remain', async () => {
     await openEditor({
       spells: [orphan('raio', 'Raio'), orphan('fulgur', 'Fulgur')],
     });
     press(orphans().getByRole('button', { name: 'Remover Raio' }));
     expect(
-      screen.getByRole('heading', { name: 'Feitiços sem Poder' }),
+      screen.getByRole('button', { name: 'Desfazer. Removido: Raio' }),
     ).toHaveFocus();
     expect(loadCharacter('a')?.spells).toEqual([orphan('fulgur', 'Fulgur')]);
   });

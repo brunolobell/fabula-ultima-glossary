@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntrySummary, EquipmentDetails } from '../../api/types';
 import { decorateChecks } from '../../lib/check';
@@ -23,6 +23,7 @@ import {
   type SlotId,
 } from '../../lib/character/model';
 import { currentDice } from '../../lib/character/stats';
+import { removedLabel } from '../../lib/character/undoLabels';
 import { entryPath } from '../../lib/entryTypes';
 import { LiveRegion, Notice } from './Notice';
 import { LABEL, type Edit } from './shared';
@@ -76,7 +77,6 @@ export function EquipmentSlots({
 }) {
   const headingId = useId();
   const ids = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
   const lookup = (slug: string) => bySlug.get(slug);
   const traits = characterTraits(character, lookup);
   const martial = martialWarnings(character, lookup, traits);
@@ -101,15 +101,16 @@ export function EquipmentSlots({
   const choose = (slot: SlotId, id: string) =>
     update((c) => (id ? equip(c, id, slot, lookup) : unequip(c, slot)));
 
-  const remove = (item: OwnedItem) => {
-    update((c) => removeItem(c, item.id));
-    // The button goes with the item.
-    heading.current?.focus();
-  };
+  /** One step of undo: the snapshot also holds the zênites the refund changed. */
+  const remove = (item: OwnedItem) =>
+    update((c) => removeItem(c, item.id), {
+      undo: removedLabel(item.name),
+      row: `item:${item.id}`,
+    });
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary">
+      <h2 id={headingId} data-home="item" className="h-tertiary">
         Equipado
       </h2>
       <ul className="grid gap-4 sm:grid-cols-2">
@@ -121,7 +122,11 @@ export function EquipmentSlots({
             slot === 'offHand' && !item && offHandTaken(character, lookup);
           const note = `${ids}-${slot}`;
           return (
-            <li key={slot} className="min-w-0">
+            <li
+              key={slot}
+              data-row={item ? `item:${item.id}` : undefined}
+              className="min-w-0"
+            >
               <label className="flex flex-col gap-1">
                 <span className={LABEL}>{SLOT_LABEL[slot]}</span>
                 <select
