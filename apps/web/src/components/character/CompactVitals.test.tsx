@@ -124,6 +124,8 @@ describe('Jogar vitals on a phone: three columns', () => {
       'Aumentar PV em 1',
       'Aumentar PV em 5',
       'Fechar',
+      'Dano',
+      'Cura',
     ]);
     expect(panel.getByLabelText('PV atual')).toHaveValue(45);
     // One number at a time.
@@ -161,6 +163,76 @@ describe('Jogar vitals on a phone: three columns', () => {
     );
     fireEvent.click(readout('PI 6/6'));
     expect(screen.getByLabelText('PI atual')).toHaveAccessibleDescription('Máximo 6');
+  });
+
+  it('applies an amount as Dano or Cura (PV) and Gastar or Recuperar (PM, PI), then clears the field', async () => {
+    viewport(true);
+    await open();
+    fireEvent.click(readout('PV 45/45'));
+    const value = () => screen.getByLabelText('Valor');
+    fireEvent.change(value(), { target: { value: '17' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dano' }));
+    expect(stored().pv).toBe(28);
+    expect(readout('PV 28/45')).toBeInTheDocument();
+    expect(value()).toHaveValue(null);
+    fireEvent.change(value(), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cura' }));
+    expect(stored().pv).toBe(38);
+    // Past the maximum it is full again.
+    fireEvent.change(value(), { target: { value: '99' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cura' }));
+    expect(stored().pv).toBeNull();
+    fireEvent.click(readout('PM 50/50'));
+    expect(screen.queryByRole('button', { name: 'Dano' })).toBeNull();
+    fireEvent.change(value(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gastar' }));
+    expect(stored().pm).toBe(42);
+    fireEvent.change(value(), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    expect(stored().pm).toBe(45);
+    fireEvent.click(readout('PI 6/6'));
+    expect(value()).toHaveValue(null);
+    fireEvent.change(value(), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gastar' }));
+    expect(stored().pi).toBe(0);
+  });
+
+  it('applies Dano on Enter, keeps the focus in the field, and ignores a blank or zero amount', async () => {
+    viewport(true);
+    await open();
+    fireEvent.click(readout('PV 45/45'));
+    const field = screen.getByLabelText('Valor');
+    field.focus();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(stored().pv).toBeNull();
+    expect(screen.getByRole('button', { name: 'Dano' })).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.change(field, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dano' }));
+    expect(stored().pv).toBeNull();
+    fireEvent.change(field, { target: { value: '12' } });
+    expect(screen.getByRole('button', { name: 'Dano' })).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(stored().pv).toBe(33);
+    expect(field).toHaveValue(null);
+    expect(field).toHaveFocus();
+    // Escape in the field still closes the panel and returns the focus.
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Ajustar PV' })).toBeNull();
+    expect(readout('PV 33/45')).toHaveFocus();
+  });
+
+  it('says the new number after an amount, not after typing it', async () => {
+    viewport(true);
+    await open();
+    const strip = () =>
+      screen
+        .getByRole('region', { name: 'Personagem' })
+        .querySelector('.vital-compact [role="status"]')!;
+    fireEvent.click(readout('PV 45/45'));
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '17' } });
+    expect(strip()).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole('button', { name: 'Dano' }));
+    expect(strip()).toHaveTextContent('PV 28/45');
   });
 
   it('closes on Fechar and on Escape, and gives the focus back to the readout', async () => {
@@ -256,6 +328,23 @@ describe('The pinned strip on a phone', () => {
     expect(stored().pv).toBe(30);
     // One field in the page: the header's columns are out of sight and closed.
     expect(screen.getAllByLabelText('PV atual')).toHaveLength(1);
+  });
+
+  it('applies an amount from the quick row, and says the new number', async () => {
+    viewport(true);
+    vi.stubGlobal('IntersectionObserver', ScrolledPast);
+    await open();
+    await findPinnedToolbar();
+    fireEvent.click(within(toolbar()).getByRole('button', { name: 'PV 45/45' }));
+    const panel = within(screen.getByRole('group', { name: 'Ajustar PV' }));
+    fireEvent.change(panel.getByLabelText('Valor'), { target: { value: '17' } });
+    fireEvent.click(panel.getByRole('button', { name: 'Dano' }));
+    expect(stored().pv).toBe(28);
+    const spoken = within(
+      toolbar().closest<HTMLElement>('[data-pinned-play]')!,
+    ).getByRole('status');
+    expect(spoken).toHaveTextContent('PV 28/45');
+    expect(panel.getByLabelText('Valor')).toHaveValue(null);
   });
 
   it('keeps the quick row without a field from sm up, where the header has one', async () => {
