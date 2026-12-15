@@ -34,12 +34,19 @@ export function Hint({
   label,
   phrase,
   className,
+  suppressed = false,
   children,
 }: {
   label: string;
   phrase: string;
   /** For the wrapper, which takes the control's place in its row. */
   className?: string;
+  /**
+   * Keeps the tooltip shut while something else answers for the control (an
+   * open menu under it). Hover and focus are still tracked, so the normal
+   * behaviour is back as soon as it is false.
+   */
+  suppressed?: boolean;
   children: (describedBy: string) => ReactNode;
 }) {
   const id = useId();
@@ -51,7 +58,7 @@ export function Hint({
   // The control holds such a focus. A window switch blurs and refocuses it,
   // and a clicked select would then pass for :focus-visible.
   const pressed = useRef(false);
-  const open = hover || focus;
+  const open = (hover || focus) && !suppressed;
 
   // Centres it over the control before paint. Unmoved it is right-aligned
   // with the control: a box past the right edge, even for one measurement,

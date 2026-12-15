@@ -77,6 +77,27 @@ describe('the Ajustes menu', () => {
     expect(screen.queryByRole('button', { name: 'Adicionar ajuste' })).toBeNull();
   });
 
+  it('keeps its tooltip shut while the menu is open and brings it back after', async () => {
+    await openEditor();
+    const wrapper = icon().parentElement!;
+    fireEvent.pointerEnter(wrapper, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Efeitos dos Poderes e valores iniciais.',
+    );
+    // Opening the menu hides the tip even though the pointer is still over it.
+    fireEvent.click(icon());
+    expect(screen.getByRole('menu', { name: 'Ajustes' })).toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    // Hover is still tracked: closing the menu shows the tip again.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    // The focus came back to the icon too, so leaving alone does not hide it.
+    fireEvent.pointerLeave(wrapper);
+    fireEvent.blur(icon());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('closes on a press outside', async () => {
     await openEditor();
     fireEvent.click(icon());

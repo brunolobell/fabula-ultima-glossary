@@ -286,6 +286,40 @@ describe('The sheet on touch and keyboard', () => {
   });
 });
 
+describe('A very long name', () => {
+  const LONG =
+    'Sir Bartholomeu Wolfgang Maximilianus Ferdinando de Alcântara-Montenegro Terceiro';
+
+  it('stays whole in the heading, which carries it as its title for a mouse', async () => {
+    await openEditor({ name: LONG }, '?aba=geral');
+    const heading = screen.getByRole('heading', { level: 1 });
+    // The clamp to two lines is CSS; the text itself is never cut.
+    expect(heading).toHaveTextContent(LONG);
+    expect(heading).toHaveAttribute('title', LONG);
+    expect(heading).toHaveAccessibleName(LONG);
+    expect(screen.getByLabelText('Nome')).toHaveValue(LONG);
+  });
+});
+
+describe('The Exportar panel', () => {
+  it('ends at its buttons until there is a status to show', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+    });
+    await openEditor({}, '?aba=geral');
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    const panel = document.getElementById('painel-exportar')!;
+    const status = panel.querySelector('[aria-live="polite"]')!;
+    // The live region is in the page, but holds no height while empty.
+    expect(status).toHaveTextContent('');
+    expect(status).toHaveClass('sr-only');
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar Markdown' }));
+    await waitFor(() => expect(status).not.toHaveTextContent(''));
+    expect(status).not.toHaveClass('sr-only');
+  });
+});
+
 describe('The mode switch', () => {
   const radio = (name: 'Montar' | 'Jogar') =>
     screen.getByRole('radio', { name });

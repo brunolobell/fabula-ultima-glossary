@@ -115,7 +115,7 @@ describe('Equipamento tab', () => {
     ).toBeNull();
     expect(saved().slots.armor).toBe(saved().items[0].id);
 
-    equipIn('Armadura', '—');
+    equipIn('Armadura', 'Vazio');
     expect(derived('Defesa')).toBe('8');
     expect(
       region('Mochila').getByRole('link', { name: 'Camisa de seda' }),
@@ -128,7 +128,7 @@ describe('Equipamento tab', () => {
     add('Adaga de aço');
     equipIn('Mão principal', 'Adaga de aço');
     expect(optionNames('Mão secundária')).toEqual([
-      '—',
+      'Vazio',
       'Adaga de aço (mão principal)',
       'Adaga de aço',
     ]);

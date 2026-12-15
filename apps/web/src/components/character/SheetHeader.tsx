@@ -194,7 +194,9 @@ export function SheetHeader({
       <div className="sheet-title" data-mode={mode}>
         {/* The name is the page's heading; in Montar the fields that edit it
             are in the vitals bar, in Jogar the level is read here. */}
-        <h1 className="h-main">{name}</h1>
+        <h1 className="h-main" title={name}>
+          {name}
+        </h1>
         {mode === 'jogar' && (
           <p className="sheet-level">
             <span className={LABEL}>Nv</span> {character.level}

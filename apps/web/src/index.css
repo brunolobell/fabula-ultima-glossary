@@ -1097,6 +1097,15 @@
     min-width: 0;
     padding: 0;
     background: none;
+    /* A very long name stops at two lines (the full name is in the heading's
+       text, the title attribute and the Nome field); an unbroken string wraps
+       instead of widening the page. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
   }
   .sheet-level {
     margin: 0 0 0 auto;
@@ -1634,9 +1643,15 @@
   .nudge-btn:hover:not([aria-disabled='true']) {
     background: var(--tint-key);
   }
+  /* At its limit (a maximum, or 0): the same solid shape as its twin, so the
+     pair never looks broken, on --surface with a hairline and a muted glyph,
+     and no hover tint. The value beside it already says why (a "/ max" or 0);
+     the state is also in aria-disabled, so colour is never the only carrier. */
   .nudge-btn[aria-disabled='true'] {
     color: var(--ink-muted);
-    border-style: dashed;
+    border-color: var(--line);
+    background: var(--surface);
+    font-weight: 400;
     cursor: not-allowed;
   }
   /* The 44 px target is for touch; a mouse gets the shorter control. */
