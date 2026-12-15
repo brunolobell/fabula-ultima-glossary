@@ -218,6 +218,23 @@ describe('Feitiços tab: picking from a list', () => {
     },
   );
 
+  it('previews the chosen Spell in the picker, since an option has no tooltip', async () => {
+    await openEditor({ classes: [elementalist(1)] });
+    const select = elemental().getByLabelText(
+      'Adicionar feitiço a Magia Elemental',
+    );
+    expect(elemental().queryByText('Um relâmpago contra o adversário.')).toBeNull();
+    choose('raio');
+    const preview = elemental().getByText(/Um relâmpago contra o adversário\./);
+    expect(preview).toHaveTextContent('Raio Um relâmpago');
+    expect(select).toHaveAccessibleDescription(
+      'Raio Um relâmpago contra o adversário.',
+    );
+    choose('');
+    expect(elemental().queryByText(/Um relâmpago contra o adversário\./)).toBeNull();
+    expect(select).not.toHaveAttribute('aria-describedby');
+  });
+
   it('has no tooltip for a Spell whose Entry is gone', async () => {
     await openEditor({
       classes: [elementalist(1)],
@@ -543,6 +560,9 @@ describe('Feitiços tab: supreme Spells and the empty state', () => {
       '/poderes-heroicos/vulcao',
     );
     expect(supreme.queryByRole('button')).toBeNull();
+    const link = supreme.getByRole('link', { name: 'Vulcão' });
+    fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Vulcão');
   });
 
   it('says which Skills grant Spells when none does', async () => {

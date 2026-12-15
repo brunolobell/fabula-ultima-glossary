@@ -44,6 +44,7 @@ function SpellPicker({ group, character, update, entries, bySlug }: Props) {
   const chosen = options.find((s) => s.slug === picked);
   const full = group.picks.length >= group.size;
   const { lists } = group.grant;
+  const previewId = useId();
 
   const option = (spell: EntrySummary) => (
     <option
@@ -75,6 +76,7 @@ function SpellPicker({ group, character, update, entries, bySlug }: Props) {
           className="field"
           aria-label={`Adicionar feitiço a ${group.label}`}
           value={chosen ? picked : ''}
+          aria-describedby={chosen?.summary ? previewId : undefined}
           onChange={(event) => setPicked(event.target.value)}
         >
           <option value="">Escolha um feitiço</option>
@@ -100,6 +102,12 @@ function SpellPicker({ group, character, update, entries, bySlug }: Props) {
       >
         Adicionar
       </button>
+      {/* An <option> has no tooltip, so the chosen Spell's summary is shown. */}
+      {chosen?.summary && (
+        <p id={previewId} className="basis-full text-meta">
+          <strong>{chosen.name}</strong> {chosen.summary}
+        </p>
+      )}
     </div>
   );
 }

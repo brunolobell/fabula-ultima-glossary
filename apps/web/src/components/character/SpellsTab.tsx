@@ -9,6 +9,7 @@ import {
   type Lookup,
 } from '../../lib/character/spells';
 import { entryPath } from '../../lib/entryTypes';
+import { EntryLink } from './EntryLink';
 import { pickKey, type Edit } from './shared';
 import { SpellGroupCard } from './SpellGroupCard';
 import { SpellRow } from './SpellRow';
@@ -118,16 +119,23 @@ export function SpellsTab({
             Feitiços supremos
           </h2>
           <ul className="divide-y divide-line">
-            {supreme.map((ref) => (
-              <li key={ref.slug} className="py-2">
-                <Link
-                  to={entryPath({ type: 'heroic-skill', slug: ref.slug })}
-                  className="tap"
-                >
-                  {bySlug.get(ref.slug)?.name ?? ref.name}
-                </Link>
-              </li>
-            ))}
+            {supreme.map((ref) => {
+              const entry = bySlug.get(ref.slug);
+              return (
+                <li key={ref.slug} className="py-2">
+                  {entry ? (
+                    <EntryLink entry={entry} />
+                  ) : (
+                    <Link
+                      to={entryPath({ type: 'heroic-skill', slug: ref.slug })}
+                      className="tap"
+                    >
+                      {ref.name}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
