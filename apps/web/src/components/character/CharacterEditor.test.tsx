@@ -643,22 +643,13 @@ describe('Character Builder editor: layout', () => {
     expect(header().getByText('Nv').parentElement).toHaveTextContent('Nv 7');
   });
 
-  it('folds the base dice behind a closed "Dados básicos" disclosure in Jogar', async () => {
+  it('keeps the base dice on show in Jogar, with no disclosure', async () => {
     await openEditor({ classes: [elementalistAt(1)] }, '?modo=jogar&aba=mesa');
-    const toggle = header().getByRole('button', { name: 'Dados básicos' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(header().queryByRole('list', { name: 'Atributos' })).toBeNull();
-    // Defesa and the rest stay on show beside it.
-    expect(stat('Defesa')).toBe('8');
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveAttribute(
-      'aria-controls',
-      header().getByRole('list', { name: 'Atributos' }).id,
-    );
+    expect(header().queryByRole('button', { name: 'Dados básicos' })).toBeNull();
+    expect(header().getByRole('list', { name: 'Atributos' })).toBeInTheDocument();
     expect(header().getByLabelText('DES: dado básico')).toBeInTheDocument();
-    fireEvent.click(toggle);
-    expect(header().queryByRole('list', { name: 'Atributos' })).toBeNull();
+    // Defesa and the rest stay on show beside them.
+    expect(stat('Defesa')).toBe('8');
   });
 
   it('keeps the base dice open in Montar, with no disclosure', async () => {
@@ -1556,12 +1547,11 @@ describe('Character Builder editor: the dice notice', () => {
     },
   );
 
-  it('shows in the header in Jogar too, with the dice behind their disclosure', async () => {
+  it('shows in the header in Jogar too, with the dice on show', async () => {
     await openEditor(badDice, '?modo=jogar');
     expect(
       header().getByText(/Os dados não combinam com o nível\./),
     ).toBeInTheDocument();
-    fireEvent.click(header().getByRole('button', { name: 'Dados básicos' }));
     expect(header().getByLabelText('DES: dado básico')).toHaveValue('12');
   });
 });

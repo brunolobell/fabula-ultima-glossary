@@ -8,7 +8,7 @@ import {
 } from '../../lib/character/stats';
 import { CRISIS } from '../../lib/conditions';
 import { CompactVitals } from './CompactVitals';
-import { AttributeDiceRow, DiceDisclosure } from './AttributeDiceRow';
+import { AttributeDiceRow } from './AttributeDiceRow';
 import { IdentityInputs } from './cards/IdentityCard';
 import { Stepper } from './Stepper';
 import { LABEL, type Edit } from './shared';
@@ -48,12 +48,12 @@ export function DerivedPairs({
  * fields (`IdentityInputs`, even while the entries load), the maxima of PV, PM
  * and PI as a stat bar (builders watch them move with the dice and the Class
  * benefits), Defesa, Def.M and Iniciativa, then the four base dice
- * (`AttributeDiceRow`, always open). Jogar has no fields and no dice on show:
+ * (`AttributeDiceRow`, always open). Jogar has no fields:
  * PV, PM and PI as tone blocks with a decrease, the current value, the maximum
  * and an increase (below `sm`, three narrow columns with a readout, a decrease
  * and an increase, the exact number being in the quick panel the readout opens,
- * `CompactVitals`), then Defesa, Def.M and Iniciativa with the closed "Dados
- * básicos" disclosure (`DiceDisclosure`). A `null` `stats` (the entries are
+ * `CompactVitals`), then Defesa, Def.M and Iniciativa and the four base dice
+ * (`AttributeDiceRow`, always open, as in Montar). A `null` `stats` (the entries are
  * loading) is one skeleton line. `targetRef` is what the pinned strip watches.
  */
 export function VitalsStrip({
@@ -132,9 +132,10 @@ export function VitalsStrip({
           stats={stats}
           crisis={crisis}
         />
-        <DiceDisclosure character={character} update={update}>
+        <div className="vitals-meta">
           <DerivedPairs stats={stats} />
-        </DiceDisclosure>
+        </div>
+        <AttributeDiceRow character={character} update={update} />
       </div>
     );
   }
@@ -194,9 +195,10 @@ export function VitalsStrip({
           </div>
         ))}
       </div>
-      <DiceDisclosure character={character} update={update}>
+      <div className="vitals-meta">
         <DerivedPairs stats={stats} />
-      </DiceDisclosure>
+      </div>
+      <AttributeDiceRow character={character} update={update} />
     </div>
   );
 }

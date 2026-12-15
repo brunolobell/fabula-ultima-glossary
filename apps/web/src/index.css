@@ -1360,9 +1360,8 @@
     margin: 0;
   }
   /* Jogar: Defesa, Def.M and Iniciativa, each a label over its value so the
-     three and the "Dados básicos" toggle share one 44 px row down to 360 px;
-     the toggle is at the right end. From `lg` the group sits beside the three
-     vitals (the toggle under it) instead of under them. */
+     three share one row down to 360 px. From `lg` the group sits beside the three
+     vitals instead of under them; the four base dice are the row below. */
   .vitals-meta {
     flex: 1 1 100%;
     display: flex;
@@ -1395,23 +1394,6 @@
       justify-content: center;
       gap: 2px;
     }
-    .vitals-meta .dice-toggle {
-      margin-left: -4px;
-    }
-  }
-  .dice-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 44px;
-    margin-left: auto;
-    padding: 0 4px;
-    background: transparent;
-    border: 0;
-    color: var(--primary);
-    font-weight: 700;
-    font-size: 1rem;
-    cursor: pointer;
   }
   .vital-pair {
     display: flex;

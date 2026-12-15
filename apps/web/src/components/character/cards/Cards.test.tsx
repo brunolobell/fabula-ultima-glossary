@@ -453,12 +453,9 @@ describe('Attribute dice and the state row', () => {
       </Harness>,
     );
   const card = () => within(screen.getByTestId('sheet'));
-  /** A base die: the dropdowns sit behind the "Dados básicos" disclosure in Jogar. */
-  const die = (attr: string) => {
-    if (!card().queryByRole('combobox', { name: `${attr}: dado básico` }))
-      fireEvent.click(card().getByRole('button', { name: 'Dados básicos' }));
-    return card().getByRole('combobox', { name: `${attr}: dado básico` });
-  };
+  /** A base die: the dropdowns are always on show in the header. */
+  const die = (attr: string) =>
+    card().getByRole('combobox', { name: `${attr}: dado básico` });
   /** The column of an Attribute in "Dados em jogo". */
   const row = (attr: string) =>
     card().getByText(attr, { selector: 'p' }).closest('li')!;
@@ -467,9 +464,6 @@ describe('Attribute dice and the state row', () => {
   it('has a dropdown per Attribute, in the order of the sheet, and no "Editar"', () => {
     attrs(base());
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
-    // Closed until asked for: Jogar keeps the dropdowns off the vitals.
-    expect(card().queryAllByRole('combobox')).toHaveLength(0);
-    fireEvent.click(card().getByRole('button', { name: 'Dados básicos' }));
     const selects = card().getAllByRole('combobox');
     expect(selects.map((s) => s.getAttribute('aria-label'))).toEqual([
       'DES: dado básico',

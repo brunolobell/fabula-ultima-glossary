@@ -1,11 +1,10 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId } from 'react';
 import type {
   AttributeKey,
   Character,
   Die,
 } from '../../lib/character/model';
 import { ATTRIBUTE_LABEL, currentDice } from '../../lib/character/stats';
-import { ChevronIcon } from '../Icons';
 import { LABEL, type Edit } from './shared';
 
 const KEYS: AttributeKey[] = ['des', 'ast', 'vig', 'von'];
@@ -65,8 +64,7 @@ function DieField({
 /**
  * The base dice as four dropdowns, with the current die beside the label when
  * a Condition or a step changes it. In Montar they are the header's third line
- * (always open); in Jogar they sit behind `DiceDisclosure`. What changes a die
- * in play is in Mesa. It reads the character alone, so it does not wait for
+ * (always open), and in Jogar too. What changes a die in play is in Mesa. It reads the character alone, so it does not wait for
  * the entry index.
  */
 export function AttributeDiceRow({
@@ -91,46 +89,5 @@ export function AttributeDiceRow({
         />
       ))}
     </ul>
-  );
-}
-
-/**
- * Jogar: the base dice are one tap away, not on show. The toggle ("Dados
- * básicos", `aria-expanded`) is meant to sit at the end of the derived stats
- * row; `children` is that row, and the dropdowns open under both. Closed on
- * every arrival: a die is changed now and then, not at every glance.
- */
-export function DiceDisclosure({
-  character,
-  update,
-  children,
-}: {
-  character: Character;
-  update: Edit;
-  children?: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const panel = useId();
-  return (
-    <>
-      <div className="vitals-meta">
-        {children}
-        <button
-          type="button"
-          className="dice-toggle"
-          aria-expanded={open}
-          aria-controls={panel}
-          onClick={() => setOpen((o) => !o)}
-        >
-          Dados básicos
-          <ChevronIcon
-            className={
-              open ? 'rotate-180 transition-transform' : 'transition-transform'
-            }
-          />
-        </button>
-      </div>
-      {open && <AttributeDiceRow id={panel} character={character} update={update} />}
-    </>
   );
 }

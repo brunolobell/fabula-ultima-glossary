@@ -43,7 +43,7 @@ export function DiceFitNotice({ character }: { character: Character }) {
 /**
  * One Attribute in play: its label, the die in play ("d6", in the link colour
  * when a Condition or a step moved it off the base die, which the header's
- * "Dados básicos" holds) and the two step toggles.
+ * base dice show) and the two step toggles.
  */
 function StepColumn({
   attr,
