@@ -11,8 +11,15 @@ import { Hint } from './Hint';
 export function EntryLink({
   entry,
   className = 'inline-block',
+  summaryShown = false,
 }: {
   entry: EntrySummary;
+  /**
+   * The row already shows the summary as text (`EntrySummaryText`): the
+   * tooltip stays for a mouse, which sees the whole summary there, but it no
+   * longer describes the link, so a screen reader does not read it twice.
+   */
+  summaryShown?: boolean;
   /** For the wrapper, which takes the link's place in its row. */
   className?: string;
 }) {
@@ -25,7 +32,12 @@ export function EntryLink({
     return <span className={className}>{link()}</span>;
   }
   return (
-    <Hint label={entry.name} phrase={entry.summary} className={className}>
+    <Hint
+      label={entry.name}
+      phrase={entry.summary}
+      className={className}
+      describes={!summaryShown}
+    >
       {link}
     </Hint>
   );

@@ -4,6 +4,7 @@ import { costOnly, removeSpell } from '../../lib/character/spells';
 import { removedLabel } from '../../lib/character/undoLabels';
 import { SPECIES_LABEL } from '../../lib/creatures';
 import { MissingEntry } from './ClassCard';
+import { EntrySummaryText } from './EntryFullText';
 import { EntryLink } from './EntryLink';
 import { pickKey, type Edit } from './shared';
 
@@ -54,26 +55,26 @@ export function SpellRow({
     .join(' · ');
 
   return (
-    <li
-      data-row={row}
-      className="flex flex-wrap items-center justify-between gap-2 py-2"
-    >
-      <div className="min-w-0 flex-1">
-        {entry ? (
-          <EntryLink entry={entry} />
-        ) : (
-          <span className="font-bold">{name}</span>
-        )}
-        <p className="text-meta">{facts}</p>
+    <li data-row={row} className="py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          {entry ? (
+            <EntryLink entry={entry} summaryShown />
+          ) : (
+            <span className="font-bold">{name}</span>
+          )}
+          <p className="text-meta">{facts}</p>
+        </div>
+        <button
+          type="button"
+          className="chip"
+          aria-label={`Remover ${name}`}
+          onClick={remove}
+        >
+          Remover
+        </button>
       </div>
-      <button
-        type="button"
-        className="chip"
-        aria-label={`Remover ${name}`}
-        onClick={remove}
-      >
-        Remover
-      </button>
+      {entry && <EntrySummaryText entry={entry} bySlug={bySlug} />}
     </li>
   );
 }

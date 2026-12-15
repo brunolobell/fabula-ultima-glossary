@@ -264,25 +264,51 @@ describe('Character Builder editor: Classes and Skills', () => {
     ]);
   });
 
-  it('shows what a Skill gives on mouse hover and keyboard focus', async () => {
+  it('shows what a Skill gives as text, and as a tooltip on hover and focus', async () => {
+    const SUMMARY = 'Aprende um feitiço de Elementalista.';
     await openEditor({ classes: [elementalistAt(1)] });
     const link = card('Elementalista').getByRole('link', {
       name: 'Magia Elemental',
     });
-    expect(link).toHaveAccessibleDescription(
-      'Aprende um feitiço de Elementalista.',
-    );
-    expect(screen.queryByRole('tooltip')).toBeNull();
+    // Visible with no hover, inside the row, and the link is not described
+    // by it a second time.
+    const row = link.closest('li')!;
+    expect(within(row).getByText(SUMMARY, { selector: 'p' })).toBeVisible();
+    expect(link).not.toHaveAttribute('aria-describedby');
+    const tip = within(row).getByRole('tooltip', { hidden: true });
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(tip).toHaveAttribute('hidden');
     fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
-    expect(screen.getByRole('tooltip')).toHaveTextContent(
-      'Magia ElementalAprende um feitiço de Elementalista.',
-    );
+    expect(tip).not.toHaveAttribute('hidden');
+    expect(tip).toHaveTextContent(`Magia Elemental${SUMMARY}`);
     fireEvent.pointerLeave(link.parentElement!);
-    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(tip).toHaveAttribute('hidden');
     act(() => link.focus());
-    expect(screen.getByRole('tooltip')).toHaveTextContent(
-      'Aprende um feitiço de Elementalista.',
+    expect(tip).not.toHaveAttribute('hidden');
+  });
+
+  it('keeps the NP buttons on the name line and the summary under them', async () => {
+    await openEditor({ classes: [elementalistAt(1)] });
+    const cls = card('Elementalista');
+    const row = cls
+      .getByRole('link', { name: 'Magia Elemental' })
+      .closest('li')!;
+    const line = cls
+      .getByRole('button', { name: 'Aumentar Magia Elemental' })
+      .closest('li > div')!;
+    expect(line).toContainElement(
+      cls.getByRole('button', { name: 'Diminuir Magia Elemental' }),
     );
+    expect(line).toContainElement(
+      cls.getByRole('link', { name: 'Magia Elemental' }),
+    );
+    const summary = within(row).getByText(
+      'Aprende um feitiço de Elementalista.',
+      { selector: 'p' },
+    );
+    expect(line).not.toContainElement(summary);
+    expect(summary).toHaveClass('line-clamp-2');
+    expect(within(row).getByText('Texto completo')).toBeInTheDocument();
   });
 
   it('disables + for a Skill at its highest NP', async () => {
@@ -764,20 +790,36 @@ describe('Character Builder editor: Heroic Skills', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows what a Heroic Skill gives, offered or taken', async () => {
+  it('shows what a Heroic Skill gives as text, offered or taken', async () => {
     const PHRASE = 'Aumenta permanentemente seus PV máximos em 10.';
     await openEditor({ level: 10, classes: [elementalistAt(10)] });
     const offered = screen.getByRole('link', { name: 'PV Extras' });
-    expect(offered).toHaveAccessibleDescription(PHRASE);
+    const offeredRow = offered.closest('li')!;
+    expect(
+      within(offeredRow).getByText(PHRASE, { selector: 'p' }),
+    ).toBeVisible();
+    expect(offered).not.toHaveAttribute('aria-describedby');
+    // The Adicionar button is on the name's line, not under the summary.
+    expect(
+      within(offeredRow).getByRole('button', { name: 'Adicionar PV Extras' })
+        .parentElement,
+    ).toBe(offered.closest('li > div'));
+    expect(within(offeredRow).getByText('Texto completo')).toBeInTheDocument();
     fireEvent.pointerEnter(offered.parentElement!, { pointerType: 'mouse' });
-    expect(screen.getByRole('tooltip')).toHaveTextContent(PHRASE);
+    expect(
+      within(offeredRow).getByRole('tooltip', { hidden: true }),
+    ).toHaveTextContent(PHRASE);
     fireEvent.pointerLeave(offered.parentElement!);
     fireEvent.click(
       screen.getByRole('button', { name: 'Adicionar PV Extras' }),
     );
+    const taken = screen
+      .getByRole('link', { name: 'PV Extras' })
+      .closest('li')!;
+    expect(within(taken).getByText(PHRASE, { selector: 'p' })).toBeVisible();
     expect(
-      screen.getByRole('link', { name: 'PV Extras' }),
-    ).toHaveAccessibleDescription(PHRASE);
+      within(taken).getByRole('link', { name: 'PV Extras' }),
+    ).not.toHaveAttribute('aria-describedby');
   });
 
   it('flags a taken Heroic Skill whose requirement is no longer met', async () => {

@@ -12,6 +12,7 @@ import { knownSpellSlugs } from '../../lib/character/spells';
 import { removedLabel } from '../../lib/character/undoLabels';
 import { requirementText } from '../../lib/requirements';
 import { MissingEntry } from './ClassCard';
+import { EntrySummaryText } from './EntryFullText';
 import { Notice } from './Notice';
 import { LABEL, type Edit } from './shared';
 import { SkillLink } from './SkillLink';
@@ -83,27 +84,26 @@ export function HeroicSkillsSection({
               known,
             );
             return (
-              <li
-                key={`${ref.slug}-${i}`}
-                data-row={row}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
-              >
-                <div>
-                  <SkillLink entry={entry} />
-                  {!met && (
-                    <Notice className="mt-1">
-                      <p>Requisito não cumprido</p>
-                    </Notice>
-                  )}
+              <li key={`${ref.slug}-${i}`} data-row={row} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <SkillLink entry={entry} summaryShown />
+                    {!met && (
+                      <Notice className="mt-1">
+                        <p>Requisito não cumprido</p>
+                      </Notice>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-label={`Remover ${entry.name}`}
+                    onClick={remove}
+                  >
+                    Remover
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="chip"
-                  aria-label={`Remover ${entry.name}`}
-                  onClick={remove}
-                >
-                  Remover
-                </button>
+                <EntrySummaryText entry={entry} bySlug={bySlug} />
               </li>
             );
           })}
@@ -133,31 +133,31 @@ export function HeroicSkillsSection({
             {shown.map((h) => {
               const details = h.details as HeroicSkillDetails;
               return (
-                <li
-                  key={h.slug}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <SkillLink entry={h} />
-                    <p className="text-meta">
-                      {requirementText(details.requirements, bySlug)}
-                    </p>
+                <li key={h.slug} className="py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <SkillLink entry={h} summaryShown />
+                      <p className="text-meta">
+                        {requirementText(details.requirements, bySlug)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-label={`Adicionar ${h.name}`}
+                      onClick={() =>
+                        update((c) =>
+                          heroicStatus(c, h.slug, details, knownBy(c)) ===
+                          'available'
+                            ? addHeroic(c, { slug: h.slug, name: h.name })
+                            : c,
+                        )
+                      }
+                    >
+                      Adicionar
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-label={`Adicionar ${h.name}`}
-                    onClick={() =>
-                      update((c) =>
-                        heroicStatus(c, h.slug, details, knownBy(c)) ===
-                        'available'
-                          ? addHeroic(c, { slug: h.slug, name: h.name })
-                          : c,
-                      )
-                    }
-                  >
-                    Adicionar
-                  </button>
+                  <EntrySummaryText entry={h} bySlug={bySlug} />
                 </li>
               );
             })}

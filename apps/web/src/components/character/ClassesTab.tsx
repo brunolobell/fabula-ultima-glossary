@@ -182,6 +182,7 @@ export function ClassesTab({
               skills={skills.get(pick.slug) ?? []}
               character={character}
               update={update}
+              bySlug={bySlug}
             />
           ))}
         </ul>

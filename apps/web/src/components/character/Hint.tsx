@@ -35,6 +35,7 @@ export function Hint({
   phrase,
   className,
   suppressed = false,
+  describes = true,
   children,
 }: {
   label: string;
@@ -47,7 +48,13 @@ export function Hint({
    * behaviour is back as soon as it is false.
    */
   suppressed?: boolean;
-  children: (describedBy: string) => ReactNode;
+  /**
+   * False when the same sentence is already visible text next to the control:
+   * the tooltip is then only for a mouse, hidden from assistive technology,
+   * and the control is not described by it (no second reading).
+   */
+  describes?: boolean;
+  children: (describedBy: string | undefined) => ReactNode;
 }) {
   const id = useId();
   const tip = useRef<HTMLDivElement>(null);
@@ -115,14 +122,21 @@ export function Hint({
         setFocus(false);
       }}
     >
-      <div ref={tip} id={id} role="tooltip" className="hint-tip" hidden={!open}>
+      <div
+        ref={tip}
+        id={id}
+        role="tooltip"
+        className="hint-tip"
+        hidden={!open}
+        aria-hidden={describes ? undefined : true}
+      >
         {/* The control's name already says it. */}
         <strong aria-hidden="true" className="block">
           {label}
         </strong>
         {phrase}
       </div>
-      {children(id)}
+      {children(describes ? id : undefined)}
     </div>
   );
 }
