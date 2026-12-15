@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { customWeaponRules } from '../../../../api/src/database/seed-data/weapon-forge-data';
+import { computeCustom, emptyForms } from '../weaponForge';
+import { weaponFromForms } from './customWeapon';
 import { characterMarkdown } from './markdown';
-import { newCharacter } from './model';
+import { CUSTOM_WEAPON_SLUG, newCharacter } from './model';
 import type { Character, SpellPick } from './model';
 import type { SpellGroup } from './spells';
 import type { Stats } from './stats';
@@ -300,6 +303,47 @@ describe('characterMarkdown: Equipamento', () => {
         '- **Mão principal:** Katana',
         '- **Armadura:** Túnica de seda',
         '- **Mochila:** Escudo de bronze, Anel de Prata',
+        '## Laços',
+      ].join('\n'),
+    );
+  });
+
+  it('describes a forged weapon under its name, in a slot and in the Mochila', () => {
+    const forms = emptyForms(customWeaponRules);
+    forms[0] = {
+      ...forms[0],
+      category: 'Espadas',
+      accuracy: 'DES + VIG',
+      customizations: ['certeira', 'poderosa', 'aumento-na-defesa'],
+    };
+    const custom = weaponFromForms(computeCustom(customWeaponRules, forms), forms);
+    const forged = (id: string, name: string) => ({
+      id,
+      slug: CUSTOM_WEAPON_SLUG,
+      name,
+      custom,
+    });
+    const md = characterMarkdown(
+      {
+        ...ch,
+        equipment: {
+          items: [...ch.equipment.items, forged('w1', 'Lâmina'), forged('w2', 'Arma personalizada')],
+          slots: { ...ch.equipment.slots, mainHand: 'w1' },
+        },
+      },
+      STATS,
+      DICE,
+    );
+    const line =
+      'Espadas (marcial), corpo a corpo. Precisão (DES + VIG) +2, dano (RA + 10) físico. Defesa +2.';
+    expect(md).toContain(
+      [
+        '- **Mão principal:** Lâmina (arma personalizada)',
+        `  - ${line}`,
+        '- **Armadura:** Túnica de seda',
+        '- **Mochila:** Katana, Escudo de bronze, Anel de Prata',
+        '- **Mochila:** Arma personalizada',
+        `  - ${line}`,
         '## Laços',
       ].join('\n'),
     );

@@ -47,11 +47,17 @@ export function EquipmentCatalog({
   character,
   update,
   entries,
+  onForge,
+  forgeStatus = '',
 }: {
   character: Character;
   update: Edit;
   /** The whole entry index. */
   entries: EntrySummary[];
+  /** Opens the Custom Weapon forge; absent when its Rule is missing. */
+  onForge?: () => void;
+  /** What the forge last did, said politely after the dialog closes. */
+  forgeStatus?: string;
 }) {
   const headingId = useId();
   const [filters, setFilters] = useState<Selection>({});
@@ -138,6 +144,13 @@ export function EquipmentCatalog({
               }
             : undefined
         }
+        trailing={
+          onForge && (
+            <button type="button" className="chip" onClick={onForge}>
+              Forjar arma personalizada
+            </button>
+          )
+        }
         extraPanel={{
           label:
             maxPrice === null
@@ -185,6 +198,9 @@ export function EquipmentCatalog({
       </label>
       <p className="mt-1 text-meta" aria-live="polite">
         {status}
+      </p>
+      <p className="text-meta empty:hidden" aria-live="polite">
+        {forgeStatus}
       </p>
       {found.length === 0 ? (
         <p>

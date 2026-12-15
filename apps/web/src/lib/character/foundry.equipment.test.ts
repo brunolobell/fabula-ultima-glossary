@@ -4,7 +4,10 @@ import { characterToFoundry } from './foundry';
 import { slugify } from '../../../../api/src/entries/slug';
 import { seedEntries } from '../../../../api/src/database/seed-data';
 import { equip } from './equipment';
-import { type Character } from './model';
+import { weaponFromForms } from './customWeapon';
+import { CUSTOM_WEAPON_SLUG, type Character } from './model';
+import { customWeaponRules } from '../../../../api/src/database/seed-data/weapon-forge-data';
+import { computeCustom, emptyForms } from '../weaponForge';
 import {
   lookup,
   noText,
@@ -345,5 +348,77 @@ describe('characterToFoundry: the data', () => {
     expect(
       warnings.filter((w) => !w.includes('até 20') && !w.includes(': X;')),
     ).toEqual([]);
+  });
+});
+
+describe('characterToFoundry: a forged weapon', () => {
+  const forms = emptyForms(customWeaponRules);
+  forms[0] = {
+    ...forms[0],
+    category: 'Espadas',
+    accuracy: 'DES + VIG',
+    customizations: ['certeira', 'poderosa', 'aumento-na-defesa'],
+  };
+  const withWeapon = (equipped: boolean, extra: object = {}): Character => {
+    const ch = owning([]);
+    const weapon = weaponFromForms(computeCustom(customWeaponRules, forms), forms);
+    return {
+      ...ch,
+      equipment: {
+        items: [
+          {
+            id: 'w1',
+            slug: CUSTOM_WEAPON_SLUG,
+            name: 'Lâmina da Aurora',
+            paid: 300,
+            custom: weapon,
+            ...extra,
+          },
+        ],
+        slots: { ...ch.equipment.slots, mainHand: equipped ? 'w1' : null },
+      },
+    };
+  };
+
+  it('exports a two-handed weapon from Form I with its effects as the quality', () => {
+    const { pc, warnings } = convert(withWeapon(true));
+    expect(warnings).toEqual([]);
+    expect(pc.weapons).toEqual([
+      {
+        name: 'Lâmina da Aurora',
+        category: 'Sword',
+        melee: true,
+        ranged: false,
+        type: 'physical',
+        hands: 2,
+        att1: 'dexterity',
+        att2: 'might',
+        prec: 2,
+        damage: 10,
+        martial: true,
+        cost: 300,
+        quality:
+          'Espadas (marcial), corpo a corpo. Precisão (DES + VIG) +2, dano (RA + 10) físico. Defesa +2.',
+        isEquipped: true,
+        damageBonus: false,
+        damageReworkBonus: false,
+        precBonus: false,
+      },
+    ]);
+  });
+
+  it('keeps it in the bag when it is not in a hand', () => {
+    const { pc } = convert(withWeapon(false));
+    expect(pc.weapons[0].isEquipped).toBe(false);
+  });
+
+  it('puts Form II in the quality', () => {
+    const two = emptyForms(customWeaponRules);
+    two[0] = { ...forms[0], customizations: ['mutavel', 'certeira', 'poderosa'] };
+    two[1] = { ...two[1], category: 'Arcos', range: 'ranged', accuracy: 'DES + AST', customizations: ['certeira', 'poderosa'] };
+    const weapon = weaponFromForms(computeCustom(customWeaponRules, two), two);
+    const { pc, warnings } = convert(withWeapon(true, { custom: weapon }));
+    expect(warnings).toEqual([]);
+    expect(pc.weapons[0].quality).toMatch(/^Forma I: .*\nForma II: Arcos/);
   });
 });

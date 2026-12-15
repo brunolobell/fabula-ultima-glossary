@@ -19,11 +19,14 @@ export function SheetDialog({
   title,
   onClose,
   returnFocus,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
   returnFocus: () => void;
+  /** A wider panel, for a form with its own columns. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -88,7 +91,7 @@ export function SheetDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-full w-full max-w-lg overflow-y-auto overscroll-contain rounded border border-line bg-bg p-4"
+        className={`max-h-full w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto overscroll-contain rounded border border-line bg-bg p-4`}
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="font-heading text-xl uppercase">

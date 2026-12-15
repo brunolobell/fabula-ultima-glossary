@@ -8,6 +8,7 @@ import type {
   Role,
   SpellDetails,
 } from '../api/types';
+import { customWeaponRules } from '../../../api/src/database/seed-data/weapon-forge-data';
 import { npcSpells } from '../../../api/src/database/seed-data/npc-spells-data';
 import {
   quickAssemblyRoles,
@@ -825,6 +826,19 @@ const equipmentEntries: Entry[] = [
   }),
 ];
 
+/** The Rule whose numbers the Custom Weapon forge of the Equipamento tab reads. */
+const armasPersonalizadas: Entry = {
+  ...base,
+  id: '86',
+  slug: 'armas-personalizadas',
+  name: 'Armas Personalizadas',
+  type: 'rule',
+  summary: 'Monte uma arma personalizada.',
+  body: '',
+  page: 106,
+  details: customWeaponRules,
+};
+
 /** The Class and Skill that put a shield in the main hand. */
 const guardiao: Entry = {
   ...quimerista,
@@ -1039,7 +1053,8 @@ const fold = (s: string) =>
  * `builder`: also serve three more Elementalista Skills (max NP 1, 5 and 5),
  * the "PV or PM" Class Dançarino with one Skill, and what grants Spells (Magia
  * Elemental, a Quimerista with Imitação Mágica, a non-offensive Spell and the
- * supreme Heroic Skill Vulcão), two armors, a shield, a one-handed weapon, a
+ * supreme Heroic Skill Vulcão), two armors, a shield, a one-handed weapon, the
+ * Rule "Armas Personalizadas" (the forge of the Equipamento tab), a
  * rare accessory, the Guardião with Duplo Escudeiro and the two
  * Peculiarities, for the Character Builder. Also what its Características tab
  * picks: a third Dança, the Virtuoso with Magicanto (two Escalas, one Tom),
@@ -1080,6 +1095,7 @@ export function mockApi({
           imitacaoMagica,
           vulcao,
           ...equipmentEntries,
+          armasPersonalizadas,
           guardiao,
           duploEscudeiro,
           ...featureEntries,

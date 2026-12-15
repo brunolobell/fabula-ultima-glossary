@@ -12,7 +12,13 @@ import type {
 import { classTraitsOf } from '../classTraits';
 import { SPECIES_LABEL } from '../creatures';
 import { FEATURE_KINDS, type CharacterFeature } from '../features';
-import { detailsOf, fitsSlot, itemIn, SLOT_LABEL } from './equipment';
+import { customSummary } from './customWeapon';
+import {
+  fitsSlot,
+  itemDetails,
+  itemIn,
+  SLOT_LABEL,
+} from './equipment';
 import { flavorLabel, pairLabel, recipeLine } from './cookbook';
 import { classLevel, isMastered } from './levels';
 import {
@@ -386,27 +392,32 @@ function convertEquipment(
     : ch.equipment.items;
 
   for (const item of owned) {
-    const entry = lookup(item.slug);
-    const d = detailsOf(item.slug, lookup);
-    if (!entry || !d) {
+    // A forged weapon has no Entry: its own stats stand in for it.
+    const entry = item.custom ? undefined : lookup(item.slug);
+    const d = itemDetails(item, lookup);
+    if ((!entry && !item.custom) || !d) {
       warnings.add(`Entrada não encontrada: ${item.name}; vai só com o nome.`);
       out.items.push({ name: item.name, description: '', quantity: 1 });
       continue;
     }
+    // The Entry's own name, else the forged weapon's.
+    const label = entry ? entry.name : item.name;
     const slot = slotOf(item);
     const equipped = slot !== undefined && fitsSlot(ch, slot, lookup);
     if (slot !== undefined && !equipped) {
       warnings.add(
-        `${entry.name}: não pode ficar em ${SLOT_LABEL[slot].toLowerCase()}; vai na mochila.`,
+        `${label}: não pode ficar em ${SLOT_LABEL[slot].toLowerCase()}; vai na mochila.`,
       );
     }
     if (equipped) {
-      out.worn.push({ slot, name: entry.name, shield: d.kind === 'shield' });
+      out.worn.push({ slot, name: label, shield: d.kind === 'shield' });
     }
-    const quality = itemText(entry, entryText);
+    const quality = entry
+      ? itemText(entry, entryText)
+      : customSummary(item.custom!).join('\n');
     const cost = d.cost ?? 0;
     const unknown = (what: string) =>
-      warnings.add(`${entry.name}: ${what}; confira no Foundry.`);
+      warnings.add(`${label}: ${what}; confira no Foundry.`);
 
     if (d.kind === 'weapon') {
       const category = CATEGORY[d.category ?? ''];
@@ -416,7 +427,7 @@ function convertEquipment(
       if (!attributes) unknown('teste de precisão ilegível');
       const [att1, att2] = attributes ?? ['dexterity', 'dexterity'];
       out.weapons.push({
-        name: entry.name,
+        name: label,
         category: category ?? 'Brawling',
         melee: d.range !== 'ranged',
         ranged: d.range === 'ranged',
@@ -441,7 +452,7 @@ function convertEquipment(
       const mdef = read(d.magicDefense);
       if (def === null || mdef === null) unknown('valor de defesa ilegível');
       (armor ? out.armor : out.shields).push({
-        name: entry.name,
+        name: label,
         category: armor ? 'Armor' : 'Shield',
         def: def ?? 0,
         mdef: mdef ?? 0,
@@ -453,14 +464,14 @@ function convertEquipment(
       });
     } else if (d.kind === 'accessory') {
       out.accessories.push({
-        name: entry.name,
+        name: label,
         cost,
         quality,
         isEquipped: equipped,
       });
     } else {
       out.items.push({
-        name: entry.name,
+        name: label,
         description: quality,
         ...(d.cost !== null ? { value: d.cost } : {}),
         quantity: 1,

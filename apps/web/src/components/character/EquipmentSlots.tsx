@@ -1,12 +1,13 @@
 import { useId } from 'react';
 import type { EntrySummary, EquipmentDetails } from '../../api/types';
 import { decorateChecks } from '../../lib/check';
+import { customSummary } from '../../lib/character/customWeapon';
 import {
   canEquip,
-  detailsOf,
   equip,
   equippedNumbers,
   fitsSlot,
+  itemDetails,
   itemIn,
   characterTraits,
   martialWarnings,
@@ -69,10 +70,13 @@ export function EquipmentSlots({
   character,
   update,
   bySlug,
+  onEdit,
 }: {
   character: Character;
   update: Edit;
   bySlug: ReadonlyMap<string, EntrySummary>;
+  /** Opens a forged weapon in the forge; absent when the Rule is missing. */
+  onEdit?: (item: OwnedItem) => void;
 }) {
   const headingId = useId();
   const ids = useId();
@@ -86,7 +90,7 @@ export function EquipmentSlots({
   );
 
   const optionLabel = (item: OwnedItem, slot: SlotId) => {
-    if (!detailsOf(item.slug, lookup)) {
+    if (!itemDetails(item, lookup)) {
       return `Entrada não encontrada: ${item.name}`;
     }
     const other = SLOT_IDS.find(
@@ -116,7 +120,7 @@ export function EquipmentSlots({
         {SLOT_IDS.map((slot) => {
           const item = itemIn(character, slot);
           const entry = item && bySlug.get(item.slug);
-          const details = item && detailsOf(item.slug, lookup);
+          const details = item && itemDetails(item, lookup);
           const blocked =
             slot === 'offHand' && !item && offHandTaken(character, lookup);
           const note = `${ids}-${slot}`;
@@ -154,11 +158,17 @@ export function EquipmentSlots({
                   Ocupada pela arma de duas mãos
                 </p>
               )}
-              {details?.kind === 'weapon' && (
-                <p className="mt-1 text-meta">
-                  {decorateChecks(attackLine(details))}
-                </p>
-              )}
+              {item?.custom
+                ? customSummary(item.custom).map((line) => (
+                    <p key={line} className="mt-1 text-meta">
+                      {decorateChecks(line)}
+                    </p>
+                  ))
+                : details?.kind === 'weapon' && (
+                    <p className="mt-1 text-meta">
+                      {decorateChecks(attackLine(details))}
+                    </p>
+                  )}
               {/* The region stays, so a warning that comes later (a lost
                   Skill, a hand taken) is announced. */}
               <LiveRegion>
@@ -188,6 +198,19 @@ export function EquipmentSlots({
                   >
                     Remover
                   </button>
+                  {item.custom && onEdit && (
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-label={`Editar ${item.name}`}
+                      onClick={() => onEdit(item)}
+                    >
+                      Editar
+                    </button>
+                  )}
+                  {item.custom && (
+                    <span className="text-meta text-muted">Personalizada</span>
+                  )}
                   {/* The select cannot hold a link, so the name is one here:
                       it opens the page and shows the summary on hover. */}
                   {entry && <EntryLink entry={entry} />}
