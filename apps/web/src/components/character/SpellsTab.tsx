@@ -9,6 +9,7 @@ import {
   type Lookup,
 } from '../../lib/character/spells';
 import { entryPath } from '../../lib/entryTypes';
+import { EntrySummaryText } from './EntryFullText';
 import { EntryLink } from './EntryLink';
 import { pickKey, type Edit } from './shared';
 import { SpellGroupCard } from './SpellGroupCard';
@@ -124,7 +125,10 @@ export function SpellsTab({
               return (
                 <li key={ref.slug} className="py-2">
                   {entry ? (
-                    <EntryLink entry={entry} />
+                    <>
+                      <EntryLink entry={entry} summaryShown />
+                      <EntrySummaryText entry={entry} bySlug={bySlug} />
+                    </>
                   ) : (
                     <Link
                       to={entryPath({ type: 'heroic-skill', slug: ref.slug })}

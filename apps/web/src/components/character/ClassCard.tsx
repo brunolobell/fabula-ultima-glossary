@@ -15,6 +15,7 @@ import type { Character, ClassPick } from '../../lib/character/model';
 import { removedLabel } from '../../lib/character/undoLabels';
 import { entryPath } from '../../lib/entryTypes';
 import { BenefitChooser } from './BenefitChooser';
+import { EntrySummaryText } from './EntryFullText';
 import { Notice } from './Notice';
 import { SkillLink } from './SkillLink';
 import type { Edit } from './shared';
@@ -56,6 +57,7 @@ export function ClassCard({
   skills,
   character,
   update,
+  bySlug,
 }: {
   pick: ClassPick;
   entry: EntrySummary | undefined;
@@ -63,6 +65,8 @@ export function ClassCard({
   skills: EntrySummary[];
   character: Character;
   update: Edit;
+  /** For the links in a Skill's full text. */
+  bySlug: ReadonlyMap<string, EntrySummary>;
 }) {
   const headingId = useId();
   const row = `class:${pick.slug}`;
@@ -121,47 +125,47 @@ export function ClassCard({
             const np =
               pick.skills.find((s) => s.slug === skill.slug)?.level ?? 0;
             return (
-              <li
-                key={skill.slug}
-                className="flex flex-wrap items-center justify-between gap-2 py-1"
-              >
-                <SkillLink entry={skill} className="min-w-0" />
-                <span className="flex items-center gap-2">
-                  <span className="text-meta tabular-nums">
-                    NP {np} / {max}
+              <li key={skill.slug} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SkillLink entry={skill} className="min-w-0" summaryShown />
+                  <span className="flex items-center gap-2">
+                    <span className="text-meta tabular-nums">
+                      NP {np} / {max}
+                    </span>
+                    <button
+                      type="button"
+                      className={STEP}
+                      aria-label={`Diminuir ${skill.name}`}
+                      disabled={np === 0}
+                      onClick={() =>
+                        update((c) => lowerSkill(c, pick.slug, skill.slug))
+                      }
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      className={STEP}
+                      aria-label={`Aumentar ${skill.name}`}
+                      disabled={
+                        !canRaiseSkill(character, pick.slug, skill.slug, max)
+                      }
+                      onClick={() =>
+                        update((c) =>
+                          raiseSkill(
+                            c,
+                            pick.slug,
+                            { slug: skill.slug, name: skill.name },
+                            max,
+                          ),
+                        )
+                      }
+                    >
+                      +
+                    </button>
                   </span>
-                  <button
-                    type="button"
-                    className={STEP}
-                    aria-label={`Diminuir ${skill.name}`}
-                    disabled={np === 0}
-                    onClick={() =>
-                      update((c) => lowerSkill(c, pick.slug, skill.slug))
-                    }
-                  >
-                    −
-                  </button>
-                  <button
-                    type="button"
-                    className={STEP}
-                    aria-label={`Aumentar ${skill.name}`}
-                    disabled={
-                      !canRaiseSkill(character, pick.slug, skill.slug, max)
-                    }
-                    onClick={() =>
-                      update((c) =>
-                        raiseSkill(
-                          c,
-                          pick.slug,
-                          { slug: skill.slug, name: skill.name },
-                          max,
-                        ),
-                      )
-                    }
-                  >
-                    +
-                  </button>
-                </span>
+                </div>
+                <EntrySummaryText entry={skill} bySlug={bySlug} />
               </li>
             );
           })}

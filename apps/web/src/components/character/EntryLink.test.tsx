@@ -13,10 +13,10 @@ const entry = (summary: string): EntrySummary =>
     details: {},
   }) as unknown as EntrySummary;
 
-const renderLink = (summary: string) =>
+const renderLink = (summary: string, summaryShown = false) =>
   render(
     <MemoryRouter>
-      <EntryLink entry={entry(summary)} />
+      <EntryLink entry={entry(summary)} summaryShown={summaryShown} />
     </MemoryRouter>,
   );
 
@@ -56,5 +56,22 @@ describe('EntryLink', () => {
     expect(link).not.toHaveAttribute('aria-describedby');
     fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('does not describe the link when the row shows the summary as text', () => {
+    renderLink('Um raio de luz.', true);
+    const link = screen.getByRole('link', { name: 'Clarão' });
+    expect(link).not.toHaveAttribute('aria-describedby');
+    expect(link).toHaveAccessibleDescription('');
+    // The tooltip still opens for a mouse and keyboard, hidden from a screen
+    // reader so the sentence is not read twice.
+    const tip = screen.getByRole('tooltip', { hidden: true });
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(tip).toHaveAttribute('hidden');
+    fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
+    expect(tip).not.toHaveAttribute('hidden');
+    expect(tip).toHaveTextContent('ClarãoUm raio de luz.');
+    fireEvent.pointerLeave(link.parentElement!);
+    expect(tip).toHaveAttribute('hidden');
   });
 });

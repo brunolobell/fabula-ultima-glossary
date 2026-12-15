@@ -213,27 +213,48 @@ describe('Feitiços tab: picking from a list', () => {
     ['Montar', '?aba=feiticos&modo=montar'],
     ['Jogar', '?aba=feiticos&modo=jogar'],
   ])(
-    'shows a picked Spell summary on hover and focus in %s',
+    'shows a picked Spell summary as text, and as a tooltip on hover, in %s',
     async (_mode, query) => {
       await openEditor({ classes: [elementalist(1)], spells: [RAIO] }, query);
+      const SUMMARY = 'Um relâmpago contra o adversário.';
       const link = elemental().getByRole('link', { name: 'Raio' });
-      expect(link).toHaveAccessibleDescription(
-        'Um relâmpago contra o adversário.',
-      );
-      expect(screen.queryByRole('tooltip')).toBeNull();
+      // Visible with no hover, under the name, and not read a second time.
+      const row = link.closest('li')!;
+      expect(within(row).getByText(SUMMARY, { selector: 'p' })).toBeVisible();
+      expect(link).not.toHaveAttribute('aria-describedby');
+      expect(link).toHaveAccessibleDescription('');
+      const tip = within(row).getByRole('tooltip', { hidden: true });
+      expect(tip).toHaveAttribute('aria-hidden', 'true');
+      expect(tip).toHaveAttribute('hidden');
       fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
-      expect(screen.getByRole('tooltip')).toHaveTextContent(
-        'RaioUm relâmpago contra o adversário.',
-      );
+      expect(tip).not.toHaveAttribute('hidden');
+      expect(tip).toHaveTextContent(`Raio${SUMMARY}`);
       fireEvent.pointerLeave(link.parentElement!);
-      expect(screen.queryByRole('tooltip')).toBeNull();
+      expect(tip).toHaveAttribute('hidden');
       act(() => link.focus());
-      expect(screen.getByRole('tooltip')).toHaveTextContent(
-        'Um relâmpago contra o adversário.',
-      );
+      expect(tip).not.toHaveAttribute('hidden');
       expect(link).toHaveAttribute('href', '/feiticos/raio');
     },
   );
+
+  it('offers the full text of a picked Spell, loaded only when opened', async () => {
+    await openEditor({ classes: [elementalist(1)], spells: [RAIO] });
+    const row = elemental().getByRole('link', { name: 'Raio' }).closest('li')!;
+    const disclosure = within(row)
+      .getByText('Texto completo')
+      .closest('details')!;
+    expect(disclosure).not.toHaveAttribute('open');
+    expect(within(row).queryByText(/pontos de dano de raio/)).toBeNull();
+    fireEvent.click(within(row).getByText('Texto completo'));
+    expect(
+      await within(row).findByText(/pontos de dano de raio/),
+    ).toBeInTheDocument();
+    // The Remover button stays beside the name, above the summary.
+    const remove = within(row).getByRole('button', { name: 'Remover Raio' });
+    expect(remove.parentElement).toBe(
+      within(row).getByRole('link', { name: 'Raio' }).closest('li > div'),
+    );
+  });
 
   it('shows each Spell summary in the list, before one is chosen', async () => {
     await openEditor({ classes: [elementalist(1)] });
@@ -600,8 +621,17 @@ describe('Feitiços tab: supreme Spells and the empty state', () => {
     );
     expect(supreme.queryByRole('button')).toBeNull();
     const link = supreme.getByRole('link', { name: 'Vulcão' });
+    // The summary is on the row, so the link is not described a second time.
+    expect(link).not.toHaveAttribute('aria-describedby');
+    expect(
+      supreme.getByText('O feitiço supremo de Elementalista.', {
+        selector: 'p',
+      }),
+    ).toBeVisible();
     fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Vulcão');
+    expect(supreme.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+      'Vulcão',
+    );
   });
 
   it('says which Skills grant Spells when none does', async () => {
