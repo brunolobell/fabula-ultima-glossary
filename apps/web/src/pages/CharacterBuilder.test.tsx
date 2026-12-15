@@ -163,27 +163,117 @@ describe('Criador de Personagem: list of saved characters', () => {
     );
   });
 
-  it('deletes a character after confirming', async () => {
+  it('deletes a character at once, with no native confirmation', async () => {
     mockApi();
     seed('a', 'Lyra');
-    const confirm = vi.fn(() => true);
+    const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     renderAt('/criador-de-personagem');
     fireEvent.click(await screen.findByRole('button', { name: /Excluir/ }));
-    expect(confirm).toHaveBeenCalled();
-    await waitFor(() => expect(listCharacters()).toEqual([]));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(listCharacters()).toEqual([]);
     expect(
       await screen.findByText('Nenhum personagem salvo ainda.'),
     ).toBeInTheDocument();
+    expect(screen.getByText('Excluído: Lyra')).toBeInTheDocument();
   });
 
-  it('keeps the character when the confirmation is refused', async () => {
+  it('puts the focus on Desfazer after deleting, and brings the character back as it was', async () => {
+    mockApi();
+    const ch = { ...seed('a', 'Lyra', '2026-01-05T00:00:00.000Z'), level: 7 };
+    saveCharacter(ch);
+    seed('b', 'Bram', '2026-01-09T00:00:00.000Z');
+    renderAt('/criador-de-personagem');
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir Lyra' }));
+    const undo = screen.getByRole('button', { name: 'Desfazer. Excluído: Lyra' });
+    await waitFor(() => expect(undo).toHaveFocus());
+    expect(listCharacters().map((c) => c.id)).toEqual(['b']);
+
+    fireEvent.click(undo);
+    expect(screen.queryByText('Excluído: Lyra')).not.toBeInTheDocument();
+    expect(listCharacters().find((c) => c.id === 'a')).toEqual(ch);
+    const open = screen.getByRole('link', { name: 'Abrir Lyra' });
+    await waitFor(() => expect(open).toHaveFocus());
+  });
+
+  it('dismisses the offer with Dispensar or Escape and the character stays gone', async () => {
     mockApi();
     seed('a', 'Lyra');
-    vi.stubGlobal('confirm', () => false);
     renderAt('/criador-de-personagem');
     fireEvent.click(await screen.findByRole('button', { name: /Excluir/ }));
-    expect(listCharacters()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Dispensar' }));
+    expect(screen.queryByText('Excluído: Lyra')).not.toBeInTheDocument();
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Criador de Personagem',
+    });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(listCharacters()).toEqual([]);
+
+    seed('b', 'Bram');
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Bram' }));
+    const undo = screen.getByRole('button', { name: /Desfazer/ });
+    fireEvent.keyDown(undo, { key: 'Escape' });
+    expect(screen.queryByText('Excluído: Bram')).not.toBeInTheDocument();
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(listCharacters()).toEqual([]);
+  });
+
+  it('offers one step: deleting a second character replaces the offer', async () => {
+    mockApi();
+    seed('a', 'Lyra', '2026-01-02T00:00:00.000Z');
+    seed('b', 'Bram', '2026-01-01T00:00:00.000Z');
+    renderAt('/criador-de-personagem');
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir Lyra' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Bram' }));
+    expect(screen.queryByText('Excluído: Lyra')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Desfazer/ }));
+    expect(listCharacters().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('drops the offer when a copy is made', async () => {
+    mockApi();
+    seed('a', 'Lyra', '2026-01-02T00:00:00.000Z');
+    seed('b', 'Bram', '2026-01-01T00:00:00.000Z');
+    renderAt('/criador-de-personagem');
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir Lyra' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicar Bram' }));
+    expect(screen.queryByText('Excluído: Lyra')).not.toBeInTheDocument();
+  });
+
+  it('says so when the character cannot be brought back', async () => {
+    mockApi();
+    seed('a', 'Lyra');
+    renderAt('/criador-de-personagem');
+    fireEvent.click(await screen.findByRole('button', { name: /Excluir/ }));
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Desfazer/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Não foi possível restaurar',
+    );
+    // The offer stays, so the Reader can try again.
+    expect(screen.getByText('Excluído: Lyra')).toBeInTheDocument();
+  });
+
+  it('says so when the character cannot be deleted', async () => {
+    mockApi();
+    seed('a', 'Lyra');
+    renderAt('/criador-de-personagem');
+    const del = await screen.findByRole('button', { name: /Excluir/ });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    fireEvent.click(del);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Não foi possível excluir',
+    );
+    expect(screen.queryByText(/Excluído:/)).not.toBeInTheDocument();
+    expect(screen.getByText('Lyra')).toBeInTheDocument();
   });
 
   it('duplicates a character', async () => {

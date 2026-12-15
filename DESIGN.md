@@ -323,7 +323,7 @@ A 48 px Feather (§2) above the heading, then "Não encontramos essa página." w
 
 
 ### 8.7 Character Builder — `/criador-de-personagem` and `/criador-de-personagem/:id`
-The list: main header, one short paragraph, "Novo personagem" and "Importar arquivo" chips, a failure as a Notice with `role="alert"` (6.13), then the saved characters as hairline rows with Abrir, Duplicar and Excluir. The editor is the sheet of 6.13; it uses the wide column of the tools (§7).
+The list: main header, one short paragraph, "Novo personagem" and "Importar arquivo" chips, a failure as a Notice with `role="alert"` (6.13), then the saved characters as hairline rows with Abrir, Duplicar and Excluir. Excluir acts at once and never opens a native dialog: the sticky `info` Notice of 6.13 says "Excluído: <nome>" with Desfazer and Dispensar until the next action, Escape or Dispensar (never timed out). The editor is the sheet of 6.13; it uses the wide column of the tools (§7).
 ## 9. Writing conventions (the guide adapted to PT-BR)
 
 Game vocabulary comes **only** from the Portuguese Core Rulebook (*Fabula Ultima TTJRPG: Livro Básico*, Jambô, 1ª ed., nov. 2025); never invent a translation. If the book is missing a term, flag it instead of guessing. Content is **our own summary** with exact rules and numbers, plus a Page Reference on every Entry. Never paste book text (the book's copyright page forbids reproduction). The Page Reference format is "ver **Livro Básico**, página **X**", where X is the **printed** page number (PDF index − 4); verify it against the printed number, not the PDF viewer's.

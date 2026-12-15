@@ -24,7 +24,8 @@ const kindOf = (row: string | undefined) => row?.split(':')[0] ?? '';
  * (`data-row`), or the heading of its section (`data-home`); after Dispensar
  * to the section's own control (`data-undo-focus`) or its heading. With a
  * mouse or a touch, Dispensar moves the focus without scrolling, so the page
- * stays where the Reader is. Focus never falls to the page body.
+ * stays where the Reader is. Focus never falls to the page body. The list of
+ * characters uses it too, with `data-undo-scope` where a tab has its panel.
  */
 export function UndoNotice({
   undo,
@@ -53,7 +54,9 @@ export function UndoNotice({
     after.current = null;
     if (!pending) return;
     const panel =
-      box.current?.closest<HTMLElement>('[role="tabpanel"]') ?? document.body;
+      box.current?.closest<HTMLElement>(
+        '[role="tabpanel"], [data-undo-scope]',
+      ) ?? document.body;
     const kind = kindOf(pending.row);
     const find = (selector: string) =>
       panel.querySelector<HTMLElement>(selector);

@@ -38,13 +38,17 @@ import {
   type Character,
 } from '../lib/character/model';
 import {
-  deleteCharacter,
   duplicateCharacter,
+  hasStoredRecord,
   listCharacters,
   parseFile,
+  removeCharacter,
+  restoreCharacter,
   saveCharacter,
   STORAGE_KEY,
+  type RemovedCharacter,
 } from '../lib/character/storage';
+import { deletedLabel } from '../lib/character/undoLabels';
 import { computeStats } from '../lib/character/stats';
 import { BUILDER_PATH, characterPath } from '../lib/characterBuilder';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -75,6 +79,11 @@ export function CharacterListPage() {
   const navigate = useNavigate();
   const [characters, setCharacters] = useState(listCharacters);
   const [error, setError] = useState<string | null>(null);
+  // The last character deleted, kept until the next action so it can come back.
+  const [deleted, setDeleted] = useState<{
+    removed: RemovedCharacter;
+    label: string;
+  } | null>(null);
   const refresh = () => setCharacters(listCharacters());
 
   // Another tab created, edited or deleted a character.
@@ -117,24 +126,37 @@ export function CharacterListPage() {
     const copy = duplicateCharacter(ch.id, newId(), new Date().toISOString());
     if (!copy) return setError(NOT_SAVED);
     setError(null);
+    setDeleted(null);
     refresh();
   };
 
   const remove = (ch: Character) => {
-    if (
-      !window.confirm(
-        `Excluir "${displayName(ch)}"? Isso não pode ser desfeito.`,
-      )
-    )
+    const removed = removeCharacter(ch.id);
+    if (removed) {
+      setError(null);
+      setDeleted({ removed, label: deletedLabel(displayName(ch)) });
+    } else if (hasStoredRecord(ch.id)) {
+      setError('Não foi possível excluir neste navegador.');
+    }
+    refresh();
+  };
+
+  const undoDelete = () => {
+    if (!deleted) return;
+    if (!restoreCharacter(deleted.removed)) {
+      setError('Não foi possível restaurar neste navegador. Tente de novo.');
       return;
-    deleteCharacter(ch.id);
+    }
     setError(null);
+    setDeleted(null);
     refresh();
   };
 
   return (
-    <div>
-      <h1 className="h-main">Criador de Personagem</h1>
+    <div data-undo-scope>
+      <h1 className="h-main" data-home="character">
+        Criador de Personagem
+      </h1>
       <p className="mt-4">
         Monte a ficha de um personagem de qualquer nível. Os personagens ficam
         guardados neste navegador; para levar um para outro lugar, baixe o
@@ -162,6 +184,16 @@ export function CharacterListPage() {
         </Notice>
       )}
 
+      <UndoNotice
+        undo={
+          deleted
+            ? { label: deleted.label, row: `character:${deleted.removed.id}` }
+            : null
+        }
+        onUndo={undoDelete}
+        onDismiss={() => setDeleted(null)}
+      />
+
       {characters.length === 0 ? (
         <p className="mt-8">Nenhum personagem salvo ainda.</p>
       ) : (
@@ -169,6 +201,7 @@ export function CharacterListPage() {
           {characters.map((ch) => (
             <li
               key={ch.id}
+              data-row={`character:${ch.id}`}
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
             >
               <div className="min-w-0">

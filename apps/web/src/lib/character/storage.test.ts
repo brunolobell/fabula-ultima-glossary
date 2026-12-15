@@ -11,6 +11,8 @@ import {
   listCharacters,
   loadCharacter,
   parseFile,
+  removeCharacter,
+  restoreCharacter,
   saveCharacter,
 } from './storage';
 
@@ -224,6 +226,87 @@ describe('browser storage', () => {
     ).toEqual(['__proto__', 'constructor']);
     deleteCharacter('__proto__');
     expect(listCharacters().map((c) => c.id)).toEqual(['constructor']);
+  });
+});
+
+describe('taking a deleted character back', () => {
+  it('removes a character and restores it as it was, updatedAt included', () => {
+    const ch = full('a', T1);
+    saveCharacter(ch);
+    saveCharacter(full('b', T2));
+    const removed = removeCharacter('a');
+    expect(removed?.id).toBe('a');
+    expect(loadCharacter('a')).toBeNull();
+    // Another character is saved meanwhile; it is not touched.
+    expect(restoreCharacter(removed!)).toBe(true);
+    expect(loadCharacter('a')).toEqual(ch);
+    expect(listCharacters().map((c) => c.id)).toEqual(['b', 'a']);
+  });
+
+  it('keeps a field from a later version through remove and restore', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ a: { ...full('a'), future: { x: 1 } } }),
+    );
+    const removed = removeCharacter('a')!;
+    expect(restoreCharacter(removed)).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).a.future).toEqual({
+      x: 1,
+    });
+  });
+
+  it('returns null for a character that is not stored', () => {
+    saveCharacter(full('a'));
+    expect(removeCharacter('missing')).toBeNull();
+    expect(listCharacters().map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('does not replace a record stored under the id in the meantime', () => {
+    saveCharacter(full('a', T0));
+    const removed = removeCharacter('a')!;
+    const newer = { ...full('a', T2), name: 'Outra aba' };
+    saveCharacter(newer);
+    expect(restoreCharacter(removed)).toBe(true);
+    expect(loadCharacter('a')).toEqual(newer);
+  });
+
+  it('does not overwrite unparseable storage on remove or restore', () => {
+    saveCharacter(full('a'));
+    const removed = removeCharacter('a')!;
+    localStorage.setItem(STORAGE_KEY, 'not json');
+    expect(restoreCharacter(removed)).toBe(false);
+    expect(removeCharacter('a')).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('not json');
+  });
+
+  it('reports a failed write on restore and leaves storage alone', () => {
+    saveCharacter(full('a'));
+    saveCharacter(full('b'));
+    const removed = removeCharacter('a')!;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    expect(restoreCharacter(removed)).toBe(false);
+    spy.mockRestore();
+    expect(listCharacters().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('keeps the character when the write of a removal fails', () => {
+    saveCharacter(full('a'));
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    expect(removeCharacter('a')).toBeNull();
+    spy.mockRestore();
+    expect(listCharacters().map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('treats ids like __proto__ as plain keys', () => {
+    saveCharacter(full('__proto__'));
+    const removed = removeCharacter('__proto__')!;
+    expect(listCharacters()).toEqual([]);
+    expect(restoreCharacter(removed)).toBe(true);
+    expect(loadCharacter('__proto__')?.id).toBe('__proto__');
   });
 });
 

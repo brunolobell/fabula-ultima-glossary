@@ -442,14 +442,55 @@ export function saveCharacter(ch: Character): boolean {
   }
 }
 
-export function deleteCharacter(id: string): void {
+/**
+ * A character taken out of storage, as stored (not validated, so a field from a
+ * later version comes back too). `restoreCharacter` puts it back as it was.
+ */
+export interface RemovedCharacter {
+  id: string;
+  record: unknown;
+}
+
+/**
+ * Takes the record under `id` out of storage and hands it back, or `null` when
+ * there is none or storage could not be read or written (nothing is changed
+ * then).
+ */
+export function removeCharacter(id: string): RemovedCharacter | null {
   try {
     const all = readRaw();
-    if (!all.delete(id)) return;
+    if (!all.has(id)) return null;
+    const record = all.get(id);
+    all.delete(id);
     writeRaw(all);
+    return { id, record };
   } catch {
     // storage unreadable: leave it as it is
+    return null;
   }
+}
+
+/**
+ * Puts a removed character back with the same id and the same data, `updatedAt`
+ * included. A record that is stored under the id by now is kept (another tab
+ * got there first). False when storage cannot be read or written; unreadable
+ * storage is never overwritten.
+ */
+export function restoreCharacter(removed: RemovedCharacter): boolean {
+  try {
+    const all = readRaw();
+    if (!all.has(removed.id)) {
+      all.set(removed.id, removed.record);
+      writeRaw(all);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deleteCharacter(id: string): void {
+  removeCharacter(id);
 }
 
 export function duplicateCharacter(

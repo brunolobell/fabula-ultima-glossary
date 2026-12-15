@@ -15,6 +15,11 @@ export function removedLabel(name: string): string {
   return `Removido: ${short(name)}`;
 }
 
+/** "Excluído: Lyra": a whole character taken out of the list. */
+export function deletedLabel(name: string): string {
+  return `Excluído: ${short(name)}`;
+}
+
 /** "Removido: ajuste de PV": an adjustment has no name, only its stat. */
 export function removedAdjustmentLabel(statLabel: string): string {
   return `Removido: ajuste de ${statLabel}`;
