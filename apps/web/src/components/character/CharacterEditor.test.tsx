@@ -1531,6 +1531,16 @@ describe('Character Builder editor: the pinned strip in Jogar', () => {
     // Never above the maximum or below 0: +5 from 40 is full again.
     fireEvent.click(quick().getByRole('button', { name: 'Aumentar PV em 5' }));
     expect(loadCharacter('a')?.current.pv).toBeNull();
+    // An amount in one go: 17 of damage, then 5 of healing.
+    fireEvent.change(quick().getByLabelText('Valor'), { target: { value: '17' } });
+    fireEvent.click(quick().getByRole('button', { name: 'Dano' }));
+    expect(loadCharacter('a')?.current.pv).toBe(28);
+    fireEvent.change(quick().getByLabelText('Valor'), { target: { value: '5' } });
+    fireEvent.click(quick().getByRole('button', { name: 'Cura' }));
+    expect(loadCharacter('a')?.current.pv).toBe(33);
+    fireEvent.change(quick().getByLabelText('Valor'), { target: { value: '99' } });
+    fireEvent.click(quick().getByRole('button', { name: 'Cura' }));
+    expect(loadCharacter('a')?.current.pv).toBeNull();
     // One polite line says the new number, and only after a tap on a delta.
     const spoken = within(
       toolbar().closest<HTMLElement>('[data-pinned-play]')!,
