@@ -2,17 +2,22 @@ import { freeLevels } from '../../lib/character/levels';
 import { MIN_CLASSES, type Character } from '../../lib/character/model';
 import { LiveRegion, Notice } from './Notice';
 
-/** A warning, never a block, while the character has fewer Classes than the book asks. */
+/**
+ * A calm cue, never a block, while the character holds some Classes but fewer
+ * than the book asks ("Classe 1 de 2 no mínimo"). With none there is nothing to
+ * say here: the Classes tab already asks for the first one and Visão geral
+ * lists "Classes: nenhuma", so the first tap is not met by a warning.
+ */
 export function ClassCountWarning({ character }: { character: Character }) {
-  // The region stays while the warning comes and goes, so a Class removed
-  // down to one is announced; one already short on load is not.
+  const count = character.classes.length;
+  // The region stays while the cue comes and goes, so a Class removed down to
+  // one is announced; one already short on load is not.
   return (
     <LiveRegion>
-      {character.classes.length < MIN_CLASSES && (
-        <Notice className="my-3">
+      {count > 0 && count < MIN_CLASSES && (
+        <Notice tone="info" className="my-3">
           <p>
-            Escolha pelo menos {MIN_CLASSES} classes: a ficha tem{' '}
-            {character.classes.length}.
+            Classe {count} de {MIN_CLASSES} no mínimo: escolha mais uma.
           </p>
           {freeLevels(character) <= 0 && (
             <p className="mt-1 text-ink">

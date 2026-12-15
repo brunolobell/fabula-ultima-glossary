@@ -188,9 +188,9 @@ describe('Remover Classe: one step of undo', () => {
 });
 
 describe('Warnings that appear while editing are live regions', () => {
-  it('announces the Class count warning when a removal causes it', async () => {
+  it('announces the Class count cue when a removal causes it', async () => {
     await openEditor({ classes: [ELEMENTALISTA, QUIMERISTA] });
-    const warning = /Escolha pelo menos 2 classes/;
+    const warning = /Classe 1 de 2 no mínimo/;
     expect(screen.queryByText(warning)).toBeNull();
     const regions = screen.getAllByRole('status');
     remove('Quimerista');

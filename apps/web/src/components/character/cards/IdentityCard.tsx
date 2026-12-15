@@ -38,7 +38,12 @@ export function IdentityInputs({
 
   return (
     <div className="sheet-identity">
-      <TextField label="Nome" value={character.name} onChange={text('name')} />
+      <TextField
+        label="Nome"
+        value={character.name}
+        onChange={text('name')}
+        placeholder="Como se chama?"
+      />
       <TextField
         label="Pronomes"
         value={character.pronouns}

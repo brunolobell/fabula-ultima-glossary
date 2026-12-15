@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type {
   ClassDetails,
   EntrySource,
@@ -26,6 +27,8 @@ import { ClassCountWarning } from './ClassCountWarning';
 import { HeroicSkillsSection } from './HeroicSkillsSection';
 import { LiveRegion, Notice } from './Notice';
 import type { Edit } from './shared';
+
+const GUIDE_PATH = '/guias/criar-um-personagem';
 
 const byName = (a: EntrySummary, b: EntrySummary) =>
   a.name.localeCompare(b.name, 'pt');
@@ -81,6 +84,7 @@ export function ClassesTab({
   const [picked, setPicked] = useState('');
   const [benefit, setBenefitPick] = useState<ClassPick['benefit']>(null);
   const free = freeLevels(character);
+  const empty = character.classes.length === 0;
   const reason = blockedReason(character);
   const taken = new Set(character.classes.map((c) => c.slug));
   const chosen = bySlug.get(picked);
@@ -106,13 +110,19 @@ export function ClassesTab({
         <h2 id="classes" data-home="class skill" className="h-tertiary">
           Classes
         </h2>
-        <p className="font-bold tabular-nums">
-          Níveis: {assignedLevels(character)} de {character.level}
-        </p>
-        <p className="text-meta text-muted">
-          Níveis do personagem já usados em Poderes. NP é o nível de poder:
-          quantas vezes o Poder foi escolhido.
-        </p>
+        {empty ? (
+          <p className="mt-1">Escolha a primeira classe para começar.</p>
+        ) : (
+          <>
+            <p className="font-bold tabular-nums">
+              Níveis: {assignedLevels(character)} de {character.level}
+            </p>
+            <p className="text-meta text-muted">
+              Níveis do personagem já usados em Poderes. NP é o nível de poder:
+              quantas vezes o Poder foi escolhido.
+            </p>
+          </>
+        )}
         <LiveRegion>
           {free < 0 && (
             <Notice className="mt-2">
@@ -122,9 +132,10 @@ export function ClassesTab({
             </Notice>
           )}
         </LiveRegion>
-        <ClassCountWarning character={character} />
 
-        <div className="mt-4 flex flex-wrap items-end gap-2">
+        <div
+          className={`${empty ? 'mt-3' : 'mt-4'} flex flex-wrap items-end gap-2`}
+        >
           <ClassPicker
             groups={groups}
             taken={taken}
@@ -153,6 +164,14 @@ export function ClassesTab({
           </button>
         </div>
         {reason && <p className="mt-2 text-meta">{reason}</p>}
+        <ClassCountWarning character={character} />
+        {empty && (
+          <p className="mt-2">
+            <Link to={GUIDE_PATH} className="tap text-primary underline">
+              Ver o guia Criar um personagem
+            </Link>
+          </p>
+        )}
 
         <ul className="mt-4 border-t border-line">
           {character.classes.map((pick) => (

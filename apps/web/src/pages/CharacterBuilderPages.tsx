@@ -223,8 +223,6 @@ function NotFound() {
   );
 }
 
-const GUIDE_PATH = '/guias/criar-um-personagem';
-
 /**
  * The editor: the sheet header (name, mode switch, vitals), the tab bar of the
  * open mode, then the open tab. Montar builds the character; Jogar plays it.
@@ -317,25 +315,12 @@ function CharacterEditor({ id }: { id: string }) {
                 />
               )}
               {tab === 'classes' && (
-                <>
-                  {character.classes.length === 0 && (
-                    <Notice tone="info" className="mt-4">
-                      <p>
-                        Comece escolhendo uma classe. Nome e atributos ficam em
-                        Visão geral.{' '}
-                        <Link to={GUIDE_PATH}>
-                          Ver o guia Criar um personagem
-                        </Link>
-                      </p>
-                    </Notice>
-                  )}
-                  <ClassesTab
-                    character={character}
-                    update={update}
-                    entries={index.entries}
-                    bySlug={bySlug}
-                  />
-                </>
+                <ClassesTab
+                  character={character}
+                  update={update}
+                  entries={index.entries}
+                  bySlug={bySlug}
+                />
               )}
               {tab === 'mesa' && (
                 <MesaTab

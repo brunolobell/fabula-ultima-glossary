@@ -232,7 +232,6 @@ describe('Character Builder editor: the PV or PM choice of a Class', () => {
 describe('Character Builder editor: Classes and Skills', () => {
   it('adds a Class, raises a Skill and counts the levels and the benefit', async () => {
     await openEditor();
-    expect(screen.getByText('Níveis: 0 de 5')).toBeInTheDocument();
     addClass('elementalista');
     const cls = card('Elementalista');
     fireEvent.click(
@@ -1056,33 +1055,46 @@ describe('Character editor: a record this build cannot read', () => {
 });
 
 describe('Character editor: at least 2 Classes', () => {
-  const warning = () => screen.queryByText(/Escolha pelo menos 2 classes/);
+  const cue = () => screen.queryByText(/Classe 1 de 2 no mínimo/);
   const hint = () => screen.queryByText(/remova um nível de um Poder/i);
 
-  it('warns until a second Class is chosen', async () => {
+  it('says nothing until a first Class is chosen, then shows the progress cue until a second', async () => {
     await openEditor();
-    expect(warning()).toBeInTheDocument();
+    expect(cue()).not.toBeInTheDocument();
+    expect(screen.queryByText(/Escolha pelo menos/)).not.toBeInTheDocument();
     addClass('elementalista');
-    expect(warning()).toBeInTheDocument();
+    expect(cue()).toBeInTheDocument();
     addClass('quimerista');
-    expect(warning()).not.toBeInTheDocument();
+    expect(cue()).not.toBeInTheDocument();
   });
 
   it('says how to make room when one Class holds every level', async () => {
     await openEditor({ classes: [elementalistAt(5)] });
-    expect(warning()).toBeInTheDocument();
+    expect(cue()).toBeInTheDocument();
     expect(hint()).toBeInTheDocument();
   });
 
   it('does not ask for room while a level is free', async () => {
     await openEditor({ classes: [elementalistAt(2)] });
-    expect(warning()).toBeInTheDocument();
+    expect(cue()).toBeInTheDocument();
     expect(hint()).not.toBeInTheDocument();
   });
 
-  it('warns on the Visão geral tab too', async () => {
-    await openEditor({ classes: [elementalistAt(2)] }, '');
-    expect(warning()).toBeInTheDocument();
+  it('shows on the Visão geral tab too, and says nothing there with no Class', async () => {
+    await openEditor({ classes: [elementalistAt(2)] }, '?aba=geral');
+    expect(cue()).toBeInTheDocument();
+  });
+
+  it('is a calm info Notice, not a warning', async () => {
+    await openEditor({ classes: [elementalistAt(2)] });
+    expect(cue()!.closest('.notice')).toHaveAttribute('data-tone', 'info');
+  });
+
+  it('says nothing on Visão geral for a character with no Class', async () => {
+    await openEditor({}, '?aba=geral');
+    expect(cue()).not.toBeInTheDocument();
+    expect(screen.queryByText(/Escolha pelo menos/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Classes: nenhuma' })).toBeInTheDocument();
   });
 });
 
@@ -1309,21 +1321,55 @@ describe('Character Builder editor: Montar and Jogar', () => {
 });
 
 describe('Character Builder editor: the first run', () => {
-  it('invites a character with no Class to pick one, with a link to the guide', async () => {
+  it('puts the Class picker right under the heading, with one calm line and no warning', async () => {
     await openEditor({}, '');
-    const panel = within(screen.getByRole('tabpanel'));
+    const panel = screen.getByRole('tabpanel');
+    const heading = within(panel).getByRole('heading', { name: 'Classes' });
+    const picker = within(panel).getByRole('combobox', { name: 'Classe' });
+    const line = within(panel).getByText('Escolha a primeira classe para começar.');
     expect(
-      panel.getByText(/Comece escolhendo uma classe\. Nome e atributos ficam em Visão geral\./),
-    ).toBeInTheDocument();
+      heading.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
-      panel.getByRole('link', { name: 'Ver o guia Criar um personagem' }),
-    ).toHaveAttribute('href', '/guias/criar-um-personagem');
+      line.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Nothing between the heading and the picker but the one line.
+    expect(within(panel).queryByText(/Níveis: 0 de/)).toBeNull();
+    expect(within(panel).queryByText(/Escolha pelo menos/)).toBeNull();
+    expect(within(panel).queryByText(/Nome e atributos ficam/)).toBeNull();
+    expect(within(panel).queryAllByRole('status').filter((r) => r.textContent)).toHaveLength(0);
   });
 
-  it('goes away with the first Class', async () => {
+  it('offers the guide as its own link, after the picker, in one place', async () => {
+    await openEditor({}, '');
+    const panel = within(screen.getByRole('tabpanel'));
+    const links = panel.getAllByRole('link', {
+      name: 'Ver o guia Criar um personagem',
+    });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', '/guias/criar-um-personagem');
+    expect(links[0]).toHaveClass('tap');
+    expect(
+      panel
+        .getByRole('combobox', { name: 'Classe' })
+        .compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('invites the name with a placeholder, without taking the focus', async () => {
+    await openEditor({ name: '' }, '');
+    const name = screen.getByLabelText('Nome');
+    expect(name).toHaveAttribute('placeholder', 'Como se chama?');
+    expect(name).toHaveValue('');
+    expect(document.activeElement).not.toBe(name);
+  });
+
+  it('goes away with the first Class, which brings the progress cue', async () => {
     await openEditor({}, '');
     addClass('elementalista');
-    expect(screen.queryByText(/Comece escolhendo uma classe/)).toBeNull();
+    expect(screen.queryByText(/Escolha a primeira classe/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Ver o guia Criar um personagem' })).toBeNull();
+    expect(screen.getByText(/Classe 1 de 2 no mínimo/)).toBeInTheDocument();
     // And the Reader stays on the tab they were on.
     expect(screen.getByRole('tab', { name: 'Classes e Poderes' })).toHaveAttribute(
       'aria-selected',
@@ -1333,7 +1379,8 @@ describe('Character Builder editor: the first run', () => {
 
   it('does not show for a character with a Class', async () => {
     await openEditor({ classes: [elementalistAt(1)] }, '?aba=classes');
-    expect(screen.queryByText(/Comece escolhendo uma classe/)).toBeNull();
+    expect(screen.queryByText(/Escolha a primeira classe/)).toBeNull();
+    expect(screen.getByText(/Níveis: 1 de 5/)).toBeInTheDocument();
   });
 });
 
