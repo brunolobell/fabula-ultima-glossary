@@ -50,6 +50,7 @@ function SpellPicker({ group, character, update, entries, bySlug }: Props) {
   const item = (spell: EntrySummary) => ({
     slug: spell.slug,
     name: spell.name,
+    summary: spell.summary,
     // A full group disables only the button; the same-list rule, the option.
     blocked:
       !full && !canAddSpell(character, group, spell)

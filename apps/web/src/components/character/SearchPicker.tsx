@@ -12,6 +12,8 @@ import { LABEL } from './shared';
 export interface PickerItem {
   slug: string;
   name: string;
+  /** One line under the name, to choose by before picking. */
+  summary?: string;
   /** Why it cannot be picked ("já escolhida"); listed, but not pickable. */
   blocked?: string;
 }
@@ -174,6 +176,9 @@ export function SearchPicker({
       key={item.slug}
       id={optionId(item.slug)}
       role="option"
+      // The summary is a description, so the option's name stays the name.
+      aria-label={item.blocked ? `${item.name} · ${item.blocked}` : item.name}
+      aria-describedby={item.summary ? `${optionId(item.slug)}-resumo` : undefined}
       aria-selected={value === item.slug}
       aria-disabled={item.blocked ? true : undefined}
       data-active={item.slug === activeSlug || undefined}
@@ -187,6 +192,11 @@ export function SearchPicker({
     >
       <span className="suggest-name">{item.name}</span>
       {item.blocked && <span className="text-meta"> · {item.blocked}</span>}
+      {item.summary && (
+        <span id={`${optionId(item.slug)}-resumo`} className="suggest-summary">
+          {item.summary}
+        </span>
+      )}
     </div>
   );
 

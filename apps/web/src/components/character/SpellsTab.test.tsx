@@ -188,7 +188,7 @@ describe('Feitiços tab: picking from a list', () => {
     expect(
       elemental()
         .getAllByRole('option')
-        .map((o) => o.textContent),
+        .map((o) => o.getAttribute('aria-label')),
     ).toEqual(['Fulgur', 'Refúgio Elemental']);
   });
 
@@ -201,7 +201,7 @@ describe('Feitiços tab: picking from a list', () => {
     expect(
       elemental()
         .getAllByRole('option')
-        .map((o) => o.textContent),
+        .map((o) => o.getAttribute('aria-label')),
     ).toEqual(['Refúgio Elemental']);
     fireEvent.change(box, { target: { value: 'zzz' } });
     expect(
@@ -235,20 +235,35 @@ describe('Feitiços tab: picking from a list', () => {
     },
   );
 
-  it('previews the chosen Spell in the picker, since an option has no tooltip', async () => {
+  it('shows each Spell summary in the list, before one is chosen', async () => {
     await openEditor({ classes: [elementalist(1)] });
-    const select = elemental().getByLabelText(
-      'Adicionar feitiço a Magia Elemental',
+    const box = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    fireEvent.focus(box);
+    const option = elemental().getByRole('option', { name: 'Raio' });
+    expect(option).toHaveTextContent('Um relâmpago contra o adversário.');
+    expect(option).toHaveAccessibleDescription(
+      'Um relâmpago contra o adversário.',
     );
-    expect(elemental().queryByText('Um relâmpago contra o adversário.')).toBeNull();
+  });
+
+  it('keeps the chosen Spell summary under the box', async () => {
+    await openEditor({ classes: [elementalist(1)] });
+    const select = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    expect(
+      elemental().queryByText(/Um relâmpago contra o adversário\./),
+    ).toBeNull();
     choose('Raio');
+    // The list is closed after a pick, so only the preview shows the summary.
     const preview = elemental().getByText(/Um relâmpago contra o adversário\./);
     expect(preview).toHaveTextContent('Raio Um relâmpago');
     expect(select).toHaveAccessibleDescription(
       'Raio Um relâmpago contra o adversário.',
     );
     fireEvent.change(select, { target: { value: '' } });
-    expect(elemental().queryByText(/Um relâmpago contra o adversário\./)).toBeNull();
     expect(select).not.toHaveAttribute('aria-describedby');
   });
 
