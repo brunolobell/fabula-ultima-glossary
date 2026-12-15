@@ -82,7 +82,8 @@ export function PoderesTab({
       ) : (
         hasMultiLevel(held) && (
           <p className="mt-4 text-meta">
-            Onde o texto diz NP, use o número ao lado do nome.
+            NP é o nível de poder. Onde o texto diz NP, use o número ao lado do
+            nome.
           </p>
         )
       )}

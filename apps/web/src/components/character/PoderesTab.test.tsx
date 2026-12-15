@@ -192,7 +192,9 @@ describe('PoderesTab: grouping and order', () => {
   it('explains how to read NP once, only while a multi-level Skill is listed', () => {
     const { unmount } = show(TWO_CLASSES);
     expect(
-      screen.getAllByText('Onde o texto diz NP, use o número ao lado do nome.'),
+      screen.getAllByText(
+        'NP é o nível de poder. Onde o texto diz NP, use o número ao lado do nome.',
+      ),
     ).toHaveLength(1);
     unmount();
     show(

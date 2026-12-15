@@ -17,7 +17,12 @@ import {
   saveCharacter,
   STORAGE_KEY,
 } from '../../lib/character/storage';
-import { chooseClass, findPinnedToolbar, openAdjust } from '../../test/editor';
+import {
+  chooseClass,
+  findPinnedToolbar,
+  openAdjust,
+  playLegend,
+} from '../../test/editor';
 import { mockApi } from '../../test/fixtures';
 
 beforeEach(() => localStorage.clear());
@@ -1264,6 +1269,37 @@ describe('Character Builder editor: Montar and Jogar', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Estado' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ir para Montar' }));
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Classes e Poderes');
+  });
+
+  it('opens the legend of the short names in Mesa, and remembers once it is closed', async () => {
+    const first = await openEditor(withClass, '?modo=jogar');
+    const legend = playLegend;
+    expect(legend()).toHaveAttribute('open');
+    legend().open = false;
+    fireEvent(legend(), new Event('toggle'));
+    first.unmount();
+    await openEditor(withClass, '?modo=jogar');
+    expect(legend()).not.toHaveAttribute('open');
+  });
+
+  it('puts the same key to PV, PM, PI and Iniciativa in Visão geral', async () => {
+    await openEditor(withClass, '?modo=montar&aba=geral');
+    const legend = playLegend();
+    expect(legend).toHaveAttribute('open');
+    for (const sigla of ['PV', 'PM', 'PI', 'Def.M', 'Iniciativa']) {
+      expect(within(legend).getByText(sigla, { selector: 'dt' })).toBeInTheDocument();
+    }
+  });
+
+  it('glosses Níveis and NP on the Classes tab', async () => {
+    await openEditor(withClass, '?modo=montar&aba=classes');
+    expect(screen.getByText(/NP é o nível de poder: quantas vezes/)).toBeVisible();
+  });
+
+  it('shows the word Ajustes beside the icon, from sm up', async () => {
+    await openEditor(withClass, '?modo=jogar');
+    const button = screen.getByRole('button', { name: 'Ajustes' });
+    expect(within(button).getByText('Ajustes')).toHaveClass('hidden', 'sm:inline');
   });
 
   it('shows Zênites in Equipamento in both modes', async () => {

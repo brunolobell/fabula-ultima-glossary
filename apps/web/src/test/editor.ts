@@ -46,3 +46,9 @@ export function openAdjust(item: 'Efeitos dos Poderes' | 'Valores iniciais') {
   fireEvent.click(screen.getByRole('menuitem', { name: item }));
   return screen.getByRole('dialog', { name: item });
 }
+
+/** The <details> that explains the short names of the sheet (Visão geral and Mesa). */
+export const playLegend = () =>
+  screen
+    .getByText('O que significam as siglas e os estados')
+    .closest('details')!;

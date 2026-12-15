@@ -109,6 +109,10 @@ export function ClassesTab({
         <p className="font-bold tabular-nums">
           Níveis: {assignedLevels(character)} de {character.level}
         </p>
+        <p className="text-meta text-muted">
+          Níveis do personagem já usados em Poderes. NP é o nível de poder:
+          quantas vezes o Poder foi escolhido.
+        </p>
         <LiveRegion>
           {free < 0 && (
             <Notice className="mt-2">

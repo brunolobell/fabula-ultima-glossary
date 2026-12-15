@@ -38,7 +38,7 @@ export function abbreviationsIn(...texts: (string | undefined)[]): Abbreviation[
 }
 
 /**
- * What the Mesa (Jogar) abbreviates, for its "Legenda". Kept apart from
+ * What the Mesa (Jogar) abbreviates, for its legend ("O que significam as siglas e os estados", in Visão geral and Mesa). Kept apart from
  * `ABBREVIATIONS` on purpose: those are matched inside Entry texts, and words
  * like "IM", "AB" or "Crise" would light up the siglas legend of other pages.
  * The Affinity lines are `AFFINITY_LABEL` and `AFFINITY_PHRASE` (creatures.ts,
@@ -46,6 +46,10 @@ export function abbreviationsIn(...texts: (string | undefined)[]): Abbreviation[
  */
 export const PLAY_TERMS: readonly { sigla: string; term: string; gloss: string }[] = [
   { sigla: 'Nv', term: 'Nível', gloss: 'o nível do personagem' },
+  { sigla: 'PV', term: 'Pontos de Vida', gloss: 'resistência a dor e fadiga' },
+  { sigla: 'PM', term: 'Pontos de Mana', gloss: 'foco e concentração' },
+  { sigla: 'PI', term: 'Pontos de Inventário', gloss: 'recurso para criar itens consumíveis na hora' },
   { sigla: 'Def.M', term: 'Defesa Mágica', gloss: 'o que o teste de um Feitiço precisa igualar ou superar para atingir você' },
+  { sigla: 'Iniciativa', term: 'Iniciativa', gloss: 'bônus no teste de Iniciativa, vindo do equipamento' },
   { sigla: 'Crise', term: 'Crise', gloss: 'PV atuais na metade do máximo ou menos' },
 ];

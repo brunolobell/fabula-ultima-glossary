@@ -115,7 +115,7 @@ export function AdjustMenu({
           <button
             ref={button}
             type="button"
-            className="chip px-3"
+            className="chip px-3 sm:px-4"
             aria-label="Ajustes"
             aria-describedby={describedBy}
             aria-haspopup="menu"
@@ -124,6 +124,8 @@ export function AdjustMenu({
             onClick={() => setMenuOpen((o) => !o)}
           >
             <SlidersIcon />
+            {/* The word shows from sm; on a phone it would wrap "Meus personagens". */}
+            <span className="hidden sm:inline">Ajustes</span>
             <ChevronIcon
               className={
                 menuOpen

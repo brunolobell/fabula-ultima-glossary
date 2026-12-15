@@ -73,7 +73,7 @@ function StepColumn({
             : `dado d${current}`}
         </span>
       </p>
-      <div className="mt-1 flex flex-wrap gap-1">
+      <div className="mt-1 flex flex-col gap-1">
         {STEPS.map(({ field, verb, glyph }) => {
           const label = `${verb} o dado de ${name}`;
           return (
@@ -95,6 +95,11 @@ function StepColumn({
                   }
                 >
                   <span aria-hidden="true">{glyph}</span>
+                  {/* The word is visible: the meaning must not wait on a hover.
+                      The accessible name stays the longer aria-label. */}
+                  <span aria-hidden="true" className="step-word">
+                    {verb}
+                  </span>
                 </button>
               )}
             </Hint>
@@ -115,16 +120,22 @@ export function AttributeSteps({
 }) {
   const dice = currentDice(character);
   return (
-    <ul className="grid max-w-md grid-cols-2 gap-3 min-[360px]:grid-cols-4">
-      {KEYS.map((k) => (
-        <StepColumn
-          key={k}
-          attr={k}
-          current={dice[k]}
-          character={character}
-          update={update}
-        />
-      ))}
-    </ul>
+    <>
+      <p className="mb-2 max-w-prose text-meta text-muted">
+        Aumentar e Reduzir movem o dado um passo, de d6 a d12. As Condições já
+        entram na conta.
+      </p>
+      <ul className="grid max-w-md grid-cols-2 gap-3 min-[360px]:grid-cols-4">
+        {KEYS.map((k) => (
+          <StepColumn
+            key={k}
+            attr={k}
+            current={dice[k]}
+            character={character}
+            update={update}
+          />
+        ))}
+      </ul>
+    </>
   );
 }

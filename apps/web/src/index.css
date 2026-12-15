@@ -532,20 +532,28 @@
   .state-toggle:hover {
     background: var(--tint-key);
   }
-  /* The die steps under an Attribute: shorter with a mouse; on touch 44 px,
-     stacking where the column is too narrow for two. The slot is the tooltip
-     wrapper, so it is what shares the row. */
+  /* The die steps under an Attribute: a glyph and the word ("Aumentar",
+     "Reduzir"), stacked full width so four columns fit a 360 px phone. Shorter
+     with a mouse; 44 px on touch. The slot is the tooltip wrapper. */
   .step-slot {
-    flex: 1 1 2rem;
+    width: 100%;
   }
   .state-toggle.step-toggle {
     width: 100%;
     height: 2rem;
+    gap: 3px;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .step-toggle [aria-hidden='true']:first-child {
+    font-size: 0.6875rem;
+  }
+  .step-toggle .step-word {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1;
   }
   @media (pointer: coarse) {
-    .step-slot {
-      flex-basis: 44px;
-    }
     .state-toggle.step-toggle {
       height: 44px;
     }
@@ -953,6 +961,10 @@
     display: grid;
     grid-template-columns: 3.25rem 1fr;
     gap: 0 8px;
+  }
+  /* The sheet legend has "Iniciativa" among its short names. */
+  .disclosure dl[data-wide] > div {
+    grid-template-columns: 5.5rem 1fr;
   }
   .disclosure dt {
     font-family: 'Antonio', sans-serif;

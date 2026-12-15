@@ -7,6 +7,7 @@ import type { ClassLookup } from '../../lib/character/stats';
 import { TextField } from '../assembler/Fields';
 import { ClassBenefits } from './cards/IdentityCard';
 import { ClassCountWarning } from './ClassCountWarning';
+import { PlayLegend } from './PlayLegend';
 import type { Edit } from './shared';
 import { tabId, tabSearch, type TabId } from './tabs';
 
@@ -102,6 +103,7 @@ export function OverviewTab({
           Pronto? Abra o modo Jogar
         </button>
       </p>
+      <PlayLegend />
     </>
   );
 }

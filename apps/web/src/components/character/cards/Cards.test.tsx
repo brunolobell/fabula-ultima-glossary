@@ -503,6 +503,23 @@ describe('Attribute dice and the state row', () => {
     expect(card().getByRole('group', { name: 'Estado' })).toHaveClass('grid');
   });
 
+  it('puts a visible word on each die step, and keeps the long name for assistive tech', () => {
+    attrs(base());
+    const up = button('Aumentar o dado de DES');
+    const down = button('Reduzir o dado de DES');
+    expect(up).toHaveTextContent('Aumentar');
+    expect(down).toHaveTextContent('Reduzir');
+    // The visible word is the start of the accessible name (WCAG 2.5.3).
+    expect(up).toHaveAccessibleName(/^Aumentar/);
+    expect(down).toHaveAccessibleName(/^Reduzir/);
+    expect(
+      screen.getByText(/Aumentar e Reduzir movem o dado um passo, de d6 a d12/),
+    ).toBeVisible();
+    // One word on each of the four columns.
+    expect(screen.getAllByText('Aumentar')).toHaveLength(4);
+    expect(screen.getAllByText('Reduzir')).toHaveLength(4);
+  });
+
   it('writes the name of every state under its icon and lists the active ones', () => {
     attrs(base());
     const state = within(card().getByRole('group', { name: 'Estado' }));
@@ -980,6 +997,20 @@ describe('AffinitiesCard', () => {
       // Beside the cell, not inside the menu.
       expect(label.previousElementSibling).toHaveClass('affinity-cell');
     }
+  });
+
+  it('keeps a visible key to the four badges, with Guarda on or off', () => {
+    const { unmount } = render(
+      <Harness initial={base()}>{(p) => <AffinitiesCard {...p} />}</Harness>,
+    );
+    const key = () => document.querySelector('[data-affinity-key]')!;
+    expect(key()).toBeVisible();
+    expect(key().textContent).toBe(
+      'Toque num ícone para marcar. RS Resistente · IM Imune · AB Absorve · VU Vulnerável.',
+    );
+    unmount();
+    aff(base({ guard: true }));
+    expect(key()).toBeVisible();
   });
 
   it('explains Guarda in one line, only while it is on', () => {

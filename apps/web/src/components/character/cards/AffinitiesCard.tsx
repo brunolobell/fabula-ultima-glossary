@@ -114,8 +114,19 @@ export function AffinitiesCard({
           );
         })}
       </div>
+      {/* The key for the badges: a phone has no hover and the legend below may
+          be closed. */}
+      <p className="mt-3 text-meta text-muted" data-affinity-key>
+        Toque num ícone para marcar.{' '}
+        {CODES.map((c, i) => (
+          <span key={c}>
+            <strong className="text-ink">{c}</strong> {CODE_NAME[c]}
+            {i < CODES.length - 1 ? ' · ' : '.'}
+          </span>
+        ))}
+      </p>
       {character.guard && (
-        <p className="mt-3 text-meta">
+        <p className="mt-2 text-meta">
           Guarda ligada: resistência a todo dano (RS); a Vulnerabilidade vira
           dano normal. As células tracejadas mudaram por causa dela, e o que
           você marcou continua guardado.

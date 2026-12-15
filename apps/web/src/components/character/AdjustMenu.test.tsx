@@ -58,6 +58,15 @@ describe('the Ajustes menu', () => {
     expect(icon()).toHaveFocus();
   });
 
+  it('names itself in words from sm up, and by the icon alone on a phone', async () => {
+    await openEditor();
+    // The accessible name is the same either way.
+    expect(icon()).toHaveAccessibleName('Ajustes');
+    const word = within(icon()).getByText('Ajustes');
+    expect(word).toHaveClass('hidden', 'sm:inline');
+    expect(icon()).toHaveClass('px-3', 'sm:px-4');
+  });
+
   it('is in Jogar too', async () => {
     await openEditor({}, '?modo=jogar');
     expect(icon()).toBeInTheDocument();
