@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newCharacter, type Character } from './model';
+import { customWeaponRules } from '../../../../api/src/database/seed-data/weapon-forge-data';
+import { computeCustom, emptyForms } from '../weaponForge';
+import { weaponFromForms } from './customWeapon';
+import { CUSTOM_WEAPON_SLUG, newCharacter, type Character } from './model';
 import { addTypedSpell, type SpellGroup } from './spells';
 import {
   FILE_FORMAT,
@@ -768,6 +771,57 @@ describe('equipment', () => {
     ['slots that are not an object', { slots: 'x' }],
   ])('refuses equipment that is %s', (_, equipment) => {
     expect(typeof parsed({ equipment })).toBe('string');
+  });
+});
+
+describe('a forged weapon in the equipment', () => {
+  beforeEach(() => localStorage.clear());
+
+  const forms = emptyForms(customWeaponRules);
+  forms[0] = {
+    ...forms[0],
+    category: 'Espadas',
+    customizations: ['certeira', 'poderosa', 'aumento-na-defesa'],
+  };
+  const custom = weaponFromForms(computeCustom(customWeaponRules, forms), forms);
+  const withWeapon = (patch: object = {}): Character => {
+    const ch = newCharacter('a', T0);
+    return {
+      ...ch,
+      equipment: {
+        items: [
+          {
+            id: 'w1',
+            slug: CUSTOM_WEAPON_SLUG,
+            name: 'Lâmina',
+            paid: 300,
+            custom: { ...custom, ...patch },
+          },
+        ],
+        slots: { ...ch.equipment.slots, mainHand: 'w1' },
+      },
+    };
+  };
+  const file = (character: object) =>
+    JSON.stringify({ format: FILE_FORMAT, version: 1, character });
+
+  it('round-trips through storage and the file, still version 1', () => {
+    const ch = withWeapon();
+    saveCharacter(ch);
+    expect(loadCharacter('a')?.equipment).toEqual(ch.equipment);
+    const parsed = parseFile(exportFile(ch), 'b', T1);
+    expect(parsed.ok && parsed.character.equipment).toEqual(ch.equipment);
+    expect(FILE_VERSION).toBe(1);
+  });
+
+  it.each([
+    ['stats missing', { stats: [] }],
+    ['one choice form only', { forms: [custom.forms[0]] }],
+    ['a stat that is not a number', { stats: [{ ...custom.stats[0], damage: 'x' }] }],
+    ['an unknown attribute', { stats: [{ ...custom.stats[0], attributes: ['DES', 'X'] }] }],
+  ])('refuses a weapon with %s', (_, patch) => {
+    const result = parseFile(file(withWeapon(patch)), 'b', T1);
+    expect(result.ok).toBe(false);
   });
 });
 

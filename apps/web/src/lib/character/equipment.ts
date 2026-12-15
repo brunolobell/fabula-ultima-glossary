@@ -4,6 +4,7 @@ import type {
   EquipmentDetails,
 } from '../../api/types';
 import { classTraitsOf } from '../classTraits';
+import { customDetails, customMissingTrait } from './customWeapon';
 import {
   MAX_COUNT,
   SLOT_IDS,
@@ -40,6 +41,14 @@ export function detailsOf(
     : undefined;
 }
 
+/** The Equipment data of an owned item: a forged weapon carries its own. */
+export function itemDetails(
+  item: OwnedItem,
+  lookup: Lookup,
+): EquipmentDetails | undefined {
+  return item.custom ? customDetails(item) : detailsOf(item.slug, lookup);
+}
+
 /** The item in `slot`, if any. */
 export function itemIn(ch: Character, slot: SlotId): OwnedItem | undefined {
   const id = ch.equipment.slots[slot];
@@ -48,7 +57,7 @@ export function itemIn(ch: Character, slot: SlotId): OwnedItem | undefined {
 
 function detailsIn(ch: Character, slot: SlotId, lookup: Lookup) {
   const item = itemIn(ch, slot);
-  return item && detailsOf(item.slug, lookup);
+  return item && itemDetails(item, lookup);
 }
 
 /** The main hand holds a two-handed weapon, so the off hand stays empty. */
@@ -111,7 +120,7 @@ export function canEquip(
   lookup: Lookup,
 ): boolean {
   const item = ch.equipment.items.find((i) => i.id === itemId);
-  const details = item && detailsOf(item.slug, lookup);
+  const details = item && itemDetails(item, lookup);
   return !!details && fits(ch, details, slot, lookup);
 }
 
@@ -236,7 +245,7 @@ export function equippedNumbers(
   };
   for (const slot of SLOT_IDS) {
     const item = itemIn(ch, slot);
-    const d = item && detailsOf(item.slug, lookup);
+    const d = item && itemDetails(item, lookup);
     if (!item || !d || !fitsSlot(ch, slot, lookup)) continue;
     let unreadable = false;
     const read = (
@@ -257,6 +266,11 @@ export function equippedNumbers(
       out.bonusDefesa += read(d.defense, shieldBonus) ?? 0;
       out.bonusDefMagica += read(d.magicDefense, shieldBonus) ?? 0;
     }
+    if (item.custom) {
+      // Aumento na Defesa and Defesa Mágica; Form I only.
+      out.bonusDefesa += item.custom.stats[0].defense;
+      out.bonusDefMagica += item.custom.stats[0].magicDefense;
+    }
     if (unreadable) out.unreadable.push(item.name);
   }
   return out;
@@ -268,6 +282,17 @@ export function characterTraits(ch: Character, lookup: Lookup): ClassTrait[] {
     const entry = lookup(c.slug);
     return entry?.type === 'class' ? classTraitsOf(entry) : [];
   });
+}
+
+/** `missingTrait` for an owned item: a forged weapon checks each of its Forms. */
+export function itemMissingTrait(
+  item: OwnedItem,
+  lookup: Lookup,
+  classTraits: readonly ClassTrait[],
+): ClassTrait | null {
+  if (item.custom) return customMissingTrait(item.custom, classTraits);
+  const d = detailsOf(item.slug, lookup);
+  return d ? missingTrait(d, classTraits) : null;
 }
 
 /** The benefit a martial item needs and no Class gives; null when it may be used. */
@@ -295,8 +320,8 @@ export function martialWarnings(
   classTraits: readonly ClassTrait[],
 ): Record<SlotId, boolean> {
   const warns = (slot: SlotId) => {
-    const d = detailsIn(ch, slot, lookup);
-    return !!d && !!missingTrait(d, classTraits);
+    const item = itemIn(ch, slot);
+    return !!item && !!itemMissingTrait(item, lookup, classTraits);
   };
   return {
     mainHand: warns('mainHand'),

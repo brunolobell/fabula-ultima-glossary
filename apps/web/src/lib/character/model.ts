@@ -1,6 +1,7 @@
 import type { DamageType, Species } from '../../api/types';
 import type { ConditionId } from '../conditions';
 import type { CharacterFeature } from '../features';
+import type { CustomForms, WeaponStats } from '../weaponForge';
 
 export type AttributeKey = 'des' | 'vig' | 'ast' | 'von';
 export type Die = 6 | 8 | 10 | 12;
@@ -49,6 +50,22 @@ export interface SpellPick {
   typed: TypedSpell | null;
 }
 
+/** The `slug` of an owned Custom Weapon: it is no Entry, and no slug has an "@". */
+export const CUSTOM_WEAPON_SLUG = '@arma-personalizada';
+
+/** The name a forged weapon has until the player types another. */
+export const DEFAULT_CUSTOM_NAME = 'Arma personalizada';
+
+/**
+ * A weapon forged in the Weapon Forge. `forms` are the choices (so it can be
+ * edited) and `stats` what they came to when it was forged: one entry per Form
+ * (two with Mutável). Form I drives the sheet; Form II is text.
+ */
+export interface CustomWeapon {
+  forms: CustomForms;
+  stats: WeaponStats[];
+}
+
 export interface OwnedItem {
   /** Tells apart two copies of the same Equipment. */
   id: string;
@@ -56,6 +73,8 @@ export interface OwnedItem {
   name: string;
   /** Zênites taken when it was bought; absent = nothing to give back. */
   paid?: number;
+  /** Set on a forged weapon, which has no Entry (`slug` is `CUSTOM_WEAPON_SLUG`). */
+  custom?: CustomWeapon;
 }
 
 export type SlotId = 'mainHand' | 'offHand' | 'armor' | 'accessory';

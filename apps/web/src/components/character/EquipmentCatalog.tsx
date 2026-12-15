@@ -47,11 +47,17 @@ export function EquipmentCatalog({
   character,
   update,
   entries,
+  onForge,
+  forgeStatus = '',
 }: {
   character: Character;
   update: Edit;
   /** The whole entry index. */
   entries: EntrySummary[];
+  /** Opens the Custom Weapon forge; absent when its Rule is missing. */
+  onForge?: () => void;
+  /** What the forge last did, said politely after the dialog closes. */
+  forgeStatus?: string;
 }) {
   const headingId = useId();
   const [filters, setFilters] = useState<Selection>({});
@@ -110,7 +116,17 @@ export function EquipmentCatalog({
       <h2 id={headingId} className="h-tertiary">
         Adicionar item
       </h2>
-      <label className="flex flex-col gap-1">
+      {onForge && (
+        <>
+          <button type="button" className="chip" onClick={onForge}>
+            Forjar arma personalizada
+          </button>
+          <p className="mt-1 text-meta" aria-live="polite">
+            {forgeStatus}
+          </p>
+        </>
+      )}
+      <label className="mt-2 flex flex-col gap-1">
         <span className={LABEL}>Nome</span>
         <input
           type="search"

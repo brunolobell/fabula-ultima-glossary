@@ -1,6 +1,7 @@
 import type { DamageType, Species } from '../../api/types';
 import { CONDITIONS } from '../conditions';
 import { DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
+import type { CustomForm, WeaponStats } from '../weaponForge';
 import {
   FEATURE_KINDS,
   FLAVORS,
@@ -23,6 +24,7 @@ import {
   type Character,
   type CharacterEquipment,
   type ClassPick,
+  type CustomWeapon,
   type Die,
   type Emotion,
   type EntryRef,
@@ -49,6 +51,7 @@ const EMOTIONS: Emotion[] = [
   'odio',
 ];
 const AFFINITY_CODES: AffinityCode[] = ['RS', 'IM', 'AB', 'VU'];
+const WEAPON_ATTRIBUTES = ['DES', 'VIG', 'AST', 'VON'] as const;
 const SPECIES = Object.keys(SPECIES_LABEL) as Species[];
 const FEATURE_KIND_IDS = FEATURE_KINDS.map((k) => k.id);
 const FLAVOR_IDS = FLAVORS.map((f) => f.id);
@@ -204,12 +207,60 @@ function spellPick(v: unknown): SpellPick {
   };
 }
 
+const RANGES = ['melee', 'ranged'] as const;
+
+function customForm(v: unknown): CustomForm {
+  if (!isObj(v)) return fail();
+  return {
+    category: required(v.category),
+    range: oneOf(v.range, RANGES),
+    accuracy: required(v.accuracy),
+    customizations: list(v.customizations, required),
+    damageType: v.damageType === null ? null : required(v.damageType),
+  };
+}
+
+function weaponStats(v: unknown): WeaponStats {
+  if (!isObj(v)) return fail();
+  if (!Array.isArray(v.attributes) || v.attributes.length !== 2) return fail();
+  const [a, b] = v.attributes.map((x) => oneOf(x, WEAPON_ATTRIBUTES));
+  const feature = v.feature ?? null;
+  if (feature !== null && !isObj(feature)) return fail();
+  return {
+    category: required(v.category),
+    range: oneOf(v.range, RANGES),
+    hands: 2,
+    attributes: [a, b],
+    accuracyBonus: int(v.accuracyBonus, 0, MAX_OFFSET),
+    damage: int(v.damage, 0, MAX_OFFSET),
+    damageType: required(v.damageType),
+    defense: int(v.defense, 0, MAX_OFFSET),
+    magicDefense: int(v.magicDefense, 0, MAX_OFFSET),
+    martial: oneOf(v.martial, [true, false]),
+    doubleAttack: oneOf(v.doubleAttack, [true, false]),
+    feature:
+      feature === null
+        ? null
+        : { name: required(feature.name), summary: required(feature.summary) },
+  };
+}
+
+/** A forged weapon: both choice forms, and one or two stat blocks. */
+function customWeapon(v: unknown): CustomWeapon {
+  if (!isObj(v)) return fail();
+  const forms = list(v.forms, customForm);
+  const stats = list(v.stats, weaponStats);
+  if (forms.length !== 2 || stats.length < 1 || stats.length > 2) return fail();
+  return { forms: [forms[0], forms[1]], stats };
+}
+
 function ownedItem(v: unknown): OwnedItem {
   if (!isObj(v)) return fail();
   return {
     id: required(v.id),
     ...ref(v),
     ...(v.paid === undefined ? {} : { paid: count(v.paid, 0) }),
+    ...(v.custom === undefined ? {} : { custom: customWeapon(v.custom) }),
   };
 }
 

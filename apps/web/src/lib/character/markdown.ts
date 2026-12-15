@@ -5,11 +5,13 @@ import type {
   Die,
   Emotion,
   EntryRef,
+  OwnedItem,
   SpellPick,
 } from './model';
+import { customSummary } from './customWeapon';
 import { SLOT_LABEL, itemIn } from './equipment';
 import { classLevel } from './levels';
-import { displayName, SLOT_IDS } from './model';
+import { DEFAULT_CUSTOM_NAME, displayName, SLOT_IDS } from './model';
 import { ATTRIBUTE_LABEL, currentValue } from './stats';
 import { CONDITIONS, GUARD } from '../conditions';
 import { DAMAGE_LABEL, DAMAGE_ORDER, SPECIES_LABEL } from '../creatures';
@@ -76,19 +78,33 @@ function stateText(ch: Character): string {
   ].join(' · ');
 }
 
-/** A line per filled slot, then the Mochila. */
+/** A forged weapon: its name, then a line per Form, indented under it. */
+function itemLines(prefix: string, item: OwnedItem): string[] {
+  if (!item.custom) return [`- **${prefix}:** ${item.name}`];
+  const name =
+    item.name === DEFAULT_CUSTOM_NAME
+      ? item.name
+      : `${item.name} (arma personalizada)`;
+  return [
+    `- **${prefix}:** ${name}`,
+    ...customSummary(item.custom).map((line) => `  - ${line}`),
+  ];
+}
+
+/** A line per filled slot, then the Mochila (a forged weapon on its own line). */
 function equipmentLines(ch: Character): string[] {
   const worn = SLOT_IDS.flatMap((slot) => {
     const item = itemIn(ch, slot);
-    return item ? [`- **${SLOT_LABEL[slot]}:** ${item.name}`] : [];
+    return item ? itemLines(SLOT_LABEL[slot], item) : [];
   });
   const equipped = new Set(Object.values(ch.equipment.slots));
-  const bag = ch.equipment.items
-    .filter((i) => !equipped.has(i.id))
-    .map((i) => i.name);
-  return bag.length > 0
-    ? [...worn, `- **Mochila:** ${bag.join(', ')}`]
-    : worn;
+  const loose = ch.equipment.items.filter((i) => !equipped.has(i.id));
+  const bag = loose.filter((i) => !i.custom).map((i) => i.name);
+  return [
+    ...worn,
+    ...(bag.length > 0 ? [`- **Mochila:** ${bag.join(', ')}`] : []),
+    ...loose.filter((i) => i.custom).flatMap((i) => itemLines('Mochila', i)),
+  ];
 }
 
 /**
