@@ -7,6 +7,7 @@ import {
   MODE_STORAGE_KEY,
   readStoredMode,
   resolveView,
+  TABS,
   tabSearch,
   tabsFor,
   useBuilderView,
@@ -144,6 +145,26 @@ describe('resolveView: the order of the five rules', () => {
       'mesa',
     );
     expect(resolve('modo=montar&aba=mesa', noClass()).tab).toBe('classes');
+  });
+});
+
+describe('the purpose line of each tab', () => {
+  it('exists for every tab, short and without an em dash', () => {
+    for (const t of TABS) {
+      const text = t.purpose(noClass());
+      expect(text.length, t.id).toBeGreaterThan(10);
+      expect(text.length, t.id).toBeLessThanOrEqual(100);
+      expect(text, t.id).not.toContain('\u2014');
+    }
+  });
+
+  it('takes the Laços maximum from the character, never from the copy', () => {
+    const lacos = TABS.find((t) => t.id === 'lacos')!;
+    const at = (bonds: number) =>
+      lacos.purpose({ ...noClass(), initial: { pv: 0, pm: 0, pi: 0, bonds } });
+    expect(at(6)).toMatch(/^Até 6 Laços;/);
+    expect(at(3)).toMatch(/^Até 3 Laços;/);
+    expect(at(1)).toMatch(/^Até 1 Laço;/);
   });
 });
 

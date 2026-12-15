@@ -521,6 +521,62 @@ describe('Character Builder editor: tabs', () => {
   });
 });
 
+describe('Character Builder editor: what each tab is for', () => {
+  const purposeOf = (tab: string) => {
+    const panel = screen.getByRole('tabpanel');
+    const id = panel.getAttribute('aria-describedby');
+    expect(id).toBe(`proposito-${tab}`);
+    return document.getElementById(id!)!;
+  };
+
+  it('describes the open tab by one line outside the panel, in both modes', async () => {
+    await openEditor({ classes: [elementalistAt(1)] }, '?modo=montar');
+    expect(purposeOf('geral')).toHaveTextContent(/resumo da ficha/);
+    expect(screen.getByRole('tabpanel')).not.toContainElement(purposeOf('geral'));
+    openTab('Classes e Poderes');
+    expect(purposeOf('classes')).toHaveTextContent(
+      'Escolha as classes e os níveis dos Poderes; os níveis somam o nível do personagem.',
+    );
+    openTab('Laços');
+    expect(purposeOf('lacos')).toHaveTextContent(/^Até 6 Laços;/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Jogar' }));
+    // Laços is in both modes, so the Reader stays on it.
+    expect(purposeOf('lacos')).toHaveTextContent(/^Até 6 Laços;/);
+    openTab('Mesa');
+    expect(purposeOf('mesa')).toHaveTextContent(/O que muda durante o jogo/);
+    openTab('Poderes');
+    expect(purposeOf('poderes')).toHaveTextContent(/Só para ler à mesa/);
+  });
+
+  it('follows the Laços maximum of Valores iniciais', async () => {
+    await openEditor(
+      {
+        classes: [elementalistAt(1)],
+        initial: { pv: 0, pm: 0, pi: 0, bonds: 4 },
+      },
+      '?aba=lacos',
+    );
+    expect(purposeOf('lacos')).toHaveTextContent(/^Até 4 Laços;/);
+  });
+
+  it('links the guide with the book page on Montar tabs, once, and not in Jogar', async () => {
+    await openEditor({ classes: [elementalistAt(1)] }, '?modo=montar');
+    const link = await screen.findByRole('link', {
+      name: 'Guia Criar um personagem (p. 154 do livro)',
+    });
+    expect(link).toHaveAttribute('href', '/guias/criar-um-personagem');
+    openTab('Equipamento');
+    expect(screen.getAllByRole('link', { name: /Guia Criar um personagem/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Jogar' }));
+    expect(screen.queryByRole('link', { name: /Guia Criar um personagem/ })).toBeNull();
+  });
+
+  it('leaves the guide to the first-run link on Classes, so it is not offered twice', async () => {
+    await openEditor({}, '');
+    expect(screen.getAllByRole('link', { name: /guia Criar um personagem/i })).toHaveLength(1);
+  });
+});
+
 describe('Character Builder editor: layout', () => {
   it('puts the name, the mode switch and Exportar in the header, before the tabs', async () => {
     await openEditor({ classes: [elementalistAt(1)] });

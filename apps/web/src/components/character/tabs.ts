@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Character } from '../../lib/character/model';
+import { bondLimit, type Character } from '../../lib/character/model';
 
 /** Montar builds the character; Jogar plays it at the table. */
 export type Mode = 'montar' | 'jogar';
@@ -10,16 +10,64 @@ export const MODE_LABEL: Record<Mode, string> = {
   jogar: 'Jogar',
 };
 
+/**
+ * Every tab says what it is for in one calm line under the tab bar
+ * (`TabPurpose`). The line is part of the entry, so a new tab cannot leave it
+ * out; a number in it comes from the character, never from the copy.
+ */
 export const TABS = [
-  { id: 'geral', label: 'Visão geral' },
-  { id: 'classes', label: 'Classes e Poderes' },
-  { id: 'feiticos', label: 'Feitiços' },
-  { id: 'caracteristicas', label: 'Características' },
-  { id: 'equipamento', label: 'Equipamento' },
-  { id: 'lacos', label: 'Laços' },
-  { id: 'mesa', label: 'Mesa' },
-  { id: 'poderes', label: 'Poderes' },
-] as const;
+  {
+    id: 'geral',
+    label: 'Visão geral',
+    purpose: () =>
+      'Traços, benefícios das classes e o resumo da ficha, com o que ainda falta.',
+  },
+  {
+    id: 'classes',
+    label: 'Classes e Poderes',
+    purpose: () =>
+      'Escolha as classes e os níveis dos Poderes; os níveis somam o nível do personagem.',
+  },
+  {
+    id: 'feiticos',
+    label: 'Feitiços',
+    purpose: () => 'Os Poderes que dão Feitiços definem quantos você pode ter.',
+  },
+  {
+    id: 'caracteristicas',
+    label: 'Características',
+    purpose: () =>
+      'Danças, invocações e outras opções das classes, e a Peculiaridade.',
+  },
+  {
+    id: 'equipamento',
+    label: 'Equipamento',
+    purpose: () => 'Compre com zênites; itens marciais dependem das classes.',
+  },
+  {
+    id: 'lacos',
+    label: 'Laços',
+    purpose: (c: Character) => {
+      const max = bondLimit(c);
+      return `Até ${max} ${max === 1 ? 'Laço' : 'Laços'}; cada um tem no máximo uma emoção de cada par.`;
+    },
+  },
+  {
+    id: 'mesa',
+    label: 'Mesa',
+    purpose: () => 'O que muda durante o jogo: estado, recursos e dados.',
+  },
+  {
+    id: 'poderes',
+    label: 'Poderes',
+    purpose: () =>
+      'Só para ler à mesa; para escolher ou mudar Poderes, use Montar.',
+  },
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  purpose: (character: Character) => string;
+}[];
 export type TabId = (typeof TABS)[number]['id'];
 
 /** The tabs of each mode, in the order of the bar. */
@@ -206,3 +254,4 @@ export function useBuilderView(character: Character | null) {
 
 export const tabId = (tab: TabId) => `aba-${tab}`;
 export const panelId = (tab: TabId) => `painel-${tab}`;
+export const purposeId = (tab: TabId) => `proposito-${tab}`;

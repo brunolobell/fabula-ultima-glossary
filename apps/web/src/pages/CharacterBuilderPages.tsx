@@ -9,6 +9,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ClassDetails } from '../api/types';
 import { BondsTab } from '../components/character/BondsTab';
 import { BuilderTabs } from '../components/character/BuilderTabs';
+import { GUIDE_SLUG, TabPurpose } from '../components/character/TabPurpose';
 import { ClassesTab } from '../components/character/ClassesTab';
 import { EquipmentTab } from '../components/character/EquipmentTab';
 import { FeaturesTab } from '../components/character/FeaturesTab';
@@ -23,6 +24,7 @@ import { SpellsTab } from '../components/character/SpellsTab';
 import { UndoNotice } from '../components/character/UndoNotice';
 import {
   panelId,
+  purposeId,
   tabId,
   useBuilderView,
   type TabId,
@@ -288,11 +290,20 @@ function CharacterEditor({ id }: { id: string }) {
 
       <div className="mt-1">
         <BuilderTabs tabs={tabs} current={tab} onSelect={selectTab} />
+        <TabPurpose
+          tab={tab}
+          mode={mode}
+          character={character}
+          // The first run of Classes already links the guide under its picker.
+          guide={!(tab === 'classes' && character.classes.length === 0)}
+          guidePage={bySlug.get(GUIDE_SLUG)?.page}
+        />
         <div
           role="tabpanel"
           className="sheet-body"
           id={panelId(tab)}
           aria-labelledby={tabId(tab)}
+          aria-describedby={purposeId(tab)}
         >
           {index.isPending ? (
             <PageSkeleton />
