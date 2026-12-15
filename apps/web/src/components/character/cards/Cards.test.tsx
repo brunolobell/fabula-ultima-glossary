@@ -453,8 +453,12 @@ describe('Attribute dice and the state row', () => {
       </Harness>,
     );
   const card = () => within(screen.getByTestId('sheet'));
-  const die = (attr: string) =>
-    card().getByRole('combobox', { name: `${attr}: dado básico` });
+  /** A base die: the dropdowns sit behind the "Dados básicos" disclosure in Jogar. */
+  const die = (attr: string) => {
+    if (!card().queryByRole('combobox', { name: `${attr}: dado básico` }))
+      fireEvent.click(card().getByRole('button', { name: 'Dados básicos' }));
+    return card().getByRole('combobox', { name: `${attr}: dado básico` });
+  };
   /** The column of an Attribute in "Dados em jogo". */
   const row = (attr: string) =>
     card().getByText(attr, { selector: 'p' }).closest('li')!;
@@ -463,6 +467,9 @@ describe('Attribute dice and the state row', () => {
   it('has a dropdown per Attribute, in the order of the sheet, and no "Editar"', () => {
     attrs(base());
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    // Closed until asked for: Jogar keeps the dropdowns off the vitals.
+    expect(card().queryAllByRole('combobox')).toHaveLength(0);
+    fireEvent.click(card().getByRole('button', { name: 'Dados básicos' }));
     const selects = card().getAllByRole('combobox');
     expect(selects.map((s) => s.getAttribute('aria-label'))).toEqual([
       'DES: dado básico',
@@ -481,10 +488,11 @@ describe('Attribute dice and the state row', () => {
   it('lays the base dice and the dice in play out as four columns from 360 px', () => {
     attrs(base());
     const steps = row('DES').closest('ul')!;
+    die('DES');
     // The base dice are the header's third line, four across at any width.
     expect(die('DES').closest('ul')).toHaveClass('vitals-dice');
     expect(steps).toHaveClass('min-[360px]:grid-cols-4');
-    // Label, the die written out, then the two toggles.
+    // Label, the die in play, then the two toggles.
     expect([...row('DES').children].map((c) => c.tagName)).toEqual([
       'P',
       'P',
@@ -557,17 +565,18 @@ describe('Attribute dice and the state row', () => {
     fireEvent.click(lento);
     expect(last.conditions).toEqual(['lento']);
     expect(lento).toHaveAttribute('aria-pressed', 'true');
-    expect(within(row('DES')).getByText('d8 → d6')).toHaveAttribute(
+    // Dados em jogo says only the die in play; the base die is the header's.
+    expect(within(row('DES')).getByText('d6')).toHaveAttribute(
       'aria-hidden',
       'true',
     );
+    expect(within(row('DES')).queryByText(/→/)).toBeNull();
     expect(
-      within(row('DES')).getByText('dado básico d8, dado atual d6'),
+      within(row('DES')).getByText('dado atual d6, dado básico d8'),
     ).toHaveClass('sr-only');
     // The header says it beside the label of the dropdown.
-    expect(screen.getByText('→ d6')).toHaveAttribute('aria-hidden', 'true');
     expect(die('DES')).toHaveValue('8');
-    expect(within(row('AST')).queryByText(/→/)).toBeNull();
+    expect(screen.getByText('→ d6')).toHaveAttribute('aria-hidden', 'true');
     expect(within(row('AST')).getByText('d8')).toBeInTheDocument();
     expect(
       card().getByText('Lento: Reduz o dado de Destreza em um.'),
@@ -613,14 +622,14 @@ describe('Attribute dice and the state row', () => {
     fireEvent.click(up);
     expect(last.increased).toEqual(['vig']);
     expect(up).toHaveAttribute('aria-pressed', 'true');
-    expect(within(row('VIG')).getByText('d8 → d10')).toBeInTheDocument();
+    expect(within(row('VIG')).getByText('d10')).toBeInTheDocument();
     fireEvent.click(down);
     expect(last.decreased).toEqual(['vig']);
     expect(down).toHaveAttribute('aria-pressed', 'true');
-    expect(within(row('VIG')).queryByText(/→/)).toBeNull();
+    expect(within(row('VIG')).getByText('d8')).toBeInTheDocument();
     fireEvent.click(up);
     expect(last.increased).toEqual([]);
-    expect(within(row('VIG')).getByText('d8 → d6')).toBeInTheDocument();
+    expect(within(row('VIG')).getByText('d6')).toBeInTheDocument();
     fireEvent.click(down);
     expect(last.decreased).toEqual([]);
   });

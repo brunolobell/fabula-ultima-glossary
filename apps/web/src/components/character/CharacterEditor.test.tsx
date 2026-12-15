@@ -544,6 +544,44 @@ describe('Character Builder editor: layout', () => {
     ).toBeInTheDocument();
   });
 
+  it('has no name, pronouns or level fields in the header in Jogar: the name is the title and the level is read', async () => {
+    await openEditor(
+      { name: 'Lyra', pronouns: 'ela', level: 7, classes: [elementalistAt(1)] },
+      '?modo=jogar&aba=mesa',
+    );
+    for (const name of ['Nome', 'Pronomes', 'Nv'])
+      expect(header().queryByLabelText(name)).toBeNull();
+    expect(
+      header().getByRole('heading', { level: 1, name: 'Lyra' }),
+    ).toBeInTheDocument();
+    expect(header().getByText('Nv').parentElement).toHaveTextContent('Nv 7');
+  });
+
+  it('folds the base dice behind a closed "Dados básicos" disclosure in Jogar', async () => {
+    await openEditor({ classes: [elementalistAt(1)] }, '?modo=jogar&aba=mesa');
+    const toggle = header().getByRole('button', { name: 'Dados básicos' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(header().queryByRole('list', { name: 'Atributos' })).toBeNull();
+    // Defesa and the rest stay on show beside it.
+    expect(stat('Defesa')).toBe('8');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute(
+      'aria-controls',
+      header().getByRole('list', { name: 'Atributos' }).id,
+    );
+    expect(header().getByLabelText('DES: dado básico')).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(header().queryByRole('list', { name: 'Atributos' })).toBeNull();
+  });
+
+  it('keeps the base dice open in Montar, with no disclosure', async () => {
+    await openEditor({}, '?modo=montar&aba=geral');
+    expect(header().queryByRole('button', { name: 'Dados básicos' })).toBeNull();
+    expect(header().getByRole('list', { name: 'Atributos' })).toBeInTheDocument();
+    expect(header().getByLabelText('Nome')).toBeInTheDocument();
+  });
+
   it('keeps the numbers in the header and out of the cards that are gone', async () => {
     await openEditor({}, '?aba=geral');
     expect(stat('PV')).toBe('45');
@@ -1324,7 +1362,7 @@ describe('Character Builder editor: the dice notice', () => {
     attributes: { des: 12, ast: 6, vig: 8, von: 6 },
   };
 
-  it.each(['?aba=equipamento', '?aba=geral', '?modo=jogar'])(
+  it.each(['?aba=equipamento', '?aba=geral'])(
     'shows in the header whichever the view (%s), next to the dice',
     async (search) => {
       await openEditor(badDice, search);
@@ -1334,6 +1372,15 @@ describe('Character Builder editor: the dice notice', () => {
       expect(header().getByLabelText('DES: dado básico')).toHaveValue('12');
     },
   );
+
+  it('shows in the header in Jogar too, with the dice behind their disclosure', async () => {
+    await openEditor(badDice, '?modo=jogar');
+    expect(
+      header().getByText(/Os dados não combinam com o nível\./),
+    ).toBeInTheDocument();
+    fireEvent.click(header().getByRole('button', { name: 'Dados básicos' }));
+    expect(header().getByLabelText('DES: dado básico')).toHaveValue('12');
+  });
 });
 
 describe('Character Builder editor: the pinned strip in Jogar', () => {

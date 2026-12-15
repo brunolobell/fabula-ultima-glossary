@@ -16,14 +16,15 @@ import { useExportActions } from './useExportActions';
 import { ModeSwitch } from './ModeSwitch';
 import { DiceFitNotice } from './cards/AttributesCard';
 import { Notice } from './Notice';
-import type { Edit } from './shared';
+import { LABEL, type Edit } from './shared';
 import type { Mode } from './tabs';
 import { VitalsStrip } from './VitalsStrip';
 
 /**
  * The compact sheet header: the way back, the export menu, the mode switch and
- * three lines: the title (the name), the vitals bar (with the name, pronouns
- * and level fields) and the base dice. It renders from the character alone, so
+ * three lines: the title (the name, and the level in Jogar), the vitals bar
+ * (in Montar with the name, pronouns and level fields and the base dice; in
+ * Jogar with the dice behind a closed disclosure). It renders from the character alone, so
  * it is there while the entry index loads (`stats` is then null and the vitals are
  * one skeleton line).
  */
@@ -177,10 +178,15 @@ export function SheetHeader({
         <DiceFitNotice character={character} />
       </div>
 
-      <div className="sheet-title">
-        {/* The name is the page's heading; the fields that edit it are in the
-            vitals bar. */}
+      <div className="sheet-title" data-mode={mode}>
+        {/* The name is the page's heading; in Montar the fields that edit it
+            are in the vitals bar, in Jogar the level is read here. */}
         <h1 className="h-main">{name}</h1>
+        {mode === 'jogar' && (
+          <p className="sheet-level">
+            <span className={LABEL}>Nv</span> {character.level}
+          </p>
+        )}
       </div>
 
       <div className="sheet-mode">

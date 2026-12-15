@@ -41,8 +41,9 @@ export function DiceFitNotice({ character }: { character: Character }) {
 }
 
 /**
- * One Attribute in play: its label, the die written out ("d8" or "d8 → d6"
- * when a Condition or a step changes it) and the two step toggles.
+ * One Attribute in play: its label, the die in play ("d6", in the link colour
+ * when a Condition or a step moved it off the base die, which the header's
+ * "Dados básicos" holds) and the two step toggles.
  */
 function StepColumn({
   attr,
@@ -57,17 +58,19 @@ function StepColumn({
 }) {
   const name = ATTRIBUTE_LABEL[attr];
   const base = character.attributes[attr];
+  const moved = current !== base;
   return (
     <li className="min-w-0">
       <p className={`${LABEL} leading-6`}>{name}</p>
-      <p className="whitespace-nowrap font-bold tabular-nums">
-        <span aria-hidden="true">
-          {current === base ? `d${base}` : `d${base} → d${current}`}
-        </span>
+      <p
+        className={`whitespace-nowrap font-bold tabular-nums${moved ? ' text-primary' : ''}`}
+        data-moved={moved ? '' : undefined}
+      >
+        <span aria-hidden="true">{`d${current}`}</span>
         <span className="sr-only">
-          {current === base
-            ? `dado d${base}`
-            : `dado básico d${base}, dado atual d${current}`}
+          {moved
+            ? `dado atual d${current}, dado básico d${base}`
+            : `dado d${current}`}
         </span>
       </p>
       <div className="mt-1 flex flex-wrap gap-1">
@@ -102,7 +105,7 @@ function StepColumn({
   );
 }
 
-/** Jogar, Mesa, "Dados em jogo": the current dice and the two step toggles of each. */
+/** Jogar, Mesa, "Dados em jogo": the die in play and the two step toggles of each. */
 export function AttributeSteps({
   character,
   update,

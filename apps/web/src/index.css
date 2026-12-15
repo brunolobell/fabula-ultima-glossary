@@ -1053,6 +1053,23 @@
     min-width: 0;
     margin-top: 6px;
   }
+  /* Jogar: the level is read, not edited, at the right end of the title (above
+     its rule); the heading leaves room for it so a long name never runs under. */
+  .sheet-title[data-mode='jogar'] {
+    position: relative;
+  }
+  .sheet-title[data-mode='jogar'] .h-main {
+    padding-right: 4.5rem;
+  }
+  .sheet-level {
+    position: absolute;
+    right: 0;
+    bottom: 16px;
+    margin: 0;
+    color: var(--ink-muted);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
   /* First line of the vitals bar: the name, pronouns and level fields. */
   .vitals > .sheet-identity {
     flex: 1 1 100%;
@@ -1291,6 +1308,33 @@
     flex-wrap: wrap;
     gap: 4px 20px;
     margin: 0;
+  }
+  /* Jogar: Defesa, Def.M and Iniciativa with the "Dados básicos" toggle at the
+     right end; on a narrow phone the toggle wraps to a row of its own. */
+  .vitals-meta {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .vitals-meta .vitals-derived {
+    gap: 4px 12px;
+  }
+  .dice-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 4px;
+    background: transparent;
+    border: 0;
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
   }
   .vital-pair {
     display: flex;

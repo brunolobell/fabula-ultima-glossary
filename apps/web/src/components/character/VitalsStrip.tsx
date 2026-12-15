@@ -8,7 +8,7 @@ import {
 } from '../../lib/character/stats';
 import { CRISIS } from '../../lib/conditions';
 import { CompactVitals } from './CompactVitals';
-import { AttributeDiceRow } from './AttributeDiceRow';
+import { AttributeDiceRow, DiceDisclosure } from './AttributeDiceRow';
 import { IdentityInputs } from './cards/IdentityCard';
 import { Stepper } from './Stepper';
 import { LABEL, type Edit } from './shared';
@@ -44,16 +44,17 @@ export function DerivedPairs({
 }
 
 /**
- * The vitals bar of the sheet header, in both modes: the name, pronouns and
- * level fields (`IdentityInputs`, always, even while the entries load), PV, PM
- * and PI with Defesa, Def.M and Iniciativa, then the attribute dice
- * (`AttributeDiceRow`, always). Montar: the maxima as a stat bar
- * (builders watch them move with the dice and the Class benefits), read-only.
- * Jogar: PV, PM and PI as tone blocks with a decrease, the current value, the
- * maximum and an increase; below `sm`, three narrow columns with a readout, a
- * decrease and an increase, the exact number being in the quick panel the
- * readout opens (`CompactVitals`). A `null` `stats` (the entries are loading) is one
- * skeleton line. `targetRef` is what the pinned strip watches.
+ * The vitals bar of the sheet header. Montar: the name, pronouns and level
+ * fields (`IdentityInputs`, even while the entries load), the maxima of PV, PM
+ * and PI as a stat bar (builders watch them move with the dice and the Class
+ * benefits), Defesa, Def.M and Iniciativa, then the four base dice
+ * (`AttributeDiceRow`, always open). Jogar has no fields and no dice on show:
+ * PV, PM and PI as tone blocks with a decrease, the current value, the maximum
+ * and an increase (below `sm`, three narrow columns with a readout, a decrease
+ * and an increase, the exact number being in the quick panel the readout opens,
+ * `CompactVitals`), then Defesa, Def.M and Iniciativa with the closed "Dados
+ * básicos" disclosure (`DiceDisclosure`). A `null` `stats` (the entries are
+ * loading) is one skeleton line. `targetRef` is what the pinned strip watches.
  */
 export function VitalsStrip({
   character,
@@ -70,7 +71,11 @@ export function VitalsStrip({
 }) {
   const ids = useId();
   const compact = useCompactVitals();
-  const identity = <IdentityInputs character={character} update={update} />;
+  // The fields are for building; at the table the title says who it is.
+  const identity =
+    mode === 'montar' ? (
+      <IdentityInputs character={character} update={update} />
+    ) : null;
   if (!stats) {
     return (
       <div ref={targetRef} className="vitals" aria-busy="true">
@@ -121,22 +126,21 @@ export function VitalsStrip({
   if (compact) {
     return (
       <div ref={targetRef} className="vitals" data-mode="jogar">
-        {identity}
         <CompactVitals
           character={character}
           update={update}
           stats={stats}
           crisis={crisis}
         />
-        <DerivedPairs stats={stats} />
-        <AttributeDiceRow character={character} update={update} />
+        <DiceDisclosure character={character} update={update}>
+          <DerivedPairs stats={stats} />
+        </DiceDisclosure>
       </div>
     );
   }
 
   return (
     <div ref={targetRef} className="vitals" data-mode="jogar">
-      {identity}
       <div className="vital-blocks">
         {VITALS.map(({ stat, label, icon: Icon, tone }) => (
           <div
@@ -190,8 +194,9 @@ export function VitalsStrip({
           </div>
         ))}
       </div>
-      <DerivedPairs stats={stats} />
-      <AttributeDiceRow character={character} update={update} />
+      <DiceDisclosure character={character} update={update}>
+        <DerivedPairs stats={stats} />
+      </DiceDisclosure>
     </div>
   );
 }
