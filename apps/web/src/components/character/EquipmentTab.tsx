@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { Link } from 'react-router-dom';
 import type { EntrySummary } from '../../api/types';
 import {
   budget,
@@ -12,9 +11,9 @@ import {
   type OwnedItem,
 } from '../../lib/character/model';
 import { removedLabel } from '../../lib/character/undoLabels';
-import { entryPath } from '../../lib/entryTypes';
 import { equipmentPrice } from '../../lib/statCells';
 import { MissingEntry } from './ClassCard';
+import { EntryLink } from './EntryLink';
 import { EquipmentCatalog } from './EquipmentCatalog';
 import { EquipmentSlots } from './EquipmentSlots';
 import { NumberInput } from './NumberInput';
@@ -68,9 +67,7 @@ function Backpack({ character, update, bySlug }: Props) {
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <Link to={entryPath(entry)} className="tap">
-                        {entry.name}
-                      </Link>
+                      <EntryLink entry={entry} />
                       <p className="text-meta tabular-nums">{equipmentPrice(details)}</p>
                     </div>
                     <button

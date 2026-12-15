@@ -1,5 +1,4 @@
 import { useId, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { EntrySummary, EquipmentDetails } from '../../api/types';
 import {
   addItem,
@@ -10,7 +9,6 @@ import {
 import { newId } from '../../lib/character/id';
 import type { Character } from '../../lib/character/model';
 import { CLASS_TRAIT_LABEL } from '../../lib/classTraits';
-import { entryPath } from '../../lib/entryTypes';
 import { filterByMaxPrice, maxPriceFromParam } from '../../lib/equipmentOrder';
 import { shopSpecs } from '../../lib/equipmentShopFilters';
 import { toggleSelection } from '../../lib/forgeFilters';
@@ -22,6 +20,7 @@ import {
 } from '../../lib/listFilters';
 import { equipmentPrice } from '../../lib/statCells';
 import { ListFilters } from '../ListFilters';
+import { EntryLink } from './EntryLink';
 import { LABEL, type Edit } from './shared';
 
 /** The results shown at first, and added by each "Mostrar mais". */
@@ -205,9 +204,7 @@ export function EquipmentCatalog({
                 className="flex flex-wrap items-center justify-between gap-2 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <Link to={entryPath(entry)} className="tap">
-                    {entry.name}
-                  </Link>
+                  <EntryLink entry={entry} />
                   <p className="text-meta tabular-nums">
                     {equipmentPrice(d)}
                     {d.rarity === 'rare' && ' · raro'}

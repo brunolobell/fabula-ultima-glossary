@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { Link } from 'react-router-dom';
 import type { EntrySummary, EquipmentDetails } from '../../api/types';
 import { decorateChecks } from '../../lib/check';
 import {
@@ -24,7 +23,7 @@ import {
 } from '../../lib/character/model';
 import { currentDice } from '../../lib/character/stats';
 import { removedLabel } from '../../lib/character/undoLabels';
-import { entryPath } from '../../lib/entryTypes';
+import { EntryLink } from './EntryLink';
 import { LiveRegion, Notice } from './Notice';
 import { LABEL, type Edit } from './shared';
 
@@ -189,15 +188,9 @@ export function EquipmentSlots({
                   >
                     Remover
                   </button>
-                  {entry && (
-                    <Link
-                      to={entryPath(entry)}
-                      className="tap"
-                      aria-label={`Abrir página de ${entry.name}`}
-                    >
-                      Abrir página
-                    </Link>
-                  )}
+                  {/* The select cannot hold a link, so the name is one here:
+                      it opens the page and shows the summary on hover. */}
+                  {entry && <EntryLink entry={entry} />}
                 </div>
               )}
             </li>

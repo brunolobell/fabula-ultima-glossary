@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntrySummary } from '../../api/types';
@@ -96,18 +102,24 @@ describe('Equipamento tab', () => {
     await openTab();
     expect(derived('Defesa')).toBe('8');
     add('Camisa de seda');
-    expect(region('Mochila').getByText('Camisa de seda')).toBeInTheDocument();
+    expect(
+      region('Mochila').getByRole('link', { name: 'Camisa de seda' }),
+    ).toBeInTheDocument();
     expect(region('Mochila').getByText('100z')).toBeInTheDocument();
     equipIn('Armadura', 'Camisa de seda');
     expect(derived('Defesa')).toBe('9');
     expect(derived('Def.M')).toBe('10');
     expect(derived('Iniciativa')).toBe('-1');
-    expect(region('Mochila').queryByText('Camisa de seda')).toBeNull();
+    expect(
+      region('Mochila').queryByRole('link', { name: 'Camisa de seda' }),
+    ).toBeNull();
     expect(saved().slots.armor).toBe(saved().items[0].id);
 
     equipIn('Armadura', '—');
     expect(derived('Defesa')).toBe('8');
-    expect(region('Mochila').getByText('Camisa de seda')).toBeInTheDocument();
+    expect(
+      region('Mochila').getByRole('link', { name: 'Camisa de seda' }),
+    ).toBeInTheDocument();
   });
 
   it('adds the same item twice', async () => {
@@ -142,7 +154,9 @@ describe('Equipamento tab', () => {
       'Ocupada pela arma de duas mãos',
     );
     expect(derived('Defesa')).toBe('8');
-    expect(region('Mochila').getByText('Escudo de bronze')).toBeInTheDocument();
+    expect(
+      region('Mochila').getByRole('link', { name: 'Escudo de bronze' }),
+    ).toBeInTheDocument();
     expect(saved().items).toHaveLength(2);
   });
 
@@ -483,6 +497,7 @@ describe('Equipamento catalog', () => {
         ({
           slug: `item-${i}`,
           name: `Item ${i}`,
+          summary: '',
           type: 'equipment',
           source: 'livro-basico',
           details: {
@@ -517,6 +532,7 @@ describe('Equipamento catalog: the unarmed attack', () => {
       ({
         slug,
         name,
+        summary: '',
         type: 'equipment',
         source: 'livro-basico',
         details: {
@@ -604,5 +620,60 @@ describe('Equipamento tab: martial items in the shop', () => {
   it('never blocks an item that is not martial', async () => {
     await openTab();
     expect(button('Camisa de seda')).not.toHaveAttribute('aria-disabled');
+  });
+});
+
+describe('Equipamento tab: item summaries on hover', () => {
+  /** Hover the name link, read the tooltip, leave. */
+  const hoverShows = (link: HTMLElement, text: string) => {
+    expect(link).toHaveAccessibleDescription(text);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(text);
+    fireEvent.pointerLeave(link.parentElement!);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  };
+
+  it('shows the summary of a shop item', async () => {
+    await openTab();
+    hoverShows(
+      region('Adicionar item').getByRole('link', { name: 'Camisa de seda' }),
+      'Camisa de seda.',
+    );
+  });
+
+  it('shows the summary of an item in the Mochila', async () => {
+    await openTab({ equipment: equipment(['camisa-de-seda']) });
+    hoverShows(
+      region('Mochila').getByRole('link', { name: 'Camisa de seda' }),
+      'Camisa de seda.',
+    );
+  });
+
+  it('shows the summary of an equipped item, by keyboard focus too', async () => {
+    await openTab({ equipment: equipment(['katana'], { mainHand: 0 }) });
+    const link = region('Equipado').getByRole('link', { name: 'Katana' });
+    hoverShows(link, 'Arma básica marcial.');
+    act(() => link.focus());
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Arma básica marcial.',
+    );
+    // The name is not repeated as the accessible name of the remove button.
+    expect(
+      region('Equipado').getByRole('button', { name: 'Remover Katana' }),
+    ).toBeInTheDocument();
+  });
+
+  it('has no link or tooltip for an equipped item whose Entry is gone', async () => {
+    await openTab({ equipment: equipment(['sumiu'], { mainHand: 0 }) });
+    expect(
+      region('Equipado').queryByRole('link', { name: 'Lâmina Perdida' }),
+    ).toBeNull();
+    expect(
+      region('Equipado').getByText('Entrada não encontrada: Lâmina Perdida', {
+        selector: 'p',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
