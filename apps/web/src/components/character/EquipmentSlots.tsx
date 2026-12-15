@@ -63,7 +63,7 @@ function slotWarnings(
 
 /**
  * "Equipado": a select per slot, with the attack of a weapon and the warnings
- * under it. "—" sends the item back to the Mochila; "Remover" drops it.
+ * under it. "Vazio" sends the item back to the Mochila; "Remover" drops it.
  */
 export function EquipmentSlots({
   character,
@@ -135,7 +135,7 @@ export function EquipmentSlots({
                   value={item?.id ?? ''}
                   onChange={(event) => choose(slot, event.target.value)}
                 >
-                  <option value="">—</option>
+                  <option value="">Vazio</option>
                   {character.equipment.items
                     .filter(
                       (i) =>

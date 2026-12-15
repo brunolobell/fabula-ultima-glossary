@@ -39,7 +39,7 @@ export function ExportToggle({
  * Copiar Markdown, Exportar arquivo and Foundry (a panel below the rows), with
  * the status line. The status is a polite live region that is always in the
  * page, so "Ficha copiada." is heard with the panel closed too; it is only
- * shown while the panel is open. Escape closes the panel.
+ * shown while the panel is open and has something to say. Escape closes the panel.
  */
 export function ExportPanel({
   open,
@@ -96,9 +96,10 @@ export function ExportPanel({
           </button>
         </div>
       )}
+      {/* No held line: with nothing to say the panel ends at its buttons. */}
       <p
         aria-live="polite"
-        className={open ? 'mt-1 min-h-[1lh] text-meta' : 'sr-only'}
+        className={open && actions.status ? 'mt-1 text-meta' : 'sr-only'}
       >
         {actions.status}
       </p>

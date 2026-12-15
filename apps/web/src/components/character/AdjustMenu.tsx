@@ -110,6 +110,8 @@ export function AdjustMenu({
       <Hint
         label="Ajustes"
         phrase="Efeitos dos Poderes e valores iniciais."
+        // The open menu says it better; the tip would sit over it.
+        suppressed={menuOpen}
       >
         {(describedBy) => (
           <button

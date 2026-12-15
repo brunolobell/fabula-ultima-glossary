@@ -555,7 +555,7 @@ describe('Feitiços tab: typed Spells', () => {
 
   it('offers only the Species Imitação Mágica copies from', async () => {
     await openEditor({ classes: [chimerist(1)] });
-    expect(speciesOptions()).toEqual(['—', 'Fera', 'Monstro', 'Planta']);
+    expect(speciesOptions()).toEqual(['Nenhuma', 'Fera', 'Monstro', 'Planta']);
   });
 
   it('offers four more with Domínio Quimérico, never Humanoide', async () => {
@@ -565,7 +565,7 @@ describe('Feitiços tab: typed Spells', () => {
       heroicSkills: [{ slug: 'dominio-quimerico', name: 'Domínio Quimérico' }],
     });
     expect(speciesOptions()).toEqual([
-      '—',
+      'Nenhuma',
       'Construto',
       'Demônio',
       'Elemental',
