@@ -1279,6 +1279,13 @@
     outline-offset: -2px;
   }
 
+  /* One line under the tab bar saying what the open tab is for (6.13). A
+     plain line, no card; the guide link joins it on Montar. */
+  .tab-purpose {
+    max-width: var(--measure);
+    padding-top: 8px;
+  }
+
   /* Vitals: a stat bar (6.4) under the name. Montar shows the maxima as chips
      and pairs; Jogar shows PV, PM and PI as tone rows with steppers. */
   .vitals {
