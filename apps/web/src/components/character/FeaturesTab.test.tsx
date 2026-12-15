@@ -119,7 +119,7 @@ describe('the Características tab', () => {
 
   it('is counted on Visão geral, with a link to the tab', async () => {
     await openEditor({ features: [DANCE, FLIGHT] }, '?aba=geral');
-    fireEvent.click(screen.getByRole('link', { name: 'Características: 2' }));
+    fireEvent.click(screen.getByRole('link', { name: /Características: 2 características/ }));
     expect(
       screen.getByRole('tab', { name: 'Características' }),
     ).toHaveAttribute('aria-selected', 'true');

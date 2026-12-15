@@ -1,55 +1,34 @@
-import { Link } from 'react-router-dom';
 import type { EntrySummary } from '../../api/types';
-import { classLevel } from '../../lib/character/levels';
-import { bondLimit, type Character } from '../../lib/character/model';
-import { spellGroups, supremeSpells } from '../../lib/character/spells';
+import type { Character } from '../../lib/character/model';
 import type { ClassLookup } from '../../lib/character/stats';
 import { TextField } from '../assembler/Fields';
 import { ClassBenefits } from './cards/IdentityCard';
 import { ClassCountWarning } from './ClassCountWarning';
 import { PlayLegend } from './PlayLegend';
+import { ProgressChecklist } from './ProgressChecklist';
 import type { Edit } from './shared';
-import { tabId, tabSearch, type TabId } from './tabs';
 
 /**
- * The "Visão geral" tab (Montar): the Class benefits to choose, the Traits, and a line per other tab.
+ * The "Visão geral" tab (Montar): the Class benefits to choose, the Traits, and the "O que falta" checklist.
  */
 export function OverviewTab({
   character,
   update,
   bySlug,
+  entries,
   classDetails,
   onPlay,
 }: {
   character: Character;
   update: Edit;
   bySlug: ReadonlyMap<string, EntrySummary>;
+  entries: EntrySummary[];
   classDetails: ClassLookup;
   /** Switches to Jogar. */
   onPlay: () => void;
 }) {
   const text = (field: 'identity' | 'theme' | 'origin') => (value: string) =>
     update((c) => ({ ...c, [field]: value }));
-  const classes =
-    character.classes.map((c) => `${c.name} ${classLevel(c)}`).join(' · ') ||
-    'nenhuma';
-  const lookup = (slug: string) => bySlug.get(slug);
-  // Picks whose Skill is gone are not counted.
-  const spells = spellGroups(character, lookup).reduce(
-    (sum, g) => sum + g.picks.length,
-    supremeSpells(character, lookup).length,
-  );
-  const owned = character.equipment.items.length;
-  const ownedText = `${owned} ${owned === 1 ? 'item' : 'itens'}`;
-  const summary: [string, TabId][] = [
-    [`Classes: ${classes}`, 'classes'],
-    [`Poderes Heroicos: ${character.heroicSkills.length}`, 'classes'],
-    [`Feitiços: ${spells}`, 'feiticos'],
-    [`Características: ${character.features.length}`, 'caracteristicas'],
-    [`Equipamento: ${ownedText}`, 'equipamento'],
-    [`Laços: ${character.bonds.length} de ${bondLimit(character)}`, 'lacos'],
-  ];
-
   return (
     <>
       <ClassBenefits
@@ -77,32 +56,14 @@ export function OverviewTab({
         />
       </div>
 
-      <h2 className="h-tertiary">Resumo</h2>
+      <h2 className="h-tertiary">O que falta</h2>
       <ClassCountWarning character={character} />
-      <ul className="grid gap-1">
-        {summary.map(([label, tab]) => (
-          <li key={label}>
-            <Link
-              to={{ search: tabSearch(tab, 'montar') }}
-              replace
-              className="tap text-primary underline"
-              onClick={(event) => {
-                // Opening in a new tab or window leaves this page as it is.
-                if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-                // This link goes away with the panel: hand focus to the tab.
-                document.getElementById(tabId(tab))?.focus();
-              }}
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4">
-        <button type="button" className="chip" onClick={onPlay}>
-          Pronto? Abra o modo Jogar
-        </button>
-      </p>
+      <ProgressChecklist
+        character={character}
+        bySlug={bySlug}
+        entries={entries}
+        onPlay={onPlay}
+      />
       <PlayLegend />
     </>
   );

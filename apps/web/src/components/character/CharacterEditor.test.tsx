@@ -476,10 +476,10 @@ describe('Character Builder editor: tabs', () => {
       origin: 'Vale Cinzento',
     });
     expect(
-      overview.getByRole('link', { name: 'Poderes Heroicos: 1' }),
+      overview.getByRole('link', { name: /Poderes Heroicos: 1 de 0/ }),
     ).toBeInTheDocument();
     fireEvent.click(
-      overview.getByRole('link', { name: 'Classes: Elementalista 2' }),
+      overview.getByRole('link', { name: /Classes: 1 de 2 \(Elementalista 2\)/ }),
     );
     expect(
       screen.getByRole('tab', { name: 'Classes e Poderes' }),
@@ -490,16 +490,16 @@ describe('Character Builder editor: tabs', () => {
   });
 
   it.each([
-    ['Classes: nenhuma', 'Classes e Poderes'],
-    ['Poderes Heroicos: 0', 'Classes e Poderes'],
-    ['Feitiços: 0', 'Feitiços'],
-    ['Equipamento: 0 itens', 'Equipamento'],
+    ['Classes: 0 de 2', 'Classes e Poderes'],
+    ['Níveis em Poderes: 0 de 5', 'Classes e Poderes'],
+    ['Características: 0 características', 'Características'],
+    ['Equipamento: nenhum item', 'Equipamento'],
     ['Laços: 0 de 6', 'Laços'],
   ])(
     'moves focus to the tab after the summary link "%s"',
     async (link, tab) => {
       await openEditor({}, '?aba=geral');
-      const summary = screen.getByRole('link', { name: link });
+      const summary = screen.getByRole('link', { name: new RegExp(link) });
       summary.focus();
       fireEvent.click(summary);
       const selected = screen.getByRole('tab', { name: tab });
@@ -1094,7 +1094,9 @@ describe('Character editor: at least 2 Classes', () => {
     await openEditor({}, '?aba=geral');
     expect(cue()).not.toBeInTheDocument();
     expect(screen.queryByText(/Escolha pelo menos/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Classes: nenhuma' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Pendente. Classes: 0 de 2' }),
+    ).toBeInTheDocument();
   });
 });
 

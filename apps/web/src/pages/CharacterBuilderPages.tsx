@@ -310,6 +310,7 @@ function CharacterEditor({ id }: { id: string }) {
                   character={character}
                   update={update}
                   bySlug={bySlug}
+                  entries={index.entries}
                   classDetails={classDetails}
                   onPlay={() => selectMode('jogar')}
                 />
