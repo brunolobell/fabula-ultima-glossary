@@ -8,7 +8,7 @@ import {
 import type { Stats } from '../../lib/character/stats';
 import { BUILDER_PATH } from '../../lib/characterBuilder';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
-import { AlertIcon } from '../Icons';
+import { AlertIcon, CheckIcon } from '../Icons';
 import type { Undo } from '../../hooks/useCharacter';
 import { AdjustMenu } from './AdjustMenu';
 import { ExportPanel, ExportToggle } from './ExportButtons';
@@ -92,8 +92,15 @@ export function SheetHeader({
       }}
     >
       <p className="sheet-back">
-        <Link to={BUILDER_PATH} className="tap">
-          ← Meus personagens
+        {/* The short word on a phone keeps the chrome to one row; the name is
+            the same at every width. */}
+        <Link to={BUILDER_PATH} className="tap" aria-label="← Meus personagens">
+          <span aria-hidden="true" className="sm:hidden">
+            ← Personagens
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            ← Meus personagens
+          </span>
         </Link>
       </p>
 
@@ -105,7 +112,7 @@ export function SheetHeader({
           {saveFailed || deleted ? (
             <>
               <AlertIcon className="h-4 w-4 shrink-0" />
-              <span>
+              <span className="sheet-autosave-word">
                 Não salvo
                 <span className="sr-only">
                   {deleted
@@ -115,7 +122,12 @@ export function SheetHeader({
               </span>
             </>
           ) : (
-            'Salvo'
+            <>
+              {/* On a phone the tick stands for the word, which stays in the
+                  page for a screen reader. */}
+              <CheckIcon className="sheet-saved-mark h-4 w-4 shrink-0" />
+              <span className="sheet-autosave-word">Salvo</span>
+            </>
           )}
         </span>
         <AdjustMenu

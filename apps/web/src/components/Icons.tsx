@@ -117,6 +117,13 @@ export const AlertIcon = ({ className }: IconProps) => (
   </svg>
 );
 
+/** A tick: saved, done. */
+export const CheckIcon = ({ className }: IconProps) => (
+  <svg {...base} className={className}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+
 export const SlidersIcon = ({ className }: IconProps) => (
   <svg {...base} className={className}>
     <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />

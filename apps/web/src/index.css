@@ -899,6 +899,8 @@
       display: inline-flex;
       align-items: center;
       min-height: 44px;
+      /* A one-word name (an item called "Aion") is still a full target. */
+      min-width: 44px;
     }
   }
 
@@ -1004,6 +1006,11 @@
   .skip-link:focus {
     top: 8px;
   }
+  /* The sheet's own link: fixed, so a focus from far down the page shows it
+     without a jump to the top of the document. */
+  .sheet-skip {
+    position: fixed;
+  }
 
   /* ---------- Character Builder: sheet header, modes, vitals, tab bar ---------- */
   /* The header is a grid of named areas so one DOM order serves every width:
@@ -1036,12 +1043,23 @@
     justify-content: flex-end;
     gap: 12px;
   }
+  /* On a phone only the mark shows (a tick, or the triangle of a failure);
+     the word stays for a screen reader. The row has no room for it. */
   .sheet-autosave {
-    display: none;
-    min-width: 8rem;
+    display: flex;
+    align-items: center;
     color: var(--ink-muted);
     font-size: 1rem;
     text-align: right;
+  }
+  .sheet-autosave-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
   /* A failure is the one state that is not quiet: ink, not muted, and a
      triangle, so it is not told by colour alone. */
@@ -1124,10 +1142,20 @@
       margin-left: 0;
     }
     .sheet-autosave {
-      display: flex;
-      align-items: center;
+      min-width: 8rem;
       justify-content: flex-end;
       gap: 6px;
+    }
+    .sheet-autosave-word {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
+    }
+    .sheet-saved-mark {
+      display: none;
     }
   }
   .export-panel {

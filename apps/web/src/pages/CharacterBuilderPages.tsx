@@ -17,6 +17,7 @@ import { Notice } from '../components/character/Notice';
 import { OverviewTab } from '../components/character/OverviewTab';
 import { PinnedStrip } from '../components/character/PinnedStrip';
 import { PoderesTab } from '../components/character/PoderesTab';
+import { SkipToTabs } from '../components/character/SkipToTabs';
 import { SheetHeader } from '../components/character/SheetHeader';
 import { SpellsTab } from '../components/character/SpellsTab';
 import { UndoNotice } from '../components/character/UndoNotice';
@@ -260,6 +261,7 @@ function CharacterEditor({ id }: { id: string }) {
 
   return (
     <div>
+      <SkipToTabs tab={tab} />
       {stats && (
         <PinnedStrip
           target={vitalsRef}

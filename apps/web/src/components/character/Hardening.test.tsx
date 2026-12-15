@@ -212,10 +212,10 @@ describe('Warnings that appear while editing are live regions', () => {
   });
 });
 
-describe('The autosave status in the header', () => {
-  const slot = () =>
-    document.querySelector<HTMLElement>('[data-autosave-slot]')!;
+const slot = () =>
+  document.querySelector<HTMLElement>('[data-autosave-slot]')!;
 
+describe('The autosave status in the header', () => {
   it('says Salvo, and is not a live region', async () => {
     await openEditor({ classes: [ELEMENTALISTA] }, '?aba=geral');
     expect(slot()).toHaveTextContent('Salvo');
@@ -250,6 +250,39 @@ describe('The autosave status in the header', () => {
     otherTabWrote();
     expect(slot()).toHaveTextContent('Não salvo');
     expect(slot()).toHaveTextContent('excluído em outra aba');
+  });
+});
+
+describe('The sheet on touch and keyboard', () => {
+  it('has a skip link that is the first stop of the sheet and focuses the open tab', async () => {
+    await openEditor({ classes: [ELEMENTALISTA] }, '?modo=jogar&aba=mesa');
+    const skip = screen.getByRole('link', { name: 'Ir para as abas' });
+    const header = screen.getByRole('region', { name: 'Personagem' });
+    expect(
+      skip.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    skip.focus();
+    fireEvent.click(skip);
+    expect(screen.getByRole('tab', { name: 'Mesa' })).toHaveFocus();
+    // It follows the tab that is open.
+    fireEvent.click(screen.getByRole('tab', { name: 'Poderes' }));
+    fireEvent.click(skip);
+    expect(screen.getByRole('tab', { name: 'Poderes' })).toHaveFocus();
+  });
+
+  it('keeps the autosave word for a screen reader and the tick for the phone', async () => {
+    await openEditor({ classes: [ELEMENTALISTA] }, '?aba=geral');
+    expect(slot().querySelector('.sheet-saved-mark')).not.toBeNull();
+    expect(slot().querySelector('.sheet-autosave-word')).toHaveTextContent(
+      'Salvo',
+    );
+  });
+
+  it('names the way back the same at every width', async () => {
+    await openEditor({ classes: [ELEMENTALISTA] }, '?aba=geral');
+    expect(
+      screen.getByRole('link', { name: '← Meus personagens' }),
+    ).toHaveAttribute('href', '/criador-de-personagem');
   });
 });
 
