@@ -117,14 +117,14 @@ export function EquipmentCatalog({
         Adicionar item
       </h2>
       {onForge && (
-        <>
+        <div className="flex flex-col items-end">
           <button type="button" className="chip" onClick={onForge}>
             Forjar arma personalizada
           </button>
-          <p className="mt-1 text-meta" aria-live="polite">
+          <p className="mt-1 text-right text-meta" aria-live="polite">
             {forgeStatus}
           </p>
-        </>
+        </div>
       )}
       <label className="mt-2 flex flex-col gap-1">
         <span className={LABEL}>Nome</span>
