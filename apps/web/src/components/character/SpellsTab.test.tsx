@@ -17,7 +17,7 @@ import {
 } from '../../lib/character/model';
 import { loadCharacter, saveCharacter } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
-import { findEditor } from '../../test/editor';
+import { chooseSpell, findEditor } from '../../test/editor';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -88,11 +88,7 @@ const imitation = () => group(/^Imitação Mágica ·/);
 const addSpellButton = () =>
   elemental().getByRole('button', { name: 'Adicionar a Magia Elemental' });
 
-const choose = (slug: string) =>
-  fireEvent.change(
-    elemental().getByLabelText('Adicionar feitiço a Magia Elemental'),
-    { target: { value: slug } },
-  );
+const choose = (name: string) => chooseSpell('Magia Elemental', name);
 
 /** A keyboard user's removal: the button has focus when it is activated. */
 const press = (button: HTMLElement) => {
@@ -157,7 +153,7 @@ describe('Feitiços tab: picking from a list', () => {
       }),
     ).toBeInTheDocument();
     expect(addSpellButton()).toBeDisabled();
-    choose('raio');
+    choose('Raio');
     expect(addSpellButton()).toBeEnabled();
     fireEvent.click(addSpellButton());
 
@@ -178,18 +174,39 @@ describe('Feitiços tab: picking from a list', () => {
       ),
     ).toBeInTheDocument();
     expect(addSpellButton()).toBeDisabled();
-    choose('fulgur');
+    choose('Fulgur');
     expect(addSpellButton()).toBeDisabled();
     expect(loadCharacter('a')?.spells).toEqual([RAIO]);
   });
 
   it('offers the Spells of the list by name, without the ones picked', async () => {
     await openEditor({ classes: [elementalist(2)], spells: [RAIO] });
+    const box = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    fireEvent.focus(box);
     expect(
       elemental()
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Escolha um feitiço', 'Fulgur', 'Refúgio Elemental']);
+    ).toEqual(['Fulgur', 'Refúgio Elemental']);
+  });
+
+  it('filters the Spells by name as you type, accents and case ignored', async () => {
+    await openEditor({ classes: [elementalist(2)] });
+    const box = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    fireEvent.change(box, { target: { value: 'refugio' } });
+    expect(
+      elemental()
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Refúgio Elemental']);
+    fireEvent.change(box, { target: { value: 'zzz' } });
+    expect(
+      elemental().getByText('Nenhum feitiço encontrado para “zzz”.'),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -224,13 +241,13 @@ describe('Feitiços tab: picking from a list', () => {
       'Adicionar feitiço a Magia Elemental',
     );
     expect(elemental().queryByText('Um relâmpago contra o adversário.')).toBeNull();
-    choose('raio');
+    choose('Raio');
     const preview = elemental().getByText(/Um relâmpago contra o adversário\./);
     expect(preview).toHaveTextContent('Raio Um relâmpago');
     expect(select).toHaveAccessibleDescription(
       'Raio Um relâmpago contra o adversário.',
     );
-    choose('');
+    fireEvent.change(select, { target: { value: '' } });
     expect(elemental().queryByText(/Um relâmpago contra o adversário\./)).toBeNull();
     expect(select).not.toHaveAttribute('aria-describedby');
   });
@@ -279,7 +296,7 @@ describe('Feitiços tab: picking from a list', () => {
     });
     expect(elemental().getByText('Remova 1 feitiço')).toBeInTheDocument();
     expect(elemental().getAllByRole('listitem')).toHaveLength(2);
-    choose('refugio-elemental');
+    choose('Refúgio Elemental');
     expect(addSpellButton()).toBeDisabled();
   });
 
@@ -397,22 +414,29 @@ describe('Feitiços tab: Feitiços Extras', () => {
     await findEditor();
 
     const extras = () => group(/^Feitiços Extras ·/);
-    const select = () =>
-      extras().getByLabelText('Adicionar feitiço a Feitiços Extras');
+    const box = () =>
+      extras().getByRole('combobox', {
+        name: 'Adicionar feitiço a Feitiços Extras',
+      });
+    fireEvent.focus(box());
     expect(
-      Array.from(select().querySelectorAll('optgroup'), (g) => g.label),
-    ).toEqual(['Elementalista', 'Entropista', 'Espiritualista']);
-    const option = (name: string) => extras().getByRole('option', { name });
-    expect(option('Acelerar')).toBeEnabled();
+      within(extras().getByRole('listbox'))
+        .getAllByRole('group')
+        .map((g) => g.textContent?.split('\n')[0].slice(0, 12)),
+    ).toHaveLength(3);
+    const option = (name: string) =>
+      extras().getByRole('option', { name: (label) => label.startsWith(name) });
+    expect(option('Acelerar')).not.toHaveAttribute('aria-disabled');
 
-    fireEvent.change(select(), { target: { value: 'raio' } });
+    chooseSpell('Feitiços Extras', 'Raio');
+    fireEvent.focus(box());
     fireEvent.click(
       extras().getByRole('button', { name: 'Adicionar a Feitiços Extras' }),
     );
 
-    expect(option('Fulgur')).toBeEnabled();
-    expect(option('Acelerar')).toBeDisabled();
-    expect(option('Aura')).toBeDisabled();
+    expect(option('Fulgur')).not.toHaveAttribute('aria-disabled');
+    expect(option('Acelerar')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('Aura')).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -601,7 +625,7 @@ describe('Feitiços tab: what the picks count for', () => {
     );
     expect(heroicOffered()).toBeNull();
     openTab('Feitiços');
-    choose('raio');
+    choose('Raio');
     fireEvent.click(addSpellButton());
     openTab('Classes e Poderes');
     expect(heroic()).toBeEnabled();
@@ -721,15 +745,16 @@ describe('Feitiços tab: the Magisferas, a Tecnomagia option', () => {
 
   it('picks a Spell from the three lists and keeps it out of the known ones', async () => {
     await openMagisferas({ level: 20, features: [owned('magisferas')] });
-    const select = magisferas().getByLabelText(
-      'Adicionar feitiço a Magisferas',
-    );
+    const box = magisferas().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magisferas',
+    });
+    fireEvent.focus(box);
     expect(
-      within(select as HTMLElement)
+      within(magisferas().getByRole('listbox'))
         .getAllByRole('group')
-        .map((g) => g.getAttribute('label')),
+        .map((g) => g.firstElementChild?.textContent),
     ).toEqual(['Elementalista', 'Entropista', 'Espiritualista']);
-    fireEvent.change(select, { target: { value: 'raio' } });
+    chooseSpell('Magisferas', 'Raio');
     fireEvent.click(
       magisferas().getByRole('button', { name: 'Adicionar a Magisferas' }),
     );

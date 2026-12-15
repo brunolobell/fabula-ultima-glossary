@@ -28,3 +28,14 @@ export function chooseClass(name: string) {
     screen.getByRole('option', { name: (label) => label.startsWith(name) }),
   );
 }
+
+/** Picks a Spell in a group's add form (Feitiços tab): types its name, clicks the option. */
+export function chooseSpell(group: string, name: string) {
+  fireEvent.change(
+    screen.getByRole('combobox', { name: `Adicionar feitiço a ${group}` }),
+    { target: { value: name } },
+  );
+  fireEvent.click(
+    screen.getByRole('option', { name: (label) => label.startsWith(name) }),
+  );
+}

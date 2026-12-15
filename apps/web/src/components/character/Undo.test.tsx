@@ -21,7 +21,7 @@ import {
   STORAGE_KEY,
 } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
-import { chooseClass, findEditor } from '../../test/editor';
+import { chooseClass, chooseSpell, findEditor } from '../../test/editor';
 import { DANCE } from './FeaturesTab.testkit';
 
 beforeEach(() => localStorage.clear());
@@ -178,10 +178,7 @@ const CASES: Case[] = [
     button: 'Remover Raio',
     label: 'Removido: Raio',
     edit: () => {
-      fireEvent.change(
-        screen.getByLabelText('Adicionar feitiço a Magia Elemental'),
-        { target: { value: 'fulgur' } },
-      );
+      chooseSpell('Magia Elemental', 'Fulgur');
       fireEvent.click(
         screen.getByRole('button', { name: 'Adicionar a Magia Elemental' }),
       );
