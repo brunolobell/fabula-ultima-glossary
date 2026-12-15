@@ -56,16 +56,21 @@ function pickPlain() {
 const DEFESA = /^Aumento na Defesa(?! Mágica)/;
 
 describe('Forjar arma personalizada (Equipamento tab)', () => {
-  it('puts the button above the Nome field of "Adicionar item"', async () => {
+  it('puts the button below the Nome field, at the end of the filter bar', async () => {
     await openTab();
     const section = screen.getByRole('region', { name: 'Adicionar item' });
     const button = within(section).getByRole('button', {
       name: 'Forjar arma personalizada',
     });
     const nome = within(section).getByRole('searchbox', { name: 'Nome' });
-    expect(
-      button.compareDocumentPosition(nome) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const filter = within(section).getByRole('button', { name: /^Preço/ });
+    const after = (a: Node, b: Node) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(after(nome, button)).toBeTruthy();
+    expect(after(filter, button)).toBeTruthy();
+    expect(button.parentElement?.parentElement).toBe(
+      filter.parentElement,
+    );
   });
 
   it('forges a weapon: named, in the Mochila, price taken from the zênites', async () => {

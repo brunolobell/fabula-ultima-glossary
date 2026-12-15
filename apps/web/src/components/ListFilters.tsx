@@ -12,6 +12,8 @@ interface Props {
    * same panel as the filters, instead of a row of controls of its own.
    */
   extraPanel?: { label: string; active: boolean; content: ReactNode };
+  /** A control at the right end of the bar (the shop's "Forjar arma"). */
+  trailing?: ReactNode;
 }
 
 /** The `openParam` of the extra panel; filter params never start with an underscore. */
@@ -39,11 +41,12 @@ export function ListFilters({
   onToggle,
   onClear,
   extraPanel,
+  trailing,
 }: Props) {
   const baseId = useId();
   const [openParam, setOpenParam] = useState<string | null>(null);
 
-  if (rows.length === 0 && !onClear && !extraPanel) return null;
+  if (rows.length === 0 && !onClear && !extraPanel && !trailing) return null;
 
   const openRow = rows.find((row) => row.param === openParam);
   const panelId = (param: string) => `${baseId}-${param}`;
@@ -101,6 +104,7 @@ export function ListFilters({
             Limpar filtros
           </button>
         )}
+        {trailing && <div className="ml-auto">{trailing}</div>}
       </div>
       {extraPanel && openParam === EXTRA && (
         <div

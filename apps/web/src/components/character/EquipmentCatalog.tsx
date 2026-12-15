@@ -116,17 +116,7 @@ export function EquipmentCatalog({
       <h2 id={headingId} className="h-tertiary">
         Adicionar item
       </h2>
-      {onForge && (
-        <div className="flex flex-col items-end">
-          <button type="button" className="chip" onClick={onForge}>
-            Forjar arma personalizada
-          </button>
-          <p className="mt-1 text-right text-meta" aria-live="polite">
-            {forgeStatus}
-          </p>
-        </div>
-      )}
-      <label className="mt-2 flex flex-col gap-1">
+      <label className="flex flex-col gap-1">
         <span className={LABEL}>Nome</span>
         <input
           type="search"
@@ -153,6 +143,13 @@ export function EquipmentCatalog({
                 setLimit(PAGE);
               }
             : undefined
+        }
+        trailing={
+          onForge && (
+            <button type="button" className="chip" onClick={onForge}>
+              Forjar arma personalizada
+            </button>
+          )
         }
         extraPanel={{
           label:
@@ -201,6 +198,9 @@ export function EquipmentCatalog({
       </label>
       <p className="mt-1 text-meta" aria-live="polite">
         {status}
+      </p>
+      <p className="text-meta empty:hidden" aria-live="polite">
+        {forgeStatus}
       </p>
       {found.length === 0 ? (
         <p>
