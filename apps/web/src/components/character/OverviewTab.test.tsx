@@ -76,7 +76,7 @@ describe('Visão geral: O que falta', () => {
     expect(row(/Completo\. Classes: Guardião 3 · Outra 2/)).toBeVisible();
     expect(row(/Completo\. Níveis em Poderes: 5 de 5/)).toBeVisible();
     expect(
-      panel().getByRole('button', { name: /Completo\. Dados básicos/ }),
+      panel().getByRole('button', { name: /Completo\. Atributos/ }),
     ).toBeVisible();
     expect(play()).toHaveClass('btn-primary');
   });
@@ -115,7 +115,7 @@ describe('Visão geral: O que falta', () => {
       attributes: { des: 12, vig: 12, ast: 12, von: 12 },
     });
     const dice = panel().getByRole('button', {
-      name: /Pendente\. Dados básicos: não combinam com o nível/,
+      name: /Pendente\. Atributos: não combinam com o nível/,
     });
     fireEvent.click(dice);
     expect(document.activeElement?.tagName).toBe('SELECT');

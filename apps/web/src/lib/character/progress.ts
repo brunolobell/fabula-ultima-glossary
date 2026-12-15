@@ -77,7 +77,7 @@ function diceItem(ch: Character): ProgressItem {
   return {
     id: 'dice',
     tab: null,
-    label: 'Dados básicos',
+    label: 'Atributos',
     required: true,
     done,
     detail: done ? 'combinam com o nível' : 'não combinam com o nível',

@@ -645,7 +645,7 @@ describe('Character Builder editor: layout', () => {
 
   it('keeps the base dice on show in Jogar, with no disclosure', async () => {
     await openEditor({ classes: [elementalistAt(1)] }, '?modo=jogar&aba=mesa');
-    expect(header().queryByRole('button', { name: 'Dados básicos' })).toBeNull();
+    expect(header().queryByRole('button', { name: 'Atributos' })).toBeNull();
     expect(header().getByRole('list', { name: 'Atributos' })).toBeInTheDocument();
     expect(header().getByLabelText('DES: dado básico')).toBeInTheDocument();
     // Defesa and the rest stay on show beside them.
@@ -654,7 +654,7 @@ describe('Character Builder editor: layout', () => {
 
   it('keeps the base dice open in Montar, with no disclosure', async () => {
     await openEditor({}, '?modo=montar&aba=geral');
-    expect(header().queryByRole('button', { name: 'Dados básicos' })).toBeNull();
+    expect(header().queryByRole('button', { name: 'Atributos' })).toBeNull();
     expect(header().getByRole('list', { name: 'Atributos' })).toBeInTheDocument();
     expect(header().getByLabelText('Nome')).toBeInTheDocument();
   });
@@ -1029,17 +1029,15 @@ describe('Character Builder editor: cards and header', () => {
     fireEvent.change(screen.getByLabelText('Laço 1'), {
       target: { value: 'Mestra Ilse' },
     });
-    const pair = within(
-      screen.getByRole('radiogroup', {
-        name: 'Laço 1: Admiração ou Inferioridade',
-      }),
-    );
-    fireEvent.click(pair.getByRole('radio', { name: 'Admiração' }));
+    const pair = screen.getByRole('combobox', {
+      name: 'Laço 1: Admiração ou Inferioridade',
+    });
+    fireEvent.change(pair, { target: { value: 'admiracao' } });
     expect(loadCharacter('a')?.bonds[0]).toEqual({
       name: 'Mestra Ilse',
       emotions: ['admiracao'],
     });
-    fireEvent.click(pair.getByRole('radio', { name: 'Nenhuma' }));
+    fireEvent.change(pair, { target: { value: '' } });
     expect(loadCharacter('a')?.bonds[0].emotions).toEqual([]);
   });
 

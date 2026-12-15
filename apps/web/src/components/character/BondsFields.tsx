@@ -43,12 +43,12 @@ export function BondsFields({
             <li
               key={i}
               data-row={`bond:${i}`}
-              className="grid gap-2 border-b border-line pb-3"
+              className="border-b border-line pb-3"
             >
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-end gap-2">
                 <input
                   type="text"
-                  className="field min-w-0 flex-1"
+                  className="field min-w-0 basis-full sm:basis-48 sm:flex-1"
                   aria-label={`Laço ${n}`}
                   placeholder="Com quem?"
                   value={bond.name}
@@ -57,6 +57,37 @@ export function BondsFields({
                     edit(i, (b) => ({ ...b, name }));
                   }}
                 />
+                {PAIRS.map(([a, aLabel, b, bLabel]) => {
+                  const current = bond.emotions.find((e) => e === a || e === b);
+                  return (
+                    <label
+                      key={a}
+                      className="grid min-w-0 flex-1 basis-40 gap-1"
+                    >
+                      <span className="text-meta text-muted">
+                        {aLabel} ou {bLabel}
+                      </span>
+                      <select
+                        className="field min-w-0 px-2"
+                        aria-label={`Laço ${n}: ${aLabel} ou ${bLabel}`}
+                        value={current ?? ''}
+                        onChange={(event) =>
+                          edit(i, (bd) =>
+                            setPair(
+                              bd,
+                              [a, b],
+                              (event.target.value || null) as Emotion | null,
+                            ),
+                          )
+                        }
+                      >
+                        <option value="">-</option>
+                        <option value={a}>{aLabel}</option>
+                        <option value={b}>{bLabel}</option>
+                      </select>
+                    </label>
+                  );
+                })}
                 <button
                   type="button"
                   className="chip"
@@ -77,39 +108,6 @@ export function BondsFields({
                   Remover
                 </button>
               </div>
-              {PAIRS.map(([a, aLabel, b, bLabel]) => {
-                const current = bond.emotions.find((e) => e === a || e === b);
-                const options: [Emotion | null, string][] = [
-                  [null, 'Nenhuma'],
-                  [a, aLabel],
-                  [b, bLabel],
-                ];
-                return (
-                  <div
-                    key={a}
-                    role="radiogroup"
-                    aria-label={`Laço ${n}: ${aLabel} ou ${bLabel}`}
-                    className="flex flex-wrap gap-x-4 text-meta"
-                  >
-                    {options.map(([value, label]) => (
-                      <label
-                        key={label}
-                        className="inline-flex min-h-[44px] items-center gap-1"
-                      >
-                        <input
-                          type="radio"
-                          name={`laco-${n}-${a}`}
-                          checked={(current ?? null) === value}
-                          onChange={() =>
-                            edit(i, (bd) => setPair(bd, [a, b], value))
-                          }
-                        />
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                );
-              })}
             </li>
           );
         })}
