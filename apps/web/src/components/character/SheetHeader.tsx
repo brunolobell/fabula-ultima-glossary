@@ -21,12 +21,13 @@ import type { Mode } from './tabs';
 import { VitalsStrip } from './VitalsStrip';
 
 /**
- * The compact sheet header: the way back, the export menu, the mode switch and
- * three lines: the title (the name, and the level in Jogar), the vitals bar
- * (in Montar with the name, pronouns and level fields and the base dice; in
- * Jogar with the dice behind a closed disclosure). It renders from the character alone, so
- * it is there while the entry index loads (`stats` is then null and the vitals are
- * one skeleton line).
+ * The compact sheet header: the chrome row (the way back, the autosave slot,
+ * Ajustes and the export menu), the title row (the name, and the level in
+ * Jogar) with the mode switch flush right from `md`, and the vitals bar (in
+ * Montar with the name, pronouns and level fields and the base dice; in Jogar
+ * with the dice behind a closed disclosure). It renders from the character
+ * alone, so it is there while the entry index loads (`stats` is then null and
+ * the vitals are one skeleton line).
  */
 export function SheetHeader({
   character,

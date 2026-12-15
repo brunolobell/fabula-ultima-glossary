@@ -12,7 +12,8 @@ import type { TabId } from './tabs';
 /**
  * The "Mesa" tab (Jogar): what changes while playing, in the order a fight
  * asks for it. Estado (Crise, Guarda, Conditions), Recursos, Dados em jogo,
- * Afinidades. Plain sections under a hairline heading, no cards.
+ * Afinidades. Plain sections under a hairline heading, no cards. From `lg`
+ * Recursos and Dados em jogo, the two short ones, sit side by side.
  */
 export function MesaTab({
   character,
@@ -64,19 +65,21 @@ export function MesaTab({
         <StateRow character={character} update={update} stats={stats} />
       </section>
 
-      <section aria-labelledby="mesa-recursos">
-        <h2 id="mesa-recursos" className="h-tertiary">
-          Recursos
-        </h2>
-        <ResourcesFields character={character} update={update} />
-      </section>
+      <div className="mesa-pair">
+        <section aria-labelledby="mesa-recursos">
+          <h2 id="mesa-recursos" className="h-tertiary">
+            Recursos
+          </h2>
+          <ResourcesFields character={character} update={update} />
+        </section>
 
-      <section aria-labelledby="mesa-dados">
-        <h2 id="mesa-dados" className="h-tertiary">
-          Dados em jogo
-        </h2>
-        <AttributeSteps character={character} update={update} />
-      </section>
+        <section aria-labelledby="mesa-dados">
+          <h2 id="mesa-dados" className="h-tertiary">
+            Dados em jogo
+          </h2>
+          <AttributeSteps character={character} update={update} />
+        </section>
+      </div>
 
       <AffinitiesCard character={character} update={update} />
       <PlayLegend />
