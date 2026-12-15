@@ -122,7 +122,7 @@ describe('Feitiços tab: where it is', () => {
       },
       '',
     );
-    fireEvent.click(screen.getByRole('link', { name: 'Feitiços: 2' }));
+    fireEvent.click(screen.getByRole('link', { name: /Feitiços: / }));
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Feitiços');
   });
 

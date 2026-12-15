@@ -1705,6 +1705,81 @@
     color: inherit;
   }
 
+  /* "O que falta" (Visão geral): a hairline list, one row per part of the
+     build. The mark's shape carries the state (check, solid ring, dashed
+     ring); colour is a second cue. Rows are 44 px on touch. */
+  .progress-list {
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .progress-list > li {
+    border-bottom: 1px solid var(--line);
+  }
+  .progress-row {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 8px 0;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .progress-row:hover .progress-label {
+    color: var(--primary-deep);
+  }
+  .progress-mark {
+    grid-row: 1 / span 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--primary);
+  }
+  .progress-mark[data-state='todo'],
+  .progress-mark[data-state='optional'] {
+    border-radius: 9999px;
+    border: 2px solid var(--accent-ink);
+  }
+  .progress-mark[data-state='optional'] {
+    border-style: dashed;
+    border-color: var(--ink-muted);
+  }
+  .progress-label {
+    font-weight: 700;
+    color: var(--primary);
+    text-decoration: underline;
+  }
+  .progress-detail {
+    grid-column: 2;
+    font-size: 1rem;
+    color: var(--ink-muted);
+  }
+  .progress-list > li[data-state='todo'] .progress-detail {
+    color: var(--ink);
+  }
+  @media (min-width: 640px) {
+    .progress-row {
+      grid-template-columns: 1.25rem 13rem minmax(0, 1fr);
+    }
+    .progress-mark {
+      grid-row: auto;
+    }
+    .progress-detail {
+      grid-column: auto;
+    }
+  }
+  @media (pointer: coarse) {
+    .progress-row {
+      min-height: 44px;
+    }
+  }
+
   /* Type of the editor (agent 5, typeset). Prose stops at the measure, as in
      an Entry; tables, rows and controls keep the column. The Notice band fades
      out, so a shorter text column leaves it looking the same. */

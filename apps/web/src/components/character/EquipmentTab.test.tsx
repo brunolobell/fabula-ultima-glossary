@@ -484,7 +484,7 @@ describe('Equipamento tab', () => {
 
   it('counts the items on Visão geral', async () => {
     await openTab({ equipment: equipment(['katana']) }, '?aba=geral');
-    fireEvent.click(screen.getByRole('link', { name: 'Equipamento: 1 item' }));
+    fireEvent.click(screen.getByRole('link', { name: /Equipamento: 1 item/ }));
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Equipamento');
   });
 });
