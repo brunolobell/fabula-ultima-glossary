@@ -121,10 +121,16 @@ export interface Stats {
   iniciativa: number;
 }
 
+/** The adjustments of a stat, plus the initial offset of PV, PM and PI. */
 function adjusted(ch: Character, stat: AdjustableStat): number {
-  return ch.adjustments
-    .filter((a) => a.stat === stat)
-    .reduce((sum, a) => sum + a.value, 0);
+  const offset =
+    stat === 'pv' || stat === 'pm' || stat === 'pi' ? ch.initial[stat] : 0;
+  return (
+    offset +
+    ch.adjustments
+      .filter((a) => a.stat === stat)
+      .reduce((sum, a) => sum + a.value, 0)
+  );
 }
 
 /** Without `items` (the entry lookup) the equipment changes nothing. */

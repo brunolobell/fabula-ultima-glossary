@@ -253,6 +253,63 @@ describe('typed Spells with empty fields', () => {
   });
 });
 
+describe('Valores iniciais', () => {
+  it('load as no offsets and 6 Bonds from a record without them', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ old: { name: 'Antigo', level: 3, updatedAt: T0 } }),
+    );
+    expect(loadCharacter('old')!.initial).toEqual({
+      pv: 0,
+      pm: 0,
+      pi: 0,
+      bonds: 6,
+    });
+  });
+
+  it('round-trip through storage and the file', () => {
+    const ch = { ...full('a'), initial: { pv: 5, pm: -2, pi: 1, bonds: 8 } };
+    expect(saveCharacter(ch)).toBe(true);
+    expect(loadCharacter('a')!.initial).toEqual(ch.initial);
+    expect(parseFile(exportFile(ch), 'n', T1)).toMatchObject({
+      ok: true,
+      character: { initial: ch.initial },
+    });
+  });
+
+  it('fill a missing key from the default', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ a: { ...full('a'), initial: { pv: 3 } } }),
+    );
+    expect(loadCharacter('a')!.initial).toEqual({
+      pv: 3,
+      pm: 0,
+      pi: 0,
+      bonds: 6,
+    });
+  });
+
+  it('reject a shape that is wrong, and Bonds beyond the limit', () => {
+    const bad = (initial: unknown) =>
+      parseFile(
+        JSON.stringify({
+          format: FILE_FORMAT,
+          version: FILE_VERSION,
+          character: { ...full('a'), initial },
+        }),
+        'n',
+        T1,
+      ).ok;
+    expect(bad('x')).toBe(false);
+    expect(bad({ pv: 1.5 })).toBe(false);
+    expect(bad({ pm: '2' })).toBe(false);
+    expect(bad({ bonds: 13 })).toBe(false);
+    expect(bad({ bonds: -1 })).toBe(false);
+    expect(bad({ pv: -5, bonds: 12 })).toBe(true);
+  });
+});
+
 describe('numbers above the limit', () => {
   const huge = {
     ...full('a'),

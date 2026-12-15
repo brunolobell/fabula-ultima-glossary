@@ -1,5 +1,5 @@
 import {
-  MAX_BONDS,
+  bondLimit,
   type Bond,
   type Character,
   type Emotion,
@@ -117,10 +117,10 @@ export function BondsFields({
       <button
         type="button"
         className="chip mt-3"
-        disabled={bonds.length >= MAX_BONDS}
+        disabled={bonds.length >= bondLimit(character)}
         onClick={() =>
           update((c) =>
-            c.bonds.length >= MAX_BONDS
+            c.bonds.length >= bondLimit(c)
               ? c
               : { ...c, bonds: [...c.bonds, { name: '', emotions: [] }] },
           )

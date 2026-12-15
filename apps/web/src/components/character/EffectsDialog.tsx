@@ -16,8 +16,11 @@ const STAT_LABEL: Record<AdjustableStat, string> = {
   iniciativa: 'Iniciativa',
 };
 
-/** Manual changes to the numbers, such as "+3 PV – Fortaleza". */
-export function AdjustmentsFields({
+/**
+ * The "Efeitos dos Poderes": manual changes to the numbers, such as
+ * "+3 PV – Fortaleza".
+ */
+export function EffectsFields({
   character,
   update,
 }: {
@@ -33,9 +36,9 @@ export function AdjustmentsFields({
     }));
 
   return (
-    <fieldset className="mt-4">
-      <legend data-home="adjustment" className="h-tertiary w-full">
-        Ajustes
+    <fieldset className="mt-3">
+      <legend data-home="adjustment" className="sr-only">
+        Efeitos dos Poderes
       </legend>
       <p>
         Os efeitos dos Poderes não entram nos números sozinhos: some aqui o que

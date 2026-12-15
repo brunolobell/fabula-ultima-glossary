@@ -8,8 +8,10 @@ import {
   type Flavor,
 } from '../features';
 import {
+  MAX_BONDS_LIMIT,
   MAX_COUNT,
   MAX_LEVEL,
+  MAX_OFFSET,
   MIN_LEVEL,
   displayName,
   emptyEquipment,
@@ -24,6 +26,7 @@ import {
   type Die,
   type Emotion,
   type EntryRef,
+  type InitialValues,
   type OwnedItem,
   type SkillPick,
   type SpellPick,
@@ -113,6 +116,26 @@ function count(v: unknown, fallback: number): number {
 
 function currentValueOf(v: unknown): number | null {
   return v === undefined || v === null ? null : capped(v);
+}
+
+/** A signed offset; a number beyond `MAX_OFFSET` is cut to it. */
+function offset(v: unknown, fallback: number): number {
+  if (v === undefined) return fallback;
+  if (typeof v === 'number' && Number.isInteger(v))
+    return Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, v));
+  return fail();
+}
+
+function initialValues(v: unknown, base: InitialValues): InitialValues {
+  if (v === undefined) return base;
+  if (!isObj(v)) return fail();
+  return {
+    pv: offset(v.pv, base.pv),
+    pm: offset(v.pm, base.pm),
+    pi: offset(v.pi, base.pi),
+    bonds:
+      v.bonds === undefined ? base.bonds : int(v.bonds, 0, MAX_BONDS_LIMIT),
+  };
 }
 
 function ref(v: unknown): EntryRef {
@@ -330,6 +353,7 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
         note: str(a.note, ''),
       };
     }),
+    initial: initialValues(raw.initial, base.initial),
     exp: count(raw.exp, base.exp),
     fabulaPoints: count(raw.fabulaPoints, base.fabulaPoints),
     zenit: count(raw.zenit, 0),

@@ -21,7 +21,12 @@ import {
   STORAGE_KEY,
 } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
-import { chooseClass, chooseSpell, findEditor } from '../../test/editor';
+import {
+  chooseClass,
+  chooseSpell,
+  findEditor,
+  openAdjust,
+} from '../../test/editor';
 import { DANCE } from './FeaturesTab.testkit';
 
 beforeEach(() => localStorage.clear());
@@ -43,7 +48,11 @@ function renderAt(path: string) {
   );
 }
 
-async function openEditor(patch: Partial<Character>, query: string) {
+async function openEditor(
+  patch: Partial<Character>,
+  query: string,
+  open?: () => void,
+) {
   mockApi({ builder: true });
   saveCharacter({
     ...newCharacter('a', '2026-01-01T00:00:00.000Z'),
@@ -52,6 +61,7 @@ async function openEditor(patch: Partial<Character>, query: string) {
   });
   const view = renderAt(`/criador-de-personagem/a${query}`);
   await findEditor();
+  open?.();
   return view;
 }
 
@@ -101,6 +111,8 @@ interface Case {
   label: string;
   /** The control that gets the focus again once it is back. */
   restored: () => HTMLElement;
+  /** Opens what holds the row, when it is not in the tab (a modal). */
+  open?: () => void;
   /** Another edit of the same tab (not a removal), where the tab has one. */
   edit?: () => void;
 }
@@ -241,6 +253,7 @@ const CASES: Case[] = [
     name: 'an adjustment',
     patch: { adjustments: [{ stat: 'pv', value: 3, note: 'Fortaleza' }] },
     query: '?aba=geral',
+    open: () => openAdjust('Efeitos dos Poderes'),
     button: 'Remover ajuste 1',
     label: 'Removido: ajuste de PV',
     edit: () =>
@@ -280,13 +293,15 @@ const otherTabWrote = () =>
 
 describe.each(CASES)('Remover $name', (c) => {
   it('says what went in the live region, and moves the focus to Desfazer', async () => {
-    await openEditor(c.patch, c.query);
+    await openEditor(c.patch, c.query, c.open);
     // The one region is in the page before the removal, so it is announced.
-    const region = document.querySelector<HTMLElement>('.undo-bar')!;
+    // (In a modal, the last one is the modal's own; the page's stays empty.)
+    const bar = () => [...document.querySelectorAll<HTMLElement>('.undo-bar')].at(-1)!;
+    const region = bar();
     expect(region).toHaveAttribute('role', 'status');
     expect(region).toBeEmptyDOMElement();
     remove(c.button);
-    expect(document.querySelector('.undo-bar')).toBe(region);
+    expect(bar()).toBe(region);
     expect(within(region).getByText(c.label)).toBeInTheDocument();
     expect(desfazer()).toHaveAccessibleName(`Desfazer. ${c.label}`);
     expect(region).toContainElement(desfazer());
@@ -295,7 +310,7 @@ describe.each(CASES)('Remover $name', (c) => {
   });
 
   it('puts the exact character back, saved, with the focus on the restored row', async () => {
-    const { unmount } = await openEditor(c.patch, c.query);
+    const { unmount } = await openEditor(c.patch, c.query, c.open);
     const before = stored();
     remove(c.button);
     expect(stored()).not.toEqual(before);
@@ -316,7 +331,7 @@ describe.each(CASES.filter((c) => c.edit))(
   'The offer to take back $name: the next edit',
   (c) => {
     it('drops it, and the edit stays', async () => {
-      await openEditor(c.patch, c.query);
+      await openEditor(c.patch, c.query, c.open);
       remove(c.button);
       const removed = stored();
       c.edit!();
@@ -331,7 +346,7 @@ describe.each([CASES[0], CASES[5], CASES[7], CASES[9], CASES[12]])(
   (c) => {
 
     it('goes away when another tab saves a newer copy, and that copy stays', async () => {
-      await openEditor(c.patch, c.query);
+      await openEditor(c.patch, c.query, c.open);
       remove(c.button);
       saveCharacter({
         ...loadCharacter('a')!,
@@ -344,7 +359,7 @@ describe.each([CASES[0], CASES[5], CASES[7], CASES[9], CASES[12]])(
     });
 
     it('goes away when another tab deletes the character', async () => {
-      await openEditor(c.patch, c.query);
+      await openEditor(c.patch, c.query, c.open);
       remove(c.button);
       deleteCharacter('a');
       otherTabWrote();
@@ -353,7 +368,7 @@ describe.each([CASES[0], CASES[5], CASES[7], CASES[9], CASES[12]])(
     });
 
     it('goes away on Dispensar, with the focus on a control of the tab and the removal kept', async () => {
-      await openEditor(c.patch, c.query);
+      await openEditor(c.patch, c.query, c.open);
       const before = stored();
       remove(c.button);
       fireEvent.click(screen.getByRole('button', { name: 'Dispensar' }));
@@ -366,7 +381,7 @@ describe.each([CASES[0], CASES[5], CASES[7], CASES[9], CASES[12]])(
     });
 
     it('goes away on Escape, with the focus kept in the tab', async () => {
-      await openEditor(c.patch, c.query);
+      await openEditor(c.patch, c.query, c.open);
       remove(c.button);
       fireEvent.keyDown(desfazer(), { key: 'Escape' });
       noNotice();

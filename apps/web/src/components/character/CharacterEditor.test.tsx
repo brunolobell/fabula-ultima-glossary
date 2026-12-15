@@ -17,7 +17,7 @@ import {
   saveCharacter,
   STORAGE_KEY,
 } from '../../lib/character/storage';
-import { chooseClass, findPinnedToolbar } from '../../test/editor';
+import { chooseClass, findPinnedToolbar, openAdjust } from '../../test/editor';
 import { mockApi } from '../../test/fixtures';
 
 beforeEach(() => localStorage.clear());
@@ -85,7 +85,7 @@ const header = () => card('Personagem');
 const openTab = (name: string) =>
   fireEvent.click(screen.getByRole('tab', { name }));
 
-/** Opens Visão geral: the Traços, the Ajustes and the Class benefits. */
+/** Opens Visão geral: the Traços and the Class benefits. */
 const overview = () => {
   openTab('Visão geral');
   return within(screen.getByRole('tabpanel'));
@@ -882,6 +882,7 @@ describe('Character Builder editor: cards and header', () => {
 
   it('adds a manual adjustment to a number', async () => {
     await openEditor({}, '?aba=geral');
+    openAdjust('Efeitos dos Poderes');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar ajuste' }));
     fireEvent.change(screen.getByLabelText('Valor do ajuste 1'), {
       target: { value: '3' },

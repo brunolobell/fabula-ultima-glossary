@@ -237,6 +237,8 @@ function CharacterEditor({ id }: { id: string }) {
   const { mode, tab, tabs, selectTab, selectMode } =
     useBuilderView(character);
   const vitalsRef = useRef<HTMLDivElement>(null);
+  // A modal of the Ajustes menu shows the undo offer itself.
+  const [adjusting, setAdjusting] = useState(false);
   const { bySlug } = index;
   const classDetails = useCallback(
     (slug: string) => {
@@ -278,6 +280,10 @@ function CharacterEditor({ id }: { id: string }) {
         saveFailed={saveFailed}
         deleted={deleted}
         vitalsRef={vitalsRef}
+        undo={undo}
+        onUndo={undoLast}
+        onDismissUndo={dismissUndo}
+        onDialogChange={setAdjusting}
       />
 
       <div className="mt-1">
@@ -295,7 +301,7 @@ function CharacterEditor({ id }: { id: string }) {
           ) : (
             <>
               <UndoNotice
-                undo={undo}
+                undo={adjusting ? null : undo}
                 onUndo={undoLast}
                 onDismiss={dismissUndo}
               />

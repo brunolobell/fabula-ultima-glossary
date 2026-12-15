@@ -9,6 +9,8 @@ import type { Stats } from '../../lib/character/stats';
 import { BUILDER_PATH } from '../../lib/characterBuilder';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { AlertIcon } from '../Icons';
+import type { Undo } from '../../hooks/useCharacter';
+import { AdjustMenu } from './AdjustMenu';
 import { ExportPanel, ExportToggle } from './ExportButtons';
 import { useExportActions } from './useExportActions';
 import { ModeSwitch } from './ModeSwitch';
@@ -36,6 +38,10 @@ export function SheetHeader({
   saveFailed,
   deleted,
   vitalsRef,
+  undo,
+  onUndo,
+  onDismissUndo,
+  onDialogChange,
 }: {
   character: Character;
   update: Edit;
@@ -48,6 +54,11 @@ export function SheetHeader({
   saveFailed: boolean;
   deleted: boolean;
   vitalsRef: RefObject<HTMLDivElement>;
+  /** The undo offer, which a modal of the Ajustes menu shows itself. */
+  undo: Undo | null;
+  onUndo: () => void;
+  onDismissUndo: () => void;
+  onDialogChange: (open: boolean) => void;
 }) {
   const name = displayName(character);
   useDocumentTitle(name);
@@ -105,6 +116,15 @@ export function SheetHeader({
             'Salvo'
           )}
         </span>
+        <AdjustMenu
+          character={character}
+          update={update}
+          stats={stats}
+          undo={undo}
+          onUndo={onUndo}
+          onDismissUndo={onDismissUndo}
+          onDialogChange={onDialogChange}
+        />
         <ExportToggle
           open={exportOpen}
           onToggle={() => setExportOpen((o) => !o)}

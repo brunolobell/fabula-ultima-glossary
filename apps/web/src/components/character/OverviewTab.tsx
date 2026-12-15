@@ -1,18 +1,17 @@
 import { Link } from 'react-router-dom';
 import type { EntrySummary } from '../../api/types';
 import { classLevel } from '../../lib/character/levels';
-import { MAX_BONDS, type Character } from '../../lib/character/model';
+import { bondLimit, type Character } from '../../lib/character/model';
 import { spellGroups, supremeSpells } from '../../lib/character/spells';
 import type { ClassLookup } from '../../lib/character/stats';
 import { TextField } from '../assembler/Fields';
-import { AdjustmentsFields } from './AdjustmentsFields';
 import { ClassBenefits } from './cards/IdentityCard';
 import { ClassCountWarning } from './ClassCountWarning';
 import type { Edit } from './shared';
 import { tabId, tabSearch, type TabId } from './tabs';
 
 /**
- * The "Visão geral" tab (Montar): the Class benefits to choose, the Traits, the manual adjustments, and a line per other tab.
+ * The "Visão geral" tab (Montar): the Class benefits to choose, the Traits, and a line per other tab.
  */
 export function OverviewTab({
   character,
@@ -47,7 +46,7 @@ export function OverviewTab({
     [`Feitiços: ${spells}`, 'feiticos'],
     [`Características: ${character.features.length}`, 'caracteristicas'],
     [`Equipamento: ${ownedText}`, 'equipamento'],
-    [`Laços: ${character.bonds.length} de ${MAX_BONDS}`, 'lacos'],
+    [`Laços: ${character.bonds.length} de ${bondLimit(character)}`, 'lacos'],
   ];
 
   return (
@@ -76,8 +75,6 @@ export function OverviewTab({
           onChange={text('origin')}
         />
       </div>
-
-      <AdjustmentsFields character={character} update={update} />
 
       <h2 className="h-tertiary">Resumo</h2>
       <ClassCountWarning character={character} />

@@ -39,3 +39,10 @@ export function chooseSpell(group: string, name: string) {
     screen.getByRole('option', { name: (label) => label.startsWith(name) }),
   );
 }
+
+/** Opens the "Ajustes" menu of the sheet header and picks an item: its modal opens. */
+export function openAdjust(item: 'Efeitos dos Poderes' | 'Valores iniciais') {
+  fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: item }));
+  return screen.getByRole('dialog', { name: item });
+}

@@ -94,6 +94,18 @@ export interface Adjustment {
   note: string;
 }
 
+/**
+ * The "Valores iniciais": amounts added to the maximum PV, PM and PI, and the
+ * number of Bonds the character may have. Kept apart from the adjustments,
+ * which are the effects of Powers.
+ */
+export interface InitialValues {
+  pv: number;
+  pm: number;
+  pi: number;
+  bonds: number;
+}
+
 /** Resistente, Imune, Absorve, Vulnerável. */
 export type AffinityCode = 'RS' | 'IM' | 'AB' | 'VU';
 
@@ -120,6 +132,7 @@ export interface Character {
   bonds: Bond[];
   features: CharacterFeature[];
   adjustments: Adjustment[];
+  initial: InitialValues;
   exp: number;
   fabulaPoints: number;
   zenit: number;
@@ -136,9 +149,23 @@ export const MAX_LEVEL = 50;
 export const MAX_CLASS_LEVEL = 10;
 export const MIN_CLASSES = 2;
 export const MAX_OPEN_CLASSES = 3;
+/** The number of Bonds a new character may have. */
 export const MAX_BONDS = 6;
+/** The most Bonds the "Valores iniciais" allow. */
+export const MAX_BONDS_LIMIT = 12;
+/** The largest offset, up or down, of the "Valores iniciais". */
+export const MAX_OFFSET = 9_999;
 /** The largest EXP, Pontos de Fabula, Zênites or current PV, PM and PI. */
 export const MAX_COUNT = 9_999_999;
+
+export function defaultInitial(): InitialValues {
+  return { pv: 0, pm: 0, pi: 0, bonds: MAX_BONDS };
+}
+
+/** How many Bonds the character may have. */
+export function bondLimit(ch: Pick<Character, 'initial'>): number {
+  return ch.initial.bonds;
+}
 
 export function newCharacter(id: string, now: string): Character {
   return {
@@ -161,6 +188,7 @@ export function newCharacter(id: string, now: string): Character {
     bonds: [],
     features: [],
     adjustments: [],
+    initial: defaultInitial(),
     exp: 0,
     fabulaPoints: 3,
     // The book's starting money for equipment.

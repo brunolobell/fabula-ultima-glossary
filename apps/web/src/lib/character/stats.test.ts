@@ -429,6 +429,20 @@ describe('computeStats with equipment', () => {
     };
   }
 
+  it('adds the initial offsets of PV, PM and PI to the adjustments', () => {
+    const base = computeStats(dressed('tunica'), lookup, items);
+    const ch = dressed('tunica', {
+      initial: { pv: 5, pm: -2, pi: 1, bonds: 6 },
+      adjustments: [{ stat: 'pv', value: 3, note: '' }],
+    });
+    const stats = computeStats(ch, lookup, items);
+    expect(stats.pv).toBe(base.pv + 8);
+    expect(stats.pm).toBe(base.pm - 2);
+    expect(stats.pi).toBe(base.pi + 1);
+    expect(stats.crise).toBe(Math.floor(stats.pv / 2));
+    expect(stats.defesa).toBe(base.defesa);
+  });
+
   it('uses the current die, the shield and the adjustments', () => {
     const ch = dressed('tunica', {
       attributes: { des: 10, vig: 8, ast: 8, von: 6 },
