@@ -11,6 +11,8 @@ import {
   listCharacters,
   loadCharacter,
   parseFile,
+  removeCharacter,
+  restoreCharacter,
   saveCharacter,
 } from './storage';
 
@@ -227,6 +229,87 @@ describe('browser storage', () => {
   });
 });
 
+describe('taking a deleted character back', () => {
+  it('removes a character and restores it as it was, updatedAt included', () => {
+    const ch = full('a', T1);
+    saveCharacter(ch);
+    saveCharacter(full('b', T2));
+    const removed = removeCharacter('a');
+    expect(removed?.id).toBe('a');
+    expect(loadCharacter('a')).toBeNull();
+    // Another character is saved meanwhile; it is not touched.
+    expect(restoreCharacter(removed!)).toBe(true);
+    expect(loadCharacter('a')).toEqual(ch);
+    expect(listCharacters().map((c) => c.id)).toEqual(['b', 'a']);
+  });
+
+  it('keeps a field from a later version through remove and restore', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ a: { ...full('a'), future: { x: 1 } } }),
+    );
+    const removed = removeCharacter('a')!;
+    expect(restoreCharacter(removed)).toBe(true);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).a.future).toEqual({
+      x: 1,
+    });
+  });
+
+  it('returns null for a character that is not stored', () => {
+    saveCharacter(full('a'));
+    expect(removeCharacter('missing')).toBeNull();
+    expect(listCharacters().map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('does not replace a record stored under the id in the meantime', () => {
+    saveCharacter(full('a', T0));
+    const removed = removeCharacter('a')!;
+    const newer = { ...full('a', T2), name: 'Outra aba' };
+    saveCharacter(newer);
+    expect(restoreCharacter(removed)).toBe(true);
+    expect(loadCharacter('a')).toEqual(newer);
+  });
+
+  it('does not overwrite unparseable storage on remove or restore', () => {
+    saveCharacter(full('a'));
+    const removed = removeCharacter('a')!;
+    localStorage.setItem(STORAGE_KEY, 'not json');
+    expect(restoreCharacter(removed)).toBe(false);
+    expect(removeCharacter('a')).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('not json');
+  });
+
+  it('reports a failed write on restore and leaves storage alone', () => {
+    saveCharacter(full('a'));
+    saveCharacter(full('b'));
+    const removed = removeCharacter('a')!;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    expect(restoreCharacter(removed)).toBe(false);
+    spy.mockRestore();
+    expect(listCharacters().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('keeps the character when the write of a removal fails', () => {
+    saveCharacter(full('a'));
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    expect(removeCharacter('a')).toBeNull();
+    spy.mockRestore();
+    expect(listCharacters().map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('treats ids like __proto__ as plain keys', () => {
+    saveCharacter(full('__proto__'));
+    const removed = removeCharacter('__proto__')!;
+    expect(listCharacters()).toEqual([]);
+    expect(restoreCharacter(removed)).toBe(true);
+    expect(loadCharacter('__proto__')?.id).toBe('__proto__');
+  });
+});
+
 describe('typed Spells with empty fields', () => {
   it('keeps one built by addTypedSpell through storage and the file', () => {
     const group: SpellGroup = {
@@ -250,6 +333,63 @@ describe('typed Spells with empty fields', () => {
     expect(loadCharacter('t')?.spells).toEqual(ch.spells);
     const result = parseFile(exportFile(ch), 'u', T1);
     expect(result.ok && result.character.spells).toEqual(ch.spells);
+  });
+});
+
+describe('Valores iniciais', () => {
+  it('load as no offsets and 6 Bonds from a record without them', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ old: { name: 'Antigo', level: 3, updatedAt: T0 } }),
+    );
+    expect(loadCharacter('old')!.initial).toEqual({
+      pv: 0,
+      pm: 0,
+      pi: 0,
+      bonds: 6,
+    });
+  });
+
+  it('round-trip through storage and the file', () => {
+    const ch = { ...full('a'), initial: { pv: 5, pm: -2, pi: 1, bonds: 8 } };
+    expect(saveCharacter(ch)).toBe(true);
+    expect(loadCharacter('a')!.initial).toEqual(ch.initial);
+    expect(parseFile(exportFile(ch), 'n', T1)).toMatchObject({
+      ok: true,
+      character: { initial: ch.initial },
+    });
+  });
+
+  it('fill a missing key from the default', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ a: { ...full('a'), initial: { pv: 3 } } }),
+    );
+    expect(loadCharacter('a')!.initial).toEqual({
+      pv: 3,
+      pm: 0,
+      pi: 0,
+      bonds: 6,
+    });
+  });
+
+  it('reject a shape that is wrong, and Bonds beyond the limit', () => {
+    const bad = (initial: unknown) =>
+      parseFile(
+        JSON.stringify({
+          format: FILE_FORMAT,
+          version: FILE_VERSION,
+          character: { ...full('a'), initial },
+        }),
+        'n',
+        T1,
+      ).ok;
+    expect(bad('x')).toBe(false);
+    expect(bad({ pv: 1.5 })).toBe(false);
+    expect(bad({ pm: '2' })).toBe(false);
+    expect(bad({ bonds: 13 })).toBe(false);
+    expect(bad({ bonds: -1 })).toBe(false);
+    expect(bad({ pv: -5, bonds: 12 })).toBe(true);
   });
 });
 

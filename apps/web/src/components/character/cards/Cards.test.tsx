@@ -11,9 +11,11 @@ import type { ClassDetails } from '../../../api/types';
 import { newCharacter, type Character } from '../../../lib/character/model';
 import { computeStats, type ClassLookup } from '../../../lib/character/stats';
 import type { Edit } from '../shared';
+import { VitalsStrip } from '../VitalsStrip';
 import { AffinitiesCard } from './AffinitiesCard';
-import { AttributesCard } from './AttributesCard';
-import { IdentityCard } from './IdentityCard';
+import { AttributeSteps, DiceFitNotice } from './AttributesCard';
+import { ClassBenefits, IdentityInputs, ResourcesFields } from './IdentityCard';
+import { StateRow } from './StateRow';
 
 const base = (patch: Partial<Character> = {}): Character => ({
   ...newCharacter('a', '2026-01-01T00:00:00.000Z'),
@@ -50,20 +52,32 @@ function Harness({
   return <>{children({ character, update, stats, classDetails })}</>;
 }
 
-const identity = (
+/** The vitals strip of the header, in `mode`. */
+const vitals = (
   initial: Character,
-  extra: { classDetails?: ClassLookup; onChange?: (c: Character) => void } = {},
+  extra: {
+    mode?: 'montar' | 'jogar';
+    classDetails?: ClassLookup;
+    onChange?: (c: Character) => void;
+  } = {},
 ) =>
   render(
     <Harness initial={initial} {...extra}>
-      {(p) => <IdentityCard {...p} />}
+      {(p) => (
+        <VitalsStrip
+          character={p.character}
+          update={p.update}
+          stats={p.stats}
+          mode={extra.mode ?? 'jogar'}
+        />
+      )}
     </Harness>,
   );
 
-describe('IdentityCard', () => {
+describe('VitalsStrip in Jogar', () => {
   it('shows current / maximum and the derived numbers', () => {
     // level 5, VIG d8: PV 45; VON d8: PM 45; PI 6
-    identity(base());
+    vitals(base());
     const pv = screen.getByRole('group', { name: 'PV' });
     expect(pv).toHaveTextContent('PV');
     expect(within(pv).getByLabelText('PV atual')).toHaveValue(45);
@@ -74,10 +88,10 @@ describe('IdentityCard', () => {
       'mp',
     );
     expect(screen.getByLabelText('PI atual')).toHaveValue(6);
-    const pi = screen.getByRole('group', { name: 'PI' });
-    expect(pi).toHaveAttribute('data-tone', 'pi');
-    expect(pi).toHaveClass('bg-pi', 'text-on-stat');
-    expect(pi).not.toHaveClass('border');
+    expect(screen.getByRole('group', { name: 'PI' })).toHaveAttribute(
+      'data-tone',
+      'pi',
+    );
     expect(
       screen.getByRole('definition', { name: 'Defesa' }),
     ).toHaveTextContent('8');
@@ -87,42 +101,38 @@ describe('IdentityCard', () => {
     expect(
       screen.getByRole('definition', { name: 'Iniciativa' }),
     ).toHaveTextContent('0');
-    expect(screen.getByLabelText('Pontos de Fabula')).toHaveValue(3);
-    expect(screen.getByLabelText('Zênites')).toHaveValue(500);
-    expect(screen.getByLabelText('EXP')).toHaveValue(0);
   });
 
-  it('stores the current PV and shows the Crise icon at or below the Crisis value', () => {
+  it('stores the current PV and says Crise at or below the Crisis value', () => {
     let last = base();
-    identity(base(), { onChange: (c) => (last = c) });
-    expect(screen.queryByRole('img', { name: 'Em Crise' })).toBeNull();
+    vitals(base(), { onChange: (c) => (last = c) });
+    const pv = () => within(screen.getByRole('group', { name: 'PV' }));
+    expect(pv().queryByText('Crise')).toBeNull();
     fireEvent.change(screen.getByLabelText('PV atual'), {
       target: { value: '20' },
     });
     expect(last.current.pv).toBe(20);
-    expect(screen.getByRole('img', { name: 'Em Crise' })).toBeInTheDocument();
+    expect(pv().getByText('Crise')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('PV atual'), {
       target: { value: '23' },
     });
     expect(last.current.pv).toBe(23);
-    expect(screen.queryByRole('img', { name: 'Em Crise' })).toBeNull();
+    expect(pv().queryByText('Crise')).toBeNull();
     fireEvent.change(screen.getByLabelText('PV atual'), {
       target: { value: '22' },
     });
-    expect(screen.getByRole('img', { name: 'Em Crise' })).toBeInTheDocument();
+    expect(pv().getByText('Crise')).toBeInTheDocument();
   });
 
-  it('keeps the last value for an empty or negative EXP and caps the current PV', () => {
-    let last = base({ exp: 7 });
-    identity(last, { onChange: (c) => (last = c) });
-    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '' } });
-    expect(last.exp).toBe(7);
-    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '-5' } });
-    expect(last.exp).toBe(7);
-    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '12' } });
-    expect(last.exp).toBe(12);
+  it('keeps the last value for an empty or negative number and caps the current PV', () => {
+    let last = base();
+    vitals(last, { onChange: (c) => (last = c) });
     fireEvent.change(screen.getByLabelText('PV atual'), {
       target: { value: '30' },
+    });
+    expect(last.current.pv).toBe(30);
+    fireEvent.change(screen.getByLabelText('PV atual'), {
+      target: { value: '' },
     });
     expect(last.current.pv).toBe(30);
     fireEvent.change(screen.getByLabelText('PV atual'), {
@@ -139,16 +149,44 @@ describe('IdentityCard', () => {
 
   it('stores a current value typed equal to the maximum as full', () => {
     let last = base({ current: { pv: 20, pm: 10, pi: null } });
-    identity(last, { onChange: (c) => (last = c) });
+    vitals(last, { onChange: (c) => (last = c) });
     fireEvent.change(screen.getByLabelText('PM atual'), {
       target: { value: '45' },
     });
     expect(last.current).toEqual({ pv: 20, pm: null, pi: null });
   });
 
-  it('keeps a slot for the Crise icon, so the PV field does not move', () => {
+  it('steps by one with the buttons, between 0 and the maximum', () => {
+    let last = base({ current: { pv: 1, pm: 44, pi: null } });
+    vitals(last, { onChange: (c) => (last = c) });
+    fireEvent.click(screen.getByRole('button', { name: 'Diminuir PV' }));
+    expect(last.current.pv).toBe(0);
+    // At 0 the button is aria-disabled and changes nothing.
+    const down = screen.getByRole('button', { name: 'Diminuir PV' });
+    expect(down).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(down);
+    expect(last.current.pv).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar PV' }));
+    expect(last.current.pv).toBe(1);
+    // One below the maximum: "full" is stored as null, and + stops there.
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar PM' }));
+    expect(last.current.pm).toBeNull();
+    expect(screen.getByLabelText('PM atual')).toHaveValue(45);
+    expect(screen.getByRole('button', { name: 'Aumentar PM' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar PM' }));
+    expect(last.current.pm).toBeNull();
+    expect(screen.getByRole('button', { name: 'Aumentar PI' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('keeps a slot for Crise, so the PV field does not move', () => {
     let last = base();
-    identity(last, { onChange: (c) => (last = c) });
+    vitals(last, { onChange: (c) => (last = c) });
     const pv = screen.getByRole('group', { name: 'PV' });
     const slot = pv.querySelector('[data-crisis-slot]');
     expect(slot).not.toBeNull();
@@ -156,18 +194,150 @@ describe('IdentityCard', () => {
     fireEvent.change(screen.getByLabelText('PV atual'), {
       target: { value: '10' },
     });
-    expect(slot).toContainElement(
-      screen.getByRole('img', { name: 'Em Crise' }),
+    expect(slot).toHaveTextContent('Crise');
+  });
+
+  it.each(['PV', 'PM', 'PI'])('draws an icon beside the %s label', (label) => {
+    vitals(base());
+    const group = screen.getByRole('group', { name: label });
+    expect(group.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+  });
+
+  it('describes each current field by its maximum, and PV by the Crise value too', () => {
+    vitals(base());
+    expect(screen.getByLabelText('PV atual')).toHaveAccessibleDescription(
+      '/ 45 Crise em 22 PV',
     );
+    expect(screen.getByLabelText('PM atual')).toHaveAccessibleDescription(
+      '/ 45',
+    );
+    expect(screen.getByLabelText('PI atual')).toHaveAccessibleDescription(
+      '/ 6',
+    );
+    const pv = within(screen.getByRole('group', { name: 'PV' }));
+    expect(pv.getByText('Crise em 22 PV')).not.toBeVisible();
+    expect(
+      within(screen.getByRole('group', { name: 'PM' })).getByText('/ 45'),
+    ).not.toHaveAttribute('title');
+  });
+
+  it('has 44 px buttons named for the number they change', () => {
+    vitals(base());
+    for (const label of ['PV', 'PM', 'PI']) {
+      expect(
+        screen.getByRole('button', { name: `Diminuir ${label}` }),
+      ).toHaveClass('nudge-btn');
+      expect(
+        screen.getByRole('button', { name: `Aumentar ${label}` }),
+      ).toHaveClass('nudge-btn');
+    }
+  });
+});
+
+describe('VitalsStrip in Montar', () => {
+  it('shows the maxima and the derived numbers, read-only', () => {
+    vitals(base(), { mode: 'montar' });
+    expect(screen.getByRole('definition', { name: 'PV' })).toHaveTextContent(
+      '45',
+    );
+    expect(screen.getByRole('definition', { name: 'PM' })).toHaveTextContent(
+      '45',
+    );
+    expect(screen.getByRole('definition', { name: 'PI' })).toHaveTextContent(
+      '6',
+    );
+    expect(screen.getByRole('definition', { name: 'Defesa' })).toHaveTextContent(
+      '8',
+    );
+    // The chips hold no field; the only ones in the bar are the identity
+    // fields and the dice.
+    const chips = screen.getByRole('definition', { name: 'PV' }).closest('dl')!;
+    expect(within(chips).queryByRole('textbox')).toBeNull();
+    expect(within(chips).queryByRole('spinbutton')).toBeNull();
+    expect(within(chips).queryByRole('button')).toBeNull();
+  });
+
+  it('holds the name, pronouns and level fields', () => {
+    vitals(base(), { mode: 'montar' });
+    expect(screen.getByLabelText('Nome')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pronomes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nv')).toBeInTheDocument();
+  });
+
+  it('tones the PV, PM and PI chips', () => {
+    vitals(base(), { mode: 'montar' });
+    const tone = (name: string) =>
+      screen.getByRole('definition', { name }).parentElement;
+    expect(tone('PV')).toHaveAttribute('data-tone', 'hp');
+    expect(tone('PM')).toHaveAttribute('data-tone', 'mp');
+    expect(tone('PI')).toHaveAttribute('data-tone', 'pi');
+  });
+
+  it('names Crise at the end of the strip once the PV are at or below it', () => {
+    vitals(base({ current: { pv: 22, pm: null, pi: null } }), {
+      mode: 'montar',
+    });
+    expect(screen.getByText('Crise')).toBeInTheDocument();
+  });
+
+  it('is one skeleton line while the entries load', () => {
+    render(
+      <VitalsStrip
+        character={base()}
+        update={() => {}}
+        stats={null}
+        mode="montar"
+      />,
+    );
+    expect(screen.queryByRole('definition')).toBeNull();
+  });
+});
+
+describe('IdentityInputs and ClassBenefits', () => {
+  const fields = (
+    initial: Character,
+    extra: { classDetails?: ClassLookup; onChange?: (c: Character) => void } = {},
+  ) =>
+    render(
+      <Harness initial={initial} {...extra}>
+        {(p) => (
+          <>
+            <IdentityInputs character={p.character} update={p.update} />
+            <ClassBenefits
+              character={p.character}
+              update={p.update}
+              classDetails={p.classDetails}
+            />
+          </>
+        )}
+      </Harness>,
+    );
+
+  it('edits the name and the pronouns', () => {
+    let last = base();
+    fields(last, { onChange: (c) => (last = c) });
+    fireEvent.change(screen.getByLabelText('Nome'), {
+      target: { value: 'Lyra' },
+    });
+    fireEvent.change(screen.getByLabelText('Pronomes'), {
+      target: { value: 'ela' },
+    });
+    expect(last).toMatchObject({ name: 'Lyra', pronouns: 'ela' });
   });
 
   it('edits the level within its bounds', () => {
     let last = base();
-    identity(last, { onChange: (c) => (last = c) });
+    fields(last, { onChange: (c) => (last = c) });
     fireEvent.change(screen.getByLabelText('Nv'), { target: { value: '60' } });
     expect(last.level).toBe(50);
     fireEvent.change(screen.getByLabelText('Nv'), { target: { value: '' } });
     expect(last.level).toBe(50);
+  });
+
+  it('has no EXP, Pontos de Fabula or Zênites: those are in Mesa and Equipamento', () => {
+    fields(base());
+    for (const name of ['EXP', 'Pontos de Fabula', 'Zênites'])
+      expect(screen.queryByLabelText(name)).toBeNull();
   });
 
   it('asks the +5 PV ou PM choice of a Class that needs it', () => {
@@ -182,7 +352,7 @@ describe('IdentityCard', () => {
         },
       ],
     });
-    identity(last, {
+    fields(last, {
       classDetails: () => details,
       onChange: (c) => (last = c),
     });
@@ -193,75 +363,102 @@ describe('IdentityCard', () => {
   });
 });
 
-describe('IdentityCard: large counts and the maximums', () => {
-  it.each(['PV', 'PM', 'PI'])('draws an icon beside the %s label', (label) => {
-    identity(base());
-    const group = screen.getByRole('group', { name: label });
-    expect(group.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+describe('ResourcesFields', () => {
+  const resources = (
+    initial: Character,
+    onChange?: (c: Character) => void,
+  ) =>
+    render(
+      <Harness initial={initial} onChange={onChange}>
+        {(p) => <ResourcesFields character={p.character} update={p.update} />}
+      </Harness>,
+    );
+
+  it('shows Pontos de Fabula and EXP', () => {
+    resources(base());
+    expect(screen.getByLabelText('Pontos de Fabula')).toHaveValue(3);
+    expect(screen.getByLabelText('EXP')).toHaveValue(0);
   });
 
-  it('cuts a huge EXP, Pontos de Fabula or Zênites to 9999999', () => {
+  it('keeps the last value for an empty or negative EXP', () => {
+    let last = base({ exp: 7 });
+    resources(last, (c) => (last = c));
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '' } });
+    expect(last.exp).toBe(7);
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '-5' } });
+    expect(last.exp).toBe(7);
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '12' } });
+    expect(last.exp).toBe(12);
+  });
+
+  it('steps Pontos de Fabula and EXP by one, never below 0', () => {
+    let last = base({ fabulaPoints: 1, exp: 0 });
+    resources(last, (c) => (last = c));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Aumentar Pontos de Fabula' }),
+    );
+    expect(last.fabulaPoints).toBe(2);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Diminuir Pontos de Fabula' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Diminuir Pontos de Fabula' }),
+    );
+    expect(last.fabulaPoints).toBe(0);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Diminuir Pontos de Fabula' }),
+    );
+    expect(last.fabulaPoints).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar EXP' }));
+    expect(last.exp).toBe(1);
+  });
+
+  it('cuts a huge EXP or Pontos de Fabula to 9999999', () => {
     let last = base();
-    identity(last, { onChange: (c) => (last = c) });
-    for (const name of ['EXP', 'Pontos de Fabula', 'Zênites']) {
+    resources(last, (c) => (last = c));
+    for (const name of ['EXP', 'Pontos de Fabula']) {
       fireEvent.change(screen.getByLabelText(name), {
         target: { value: '1e17' },
       });
       expect(screen.getByLabelText(name)).toHaveValue(9999999);
     }
-    expect(last).toMatchObject({
-      exp: 9999999,
-      fabulaPoints: 9999999,
-      zenit: 9999999,
-    });
-  });
-
-  it('describes each current field by its maximum, and PV by the Crise value too', () => {
-    identity(base());
-    expect(screen.getByLabelText('PV atual')).toHaveAccessibleDescription(
-      '/ 45 Crise em 22 PV',
-    );
-    expect(screen.getByLabelText('PM atual')).toHaveAccessibleDescription(
-      '/ 45',
-    );
-    expect(screen.getByLabelText('PI atual')).toHaveAccessibleDescription(
-      '/ 6',
-    );
-    const pv = within(screen.getByRole('group', { name: 'PV' }));
-    expect(pv.getByText('/ 45')).toHaveAttribute('title', 'Crise em 22 PV');
-    // Only as a tooltip and description: no visible "Crise N".
-    expect(pv.getByText('Crise em 22 PV')).not.toBeVisible();
-    expect(
-      within(screen.getByRole('group', { name: 'PM' })).getByText('/ 45'),
-    ).not.toHaveAttribute('title');
-  });
-
-  it('keeps PV, PM and PI in one column, so a 3-digit value is readable', () => {
-    identity(base());
-    const grid = screen.getByRole('group', { name: 'PV' }).parentElement;
-    expect(grid?.className).not.toMatch(/grid-cols-[23]/);
+    expect(last).toMatchObject({ exp: 9999999, fabulaPoints: 9999999 });
   });
 });
 
-describe('AttributesCard', () => {
+describe('Attribute dice and the state row', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  /** The vitals with the base dice (the header), then what Mesa shows: Estado, the steps. */
   const attrs = (initial: Character, onChange?: (c: Character) => void) =>
     render(
       <Harness initial={initial} onChange={onChange}>
         {(p) => (
-          <>
-            <IdentityCard {...p} />
-            <AttributesCard {...p} />
-          </>
+          <div data-testid="sheet">
+            <VitalsStrip
+              character={p.character}
+              update={p.update}
+              stats={p.stats}
+              mode="jogar"
+            />
+            <DiceFitNotice character={p.character} />
+            <AttributeSteps character={p.character} update={p.update} />
+            <StateRow
+              character={p.character}
+              update={p.update}
+              stats={p.stats}
+            />
+          </div>
         )}
       </Harness>,
     );
-  const card = () =>
-    within(screen.getByRole('region', { name: 'Atributos' }));
+  const card = () => within(screen.getByTestId('sheet'));
+  /** A base die: the dropdowns are always on show in the header. */
   const die = (attr: string) =>
     card().getByRole('combobox', { name: `${attr}: dado básico` });
-  const row = (attr: string) => die(attr).closest('li')!;
+  /** The column of an Attribute in "Dados em jogo". */
+  const row = (attr: string) =>
+    card().getByText(attr, { selector: 'p' }).closest('li')!;
   const button = (name: string) => card().getByRole('button', { name });
 
   it('has a dropdown per Attribute, in the order of the sheet, and no "Editar"', () => {
@@ -282,23 +479,83 @@ describe('AttributesCard', () => {
     expect(card().queryByText(/→/)).toBeNull();
   });
 
-  it('is one line: four Attribute columns, then the eight state icons', () => {
+  it('lays the base dice and the dice in play out as four columns from 360 px', () => {
     attrs(base());
-    const list = die('DES').closest('ul')!;
-    const state = card().getByRole('group', { name: 'Estado' });
-    // The row from xl; the four columns side by side from 360 px.
-    expect(list.parentElement).toHaveClass('xl:flex');
-    expect(list.parentElement).toContainElement(state);
-    expect(list).toHaveClass('min-[360px]:grid-cols-4', 'sm:flex');
-    // Label, then the die, then the two toggles.
+    const steps = row('DES').closest('ul')!;
+    die('DES');
+    // The base dice are the header's third line, four across at any width.
+    expect(die('DES').closest('ul')).toHaveClass('vitals-dice');
+    expect(steps).toHaveClass('min-[360px]:grid-cols-4');
+    // Label, the die in play, then the two toggles.
     expect([...row('DES').children].map((c) => c.tagName)).toEqual([
-      'LABEL',
-      'SELECT',
-      'SPAN',
+      'P',
+      'P',
       'DIV',
     ]);
     expect(button('Reduzir o dado de DES')).toHaveClass('step-toggle');
-    expect(state).toHaveClass('grid-cols-4', 'sm:grid-cols-8');
+    // The Estado icons wrap by the width of their names, not by breakpoint.
+    expect(card().getByRole('group', { name: 'Estado' })).toHaveClass('grid');
+  });
+
+  it('puts a visible word on each die step, and keeps the long name for assistive tech', () => {
+    attrs(base());
+    const up = button('Aumentar o dado de DES');
+    const down = button('Reduzir o dado de DES');
+    expect(up).toHaveTextContent('Aumentar');
+    expect(down).toHaveTextContent('Reduzir');
+    // The visible word is the start of the accessible name (WCAG 2.5.3).
+    expect(up).toHaveAccessibleName(/^Aumentar/);
+    expect(down).toHaveAccessibleName(/^Reduzir/);
+    expect(
+      screen.getByText(/Aumentar e Reduzir movem o dado um passo, de d6 a d12/),
+    ).toBeVisible();
+    // One word on each of the four columns.
+    expect(screen.getAllByText('Aumentar')).toHaveLength(4);
+    expect(screen.getAllByText('Reduzir')).toHaveLength(4);
+  });
+
+  it('writes the name of every state under its icon and lists the active ones', () => {
+    attrs(base());
+    const state = within(card().getByRole('group', { name: 'Estado' }));
+    for (const name of [
+      'Crise',
+      'Guarda',
+      'Abalado',
+      'Atordoado',
+      'Enfurecido',
+      'Envenenado',
+      'Fraco',
+      'Lento',
+    ]) {
+      expect(state.getByText(name, { selector: 'span' })).toBeVisible();
+    }
+    expect(card().queryByRole('list', { name: 'Estados ativos' })).toBeNull();
+    fireEvent.click(button('Guarda'));
+    fireEvent.click(button('Lento'));
+    const active = within(card().getByRole('list', { name: 'Estados ativos' }));
+    expect(active.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Guarda: Resistente a todo dano e +2 em testes opostos, até o seu próximo turno.',
+      'Lento: Reduz o dado de Destreza em um.',
+    ]);
+  });
+
+  it('taps the name like the icon', () => {
+    attrs(base());
+    fireEvent.click(
+      within(card().getByRole('group', { name: 'Estado' })).getByText('Fraco', {
+        selector: 'span',
+      }),
+    );
+    expect(button('Fraco')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('explains all eight states without toggling any', () => {
+    attrs(base());
+    const help = card().getByText('O que cada estado faz').closest('details')!;
+    expect(help).not.toHaveAttribute('open');
+    expect(within(help).getAllByRole('listitem')).toHaveLength(8);
+    expect(help).toHaveTextContent('Enfurecido: Reduz os dados de Destreza');
+    expect(button('Enfurecido')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('stores the base die, and Defesa follows', () => {
@@ -319,15 +576,19 @@ describe('AttributesCard', () => {
     fireEvent.click(lento);
     expect(last.conditions).toEqual(['lento']);
     expect(lento).toHaveAttribute('aria-pressed', 'true');
-    expect(within(row('DES')).getByText('→ d6')).toHaveAttribute(
+    // Dados em jogo says only the die in play; the base die is the header's.
+    expect(within(row('DES')).getByText('d6')).toHaveAttribute(
       'aria-hidden',
       'true',
     );
-    expect(within(row('DES')).getByText('dado atual d6')).toHaveClass(
-      'sr-only',
-    );
+    expect(within(row('DES')).queryByText(/→/)).toBeNull();
+    expect(
+      within(row('DES')).getByText('dado atual d6, dado básico d8'),
+    ).toHaveClass('sr-only');
+    // The header says it beside the label of the dropdown.
     expect(die('DES')).toHaveValue('8');
-    expect(within(row('AST')).queryByText(/→/)).toBeNull();
+    expect(screen.getByText('→ d6')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(row('AST')).getByText('d8')).toBeInTheDocument();
     expect(
       card().getByText('Lento: Reduz o dado de Destreza em um.'),
     ).toBeInTheDocument();
@@ -372,14 +633,14 @@ describe('AttributesCard', () => {
     fireEvent.click(up);
     expect(last.increased).toEqual(['vig']);
     expect(up).toHaveAttribute('aria-pressed', 'true');
-    expect(within(row('VIG')).getByText('→ d10')).toBeInTheDocument();
+    expect(within(row('VIG')).getByText('d10')).toBeInTheDocument();
     fireEvent.click(down);
     expect(last.decreased).toEqual(['vig']);
     expect(down).toHaveAttribute('aria-pressed', 'true');
-    expect(within(row('VIG')).queryByText(/→/)).toBeNull();
+    expect(within(row('VIG')).getByText('d8')).toBeInTheDocument();
     fireEvent.click(up);
     expect(last.increased).toEqual([]);
-    expect(within(row('VIG')).getByText('→ d6')).toBeInTheDocument();
+    expect(within(row('VIG')).getByText('d6')).toBeInTheDocument();
     fireEvent.click(down);
     expect(last.decreased).toEqual([]);
   });
@@ -443,7 +704,9 @@ describe('AttributesCard', () => {
     });
     const on = card().getByRole('img', { name: 'Crise: ativa' });
     expect(on).toHaveAttribute('data-active', 'true');
-    expect(on).toHaveAttribute('tabindex', '0');
+    // Nothing to reach: it has no tooltip and no action.
+    expect(on).not.toHaveAttribute('tabindex');
+    expect(off).not.toHaveAttribute('tabindex');
     expect(on).not.toHaveAttribute('aria-pressed');
     fireEvent.click(on);
     expect(
@@ -451,55 +714,77 @@ describe('AttributesCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('describes a toggle by its phrase and shows the tooltip on focus', () => {
+  it('gives each state icon its name and its phrase for a screen reader, with no tooltip', () => {
     attrs(base());
+    const state = card().getByRole('group', { name: 'Estado' });
+    expect(within(state).queryByRole('tooltip')).toBeNull();
     const lento = button('Lento');
+    expect(lento).toHaveAccessibleName('Lento');
+    expect(lento).toHaveAccessibleDescription('Reduz o dado de Destreza em um.');
+    expect(button('Guarda')).toHaveAccessibleDescription(
+      'Resistente a todo dano e +2 em testes opostos, até o seu próximo turno.',
+    );
+    const crisis = within(state).getByRole('img', { name: 'Crise: inativa' });
+    expect(crisis).toHaveAccessibleDescription(
+      'PV atuais na metade do máximo ou menos.',
+    );
+    // Hover and focus open nothing, so nothing covers the heading.
+    fireEvent.pointerEnter(lento);
+    fireEvent.pointerEnter(crisis);
+    act(() => lento.focus());
+    expect(card().queryByRole('tooltip')).toBeNull();
+    expect(
+      document.getElementById(lento.getAttribute('aria-describedby')!),
+    ).not.toHaveAttribute('role');
+  });
+
+  it('describes a die step by its phrase and shows the tooltip on focus', () => {
+    attrs(base());
+    const step = button('Reduzir o dado de DES');
     const tip = document.getElementById(
-      lento.getAttribute('aria-describedby')!,
+      step.getAttribute('aria-describedby')!,
     )!;
     expect(tip).toHaveAttribute('role', 'tooltip');
     expect(tip).not.toBeVisible();
-    act(() => lento.focus());
+    act(() => step.focus());
     expect(tip).toBeVisible();
-    expect(tip).toHaveTextContent('Lento');
-    expect(lento).toHaveAccessibleDescription(
-      'Reduz o dado de Destreza em um.',
-    );
-    fireEvent.keyDown(lento, { key: 'Escape' });
+    expect(tip).toHaveTextContent('Reduzir o dado de DES');
+    expect(step).toHaveAccessibleDescription('Um passo abaixo, até d6.');
+    fireEvent.keyDown(step, { key: 'Escape' });
     expect(tip).not.toBeVisible();
-    act(() => lento.blur());
-    act(() => lento.focus());
+    act(() => step.blur());
+    act(() => step.focus());
     expect(tip).toBeVisible();
-    act(() => lento.blur());
+    act(() => step.blur());
     expect(tip).not.toBeVisible();
   });
 
   it('shows the tooltip on mouse hover, which Escape also hides', () => {
     attrs(base());
-    const crisis = card().getByRole('img', { name: 'Crise: inativa' });
+    const step = button('Aumentar o dado de DES');
     const tip = document.getElementById(
-      crisis.getAttribute('aria-describedby')!,
+      step.getAttribute('aria-describedby')!,
     )!;
-    fireEvent.pointerEnter(crisis);
+    fireEvent.pointerEnter(step);
     expect(tip).toBeVisible();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(tip).not.toBeVisible();
-    fireEvent.pointerLeave(crisis);
-    fireEvent.pointerEnter(crisis);
+    fireEvent.pointerLeave(step);
+    fireEvent.pointerEnter(step);
     expect(tip).toBeVisible();
-    fireEvent.pointerLeave(crisis);
+    fireEvent.pointerLeave(step);
     expect(tip).not.toBeVisible();
   });
 
   it('opens no tooltip for the focus a tap or click gives', () => {
     attrs(base());
-    const lento = button('Lento');
+    const step = button('Reduzir o dado de DES');
     const tip = document.getElementById(
-      lento.getAttribute('aria-describedby')!,
+      step.getAttribute('aria-describedby')!,
     )!;
-    fireEvent.pointerDown(lento);
-    act(() => lento.focus());
-    fireEvent.click(lento);
+    fireEvent.pointerDown(step);
+    act(() => step.focus());
+    fireEvent.click(step);
     expect(tip).not.toBeVisible();
   });
 
@@ -521,21 +806,21 @@ describe('AttributesCard', () => {
 
   it('stays closed when a clicked button gets its focus back', () => {
     attrs(base());
-    const lento = button('Lento');
+    const step = button('Reduzir o dado de DES');
     // As when the window is focused again: no pointer, and not :focus-visible.
     focusVisible(() => false);
-    act(() => lento.focus());
-    expect(tipOf(lento)).not.toBeVisible();
+    act(() => step.focus());
+    expect(tipOf(step)).not.toBeVisible();
   });
 
   it('opens on focus where :focus-visible is not a known selector', () => {
     attrs(base());
-    const lento = button('Lento');
+    const step = button('Reduzir o dado de DES');
     focusVisible(() => {
       throw new SyntaxError('unknown pseudo-class');
     });
-    act(() => lento.focus());
-    expect(tipOf(lento)).toBeVisible();
+    act(() => step.focus());
+    expect(tipOf(step)).toBeVisible();
   });
 
   // A 200 px tooltip on a 1024 px screen, by where its 44 px icon is.
@@ -562,15 +847,15 @@ describe('AttributesCard', () => {
         },
       );
       attrs(base());
-      const lento = button('Lento');
-      fireEvent.pointerEnter(lento);
-      const tip = tipOf(lento);
+      const step = button('Reduzir o dado de DES');
+      fireEvent.pointerEnter(step);
+      const tip = tipOf(step);
       const shift = parseFloat(tip.style.getPropertyValue('--hint-shift'));
       expect(unmoved + shift).toBe(expected);
       expect(tip.hasAttribute('data-below')).toBe(below);
       // The wrapper of the control, not the row, is what it is placed by.
       expect(tip.parentElement).toHaveClass('relative');
-      expect(tip.parentElement).toContainElement(lento);
+      expect(tip.parentElement).toContainElement(step);
     },
   );
 
@@ -584,20 +869,23 @@ describe('AttributesCard', () => {
     [
       5,
       { des: 12, vig: 8, ast: 6, von: 6 },
-      'Os dados não combinam com o nível. Os conjuntos iniciais são d8/d8/d8/d8, d10/d8/d8/d6 e d10/d10/d6/d6.',
+      'Os conjuntos iniciais são d8/d8/d8/d8, d10/d8/d8/d6 e d10/d10/d6/d6.',
     ],
     [
       20,
       { des: 8, vig: 8, ast: 8, von: 8 },
-      'Os dados não combinam com o nível. No nível 20 um dado básico sobe um passo; no 40, mais um.',
+      'No nível 20 um dado básico sobe um passo; no 40, mais um.',
     ],
     [
       40,
       { des: 10, vig: 8, ast: 8, von: 8 },
-      'Os dados não combinam com o nível. No nível 20 um dado básico sobe um passo; no 40, mais um.',
+      'No nível 20 um dado básico sobe um passo; no 40, mais um.',
     ],
   ] as const)('warns at level %i about dice that do not fit', (level, attributes, text) => {
     attrs(base({ level, attributes }));
+    expect(
+      card().getByText('Os dados não combinam com o nível.'),
+    ).toBeInTheDocument();
     expect(card().getByText(text)).toBeInTheDocument();
   });
 
@@ -621,14 +909,13 @@ describe('AffinitiesCard', () => {
     control.parentElement!.querySelector('[data-badge]');
   const tip = (control: HTMLElement) =>
     document.getElementById(control.getAttribute('aria-describedby')!)!;
-  /** Marked as changed by Guarda: on the cell, and a shield in the badge. */
+  /** Marked as changed by Guarda: dashed on the cell, and in the tooltip. */
   const cue = (control: HTMLElement) => ({
     cell: control.parentElement!.hasAttribute('data-guarded'),
-    shield: badge(control)?.querySelector('svg[aria-hidden="true"]') != null,
     tooltip: /Guarda/.test(tip(control).textContent!),
   });
-  const marked = { cell: true, shield: true, tooltip: true };
-  const unmarked = { cell: false, shield: false, tooltip: false };
+  const marked = { cell: true, tooltip: true };
+  const unmarked = { cell: false, tooltip: false };
 
   it('is nine icons, each under a menu that explains the codes', () => {
     aff(base());
@@ -685,12 +972,50 @@ describe('AffinitiesCard', () => {
     expect(grid).toHaveClass('grid', 'justify-between');
   });
 
-  it('shows no damage names and no legend', () => {
+  it('writes the name of every damage type under its icon', () => {
     aff(base());
-    const name = screen.queryByText(/^físico$/i);
-    // Only inside the closed tooltip.
-    expect(name).not.toBeVisible();
-    expect(screen.queryByText(/RS Resistente ·/)).toBeNull();
+    const names = [
+      'Físico',
+      'Ar',
+      'Raio',
+      'Trevas',
+      'Terra',
+      'Fogo',
+      'Gelo',
+      'Luz',
+      'Veneno',
+    ];
+    for (const name of names) {
+      const label = screen.getByText(name, { selector: 'span' });
+      expect(label).toBeVisible();
+      // Beside the cell, not inside the menu.
+      expect(label.previousElementSibling).toHaveClass('affinity-cell');
+    }
+  });
+
+  it('keeps a visible key to the four badges, with Guarda on or off', () => {
+    const { unmount } = render(
+      <Harness initial={base()}>{(p) => <AffinitiesCard {...p} />}</Harness>,
+    );
+    const key = () => document.querySelector('[data-affinity-key]')!;
+    expect(key()).toBeVisible();
+    expect(key().textContent).toBe(
+      'Toque num ícone para marcar. RS Resistente · IM Imune · AB Absorve · VU Vulnerável.',
+    );
+    unmount();
+    aff(base({ guard: true }));
+    expect(key()).toBeVisible();
+  });
+
+  it('explains Guarda in one line, only while it is on', () => {
+    const { unmount } = render(
+      <Harness initial={base()}>{(p) => <AffinitiesCard {...p} />}</Harness>,
+    );
+    expect(screen.queryByText(/Guarda ligada/)).toBeNull();
+    unmount();
+    aff(base({ guard: true }));
+    expect(screen.getAllByText(/Guarda ligada/)).toHaveLength(1);
+    expect(screen.getByText(/resistência a todo dano/)).toBeInTheDocument();
   });
 
   it('stores a chosen Affinity, badges it, and removes the key on –', () => {
@@ -798,21 +1123,37 @@ describe('AffinitiesCard', () => {
   });
 });
 
-describe('IdentityCard level up', () => {
+describe('ResourcesFields level up', () => {
+  const resources = (
+    initial: Character,
+    onChange?: (c: Character) => void,
+  ) =>
+    render(
+      <Harness initial={initial} onChange={onChange}>
+        {(p) => <ResourcesFields character={p.character} update={p.update} />}
+      </Harness>,
+    );
   const button = () =>
-    screen.queryByRole('button', { name: 'Subir de nível: gastar 10 EXP' });
+    screen.queryByRole('button', { name: 'Subir de nível (10 EXP)' });
 
-  it('shows the button from 10 EXP and not at 9', () => {
-    identity(base({ exp: 9 }));
+  it('shows the chip from 10 EXP and not at 9, as visible text', () => {
+    resources(base({ exp: 9 }));
     expect(button()).toBeNull();
     fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '10' } });
     expect(button()).toBeInTheDocument();
-    expect(button()).toHaveAttribute('title', 'Subir de nível: gastar 10 EXP');
+    expect(button()).toHaveTextContent('Subir de nível (10 EXP)');
+  });
+
+  it('says what a level costs while the chip is hidden', () => {
+    resources(base({ exp: 3 }));
+    expect(screen.getByText('Cada nível custa 10 EXP.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('EXP'), { target: { value: '10' } });
+    expect(screen.queryByText('Cada nível custa 10 EXP.')).toBeNull();
   });
 
   it('raises the level, spends 10 EXP and hides itself', () => {
     let last = base({ exp: 12 });
-    identity(base({ exp: 12, level: 5 }), { onChange: (c) => (last = c) });
+    resources(base({ exp: 12, level: 5 }), (c) => (last = c));
     fireEvent.click(button()!);
     expect(last.level).toBe(6);
     expect(last.exp).toBe(2);
@@ -821,7 +1162,7 @@ describe('IdentityCard level up', () => {
   });
 
   it('does not appear at level 50', () => {
-    identity(base({ exp: 10, level: 50 }));
+    resources(base({ exp: 10, level: 50 }));
     expect(button()).toBeNull();
   });
 });

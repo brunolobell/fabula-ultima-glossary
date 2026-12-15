@@ -8,8 +8,10 @@ import {
   type Flavor,
 } from '../features';
 import {
+  MAX_BONDS_LIMIT,
   MAX_COUNT,
   MAX_LEVEL,
+  MAX_OFFSET,
   MIN_LEVEL,
   displayName,
   emptyEquipment,
@@ -24,6 +26,7 @@ import {
   type Die,
   type Emotion,
   type EntryRef,
+  type InitialValues,
   type OwnedItem,
   type SkillPick,
   type SpellPick,
@@ -113,6 +116,26 @@ function count(v: unknown, fallback: number): number {
 
 function currentValueOf(v: unknown): number | null {
   return v === undefined || v === null ? null : capped(v);
+}
+
+/** A signed offset; a number beyond `MAX_OFFSET` is cut to it. */
+function offset(v: unknown, fallback: number): number {
+  if (v === undefined) return fallback;
+  if (typeof v === 'number' && Number.isInteger(v))
+    return Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, v));
+  return fail();
+}
+
+function initialValues(v: unknown, base: InitialValues): InitialValues {
+  if (v === undefined) return base;
+  if (!isObj(v)) return fail();
+  return {
+    pv: offset(v.pv, base.pv),
+    pm: offset(v.pm, base.pm),
+    pi: offset(v.pi, base.pi),
+    bonds:
+      v.bonds === undefined ? base.bonds : int(v.bonds, 0, MAX_BONDS_LIMIT),
+  };
 }
 
 function ref(v: unknown): EntryRef {
@@ -330,6 +353,7 @@ function toCharacter(raw: unknown, id: string, now: string): Character {
         note: str(a.note, ''),
       };
     }),
+    initial: initialValues(raw.initial, base.initial),
     exp: count(raw.exp, base.exp),
     fabulaPoints: count(raw.fabulaPoints, base.fabulaPoints),
     zenit: count(raw.zenit, 0),
@@ -418,14 +442,55 @@ export function saveCharacter(ch: Character): boolean {
   }
 }
 
-export function deleteCharacter(id: string): void {
+/**
+ * A character taken out of storage, as stored (not validated, so a field from a
+ * later version comes back too). `restoreCharacter` puts it back as it was.
+ */
+export interface RemovedCharacter {
+  id: string;
+  record: unknown;
+}
+
+/**
+ * Takes the record under `id` out of storage and hands it back, or `null` when
+ * there is none or storage could not be read or written (nothing is changed
+ * then).
+ */
+export function removeCharacter(id: string): RemovedCharacter | null {
   try {
     const all = readRaw();
-    if (!all.delete(id)) return;
+    if (!all.has(id)) return null;
+    const record = all.get(id);
+    all.delete(id);
     writeRaw(all);
+    return { id, record };
   } catch {
     // storage unreadable: leave it as it is
+    return null;
   }
+}
+
+/**
+ * Puts a removed character back with the same id and the same data, `updatedAt`
+ * included. A record that is stored under the id by now is kept (another tab
+ * got there first). False when storage cannot be read or written; unreadable
+ * storage is never overwritten.
+ */
+export function restoreCharacter(removed: RemovedCharacter): boolean {
+  try {
+    const all = readRaw();
+    if (!all.has(removed.id)) {
+      all.set(removed.id, removed.record);
+      writeRaw(all);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deleteCharacter(id: string): void {
+  removeCharacter(id);
 }
 
 export function duplicateCharacter(

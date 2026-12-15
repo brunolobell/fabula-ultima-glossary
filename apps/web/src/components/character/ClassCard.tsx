@@ -12,8 +12,11 @@ import {
   setBenefit,
 } from '../../lib/character/levels';
 import type { Character, ClassPick } from '../../lib/character/model';
+import { removedLabel } from '../../lib/character/undoLabels';
 import { entryPath } from '../../lib/entryTypes';
 import { BenefitChooser } from './BenefitChooser';
+import { EntrySummaryText } from './EntryFullText';
+import { Notice } from './Notice';
 import { SkillLink } from './SkillLink';
 import type { Edit } from './shared';
 
@@ -27,7 +30,9 @@ export function MissingEntry({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-primary">Entrada não encontrada: {name}</span>
+      <Notice className="min-w-0">
+        <p>Entrada não encontrada: {name}</p>
+      </Notice>
       <button
         type="button"
         className="chip"
@@ -52,6 +57,7 @@ export function ClassCard({
   skills,
   character,
   update,
+  bySlug,
 }: {
   pick: ClassPick;
   entry: EntrySummary | undefined;
@@ -59,13 +65,21 @@ export function ClassCard({
   skills: EntrySummary[];
   character: Character;
   update: Edit;
+  /** For the links in a Skill's full text. */
+  bySlug: ReadonlyMap<string, EntrySummary>;
 }) {
   const headingId = useId();
-  const drop = () => update((c) => removeClass(c, pick.slug));
+  const row = `class:${pick.slug}`;
+  /** One step of undo: the notice offers the Class back, Skill Levels and all. */
+  const drop = () =>
+    update((c) => removeClass(c, pick.slug), {
+      undo: removedLabel(entry?.name ?? pick.name),
+      row,
+    });
 
   if (!entry || entry.type !== 'class') {
     return (
-      <li className="border-b border-line py-4">
+      <li data-row={row} className="border-b border-line py-4">
         <MissingEntry name={pick.name} onRemove={drop} />
       </li>
     );
@@ -77,15 +91,15 @@ export function ClassCard({
   const lost = pick.skills.filter((s) => !known.has(s.slug));
 
   return (
-    <li className="border-b border-line py-4">
+    <li data-row={row} className="border-b border-line py-4">
       <section aria-labelledby={headingId}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id={headingId} className="font-heading text-xl uppercase">
+          <h3 id={headingId} className="font-heading text-lg uppercase">
             <Link to={entryPath(entry)} className="tap">
               {entry.name}
             </Link>
           </h3>
-          <span className="font-bold">
+          <span className="font-bold tabular-nums">
             {isMastered(pick) ? 'Dominada' : `Nível ${level}`}
           </span>
         </div>
@@ -111,56 +125,63 @@ export function ClassCard({
             const np =
               pick.skills.find((s) => s.slug === skill.slug)?.level ?? 0;
             return (
-              <li
-                key={skill.slug}
-                className="flex flex-wrap items-center justify-between gap-2 py-1"
-              >
-                <SkillLink entry={skill} className="min-w-0" />
-                <span className="flex items-center gap-2">
-                  <span className="text-meta tabular-nums">
-                    NP {np} / {max}
+              <li key={skill.slug} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SkillLink entry={skill} className="min-w-0" summaryShown />
+                  <span className="flex items-center gap-2">
+                    <span className="text-meta tabular-nums">
+                      NP {np} / {max}
+                    </span>
+                    <button
+                      type="button"
+                      className={STEP}
+                      aria-label={`Diminuir ${skill.name}`}
+                      disabled={np === 0}
+                      onClick={() =>
+                        update((c) => lowerSkill(c, pick.slug, skill.slug))
+                      }
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      className={STEP}
+                      aria-label={`Aumentar ${skill.name}`}
+                      disabled={
+                        !canRaiseSkill(character, pick.slug, skill.slug, max)
+                      }
+                      onClick={() =>
+                        update((c) =>
+                          raiseSkill(
+                            c,
+                            pick.slug,
+                            { slug: skill.slug, name: skill.name },
+                            max,
+                          ),
+                        )
+                      }
+                    >
+                      +
+                    </button>
                   </span>
-                  <button
-                    type="button"
-                    className={STEP}
-                    aria-label={`Diminuir ${skill.name}`}
-                    disabled={np === 0}
-                    onClick={() =>
-                      update((c) => lowerSkill(c, pick.slug, skill.slug))
-                    }
-                  >
-                    −
-                  </button>
-                  <button
-                    type="button"
-                    className={STEP}
-                    aria-label={`Aumentar ${skill.name}`}
-                    disabled={
-                      !canRaiseSkill(character, pick.slug, skill.slug, max)
-                    }
-                    onClick={() =>
-                      update((c) =>
-                        raiseSkill(
-                          c,
-                          pick.slug,
-                          { slug: skill.slug, name: skill.name },
-                          max,
-                        ),
-                      )
-                    }
-                  >
-                    +
-                  </button>
-                </span>
+                </div>
+                <EntrySummaryText entry={skill} bySlug={bySlug} />
               </li>
             );
           })}
           {lost.map((s) => (
-            <li key={s.slug} className="py-1">
+            <li
+              key={s.slug}
+              data-row={`skill:${pick.slug}:${s.slug}`}
+              className="py-1"
+            >
               <MissingEntry
                 name={s.name}
                 onRemove={() =>
-                  update((c) => removeSkill(c, pick.slug, s.slug))
+                  update((c) => removeSkill(c, pick.slug, s.slug), {
+                    undo: removedLabel(s.name),
+                    row: `skill:${pick.slug}:${s.slug}`,
+                  })
                 }
               />
             </li>

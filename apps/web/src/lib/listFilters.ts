@@ -354,6 +354,9 @@ const ROWS: Partial<Record<EntryType, RowSpec[]>> = {
   ],
 };
 
+/** The rows of the Equipamento list, for other places that filter equipment. */
+export const equipmentRowSpecs: readonly RowSpec[] = ROWS.equipment ?? [];
+
 const specsOf = (type: EntryType) => ROWS[type] ?? [];
 
 /**

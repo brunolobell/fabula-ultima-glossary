@@ -1,7 +1,15 @@
+import type { UpdateOptions } from '../../hooks/useCharacter';
 import type { Character, SpellPick } from '../../lib/character/model';
 
-/** Applies a change to the character being edited (see `useCharacter`). */
-export type Edit = (fn: (c: Character) => Character) => void;
+/**
+ * Applies a change to the character being edited (see `useCharacter`). A
+ * "Remover" passes `{ undo, row }`: the label of the one step that can be
+ * taken back and the `data-row` that gets the focus again.
+ */
+export type Edit = (
+  fn: (c: Character) => Character,
+  options?: UpdateOptions,
+) => void;
 
 /** The list without `item` when it has it, with it at the end when not. */
 export function toggled<T>(list: T[], item: T): T[] {

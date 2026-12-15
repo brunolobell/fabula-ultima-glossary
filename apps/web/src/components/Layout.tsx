@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { isCharacterPath } from '../lib/characterBuilder';
 import { isWidePath } from '../lib/tools';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -30,7 +31,12 @@ export function Layout() {
       <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((o) => !o)} />
       <div className="flex flex-1">
         <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-        <main id="conteudo" className="min-w-0 flex-1 px-4 py-8 sm:px-6">
+        {/* The sheet of a character starts closer to the header: on a phone
+            every pixel above the vitals counts (DESIGN.md 6.13). */}
+        <main
+          id="conteudo"
+          className={`min-w-0 flex-1 px-4 pb-8 sm:px-6 ${isCharacterPath(pathname) ? 'pt-3 sm:pt-5' : 'pt-8'}`}
+        >
           <div
             className={`mx-auto ${isWidePath(pathname) ? 'max-w-5xl' : 'max-w-reading'}`}
           >

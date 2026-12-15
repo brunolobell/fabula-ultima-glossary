@@ -1,5 +1,4 @@
-import { useId, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useId } from 'react';
 import type { EntrySummary, EquipmentDetails } from '../../api/types';
 import { decorateChecks } from '../../lib/check';
 import {
@@ -23,7 +22,9 @@ import {
   type SlotId,
 } from '../../lib/character/model';
 import { currentDice } from '../../lib/character/stats';
-import { entryPath } from '../../lib/entryTypes';
+import { removedLabel } from '../../lib/character/undoLabels';
+import { EntryLink } from './EntryLink';
+import { LiveRegion, Notice } from './Notice';
 import { LABEL, type Edit } from './shared';
 
 /** "Precisão (DES + AST) +1 · Dano RA + 4 físico · uma mão · corpo a corpo". */
@@ -62,7 +63,7 @@ function slotWarnings(
 
 /**
  * "Equipado": a select per slot, with the attack of a weapon and the warnings
- * under it. "—" sends the item back to the Mochila; "Remover" drops it.
+ * under it. "Vazio" sends the item back to the Mochila; "Remover" drops it.
  */
 export function EquipmentSlots({
   character,
@@ -75,7 +76,6 @@ export function EquipmentSlots({
 }) {
   const headingId = useId();
   const ids = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
   const lookup = (slug: string) => bySlug.get(slug);
   const traits = characterTraits(character, lookup);
   const martial = martialWarnings(character, lookup, traits);
@@ -100,15 +100,16 @@ export function EquipmentSlots({
   const choose = (slot: SlotId, id: string) =>
     update((c) => (id ? equip(c, id, slot, lookup) : unequip(c, slot)));
 
-  const remove = (item: OwnedItem) => {
-    update((c) => removeItem(c, item.id));
-    // The button goes with the item.
-    heading.current?.focus();
-  };
+  /** One step of undo: the snapshot also holds the zênites the refund changed. */
+  const remove = (item: OwnedItem) =>
+    update((c) => removeItem(c, item.id), {
+      undo: removedLabel(item.name),
+      row: `item:${item.id}`,
+    });
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} ref={heading} tabIndex={-1} className="h-tertiary">
+      <h2 id={headingId} data-home="item" className="h-tertiary">
         Equipado
       </h2>
       <ul className="grid gap-4 sm:grid-cols-2">
@@ -120,7 +121,11 @@ export function EquipmentSlots({
             slot === 'offHand' && !item && offHandTaken(character, lookup);
           const note = `${ids}-${slot}`;
           return (
-            <li key={slot} className="min-w-0">
+            <li
+              key={slot}
+              data-row={item ? `item:${item.id}` : undefined}
+              className="min-w-0"
+            >
               <label className="flex flex-col gap-1">
                 <span className={LABEL}>{SLOT_LABEL[slot]}</span>
                 <select
@@ -130,7 +135,7 @@ export function EquipmentSlots({
                   value={item?.id ?? ''}
                   onChange={(event) => choose(slot, event.target.value)}
                 >
-                  <option value="">—</option>
+                  <option value="">Vazio</option>
                   {character.equipment.items
                     .filter(
                       (i) =>
@@ -149,26 +154,30 @@ export function EquipmentSlots({
                   Ocupada pela arma de duas mãos
                 </p>
               )}
-              {item && !details && (
-                <p className="mt-1 text-primary">
-                  Entrada não encontrada: {item.name}
-                </p>
-              )}
               {details?.kind === 'weapon' && (
                 <p className="mt-1 text-meta">
                   {decorateChecks(attackLine(details))}
                 </p>
               )}
-              {details &&
-                slotWarnings(slot, details, {
-                  fits: fitsSlot(character, slot, lookup),
-                  martial: martial[slot],
-                  unreadable: unreadable.includes(item.name),
-                }).map((warning) => (
-                  <p key={warning} className="mt-1 text-primary">
-                    {warning}
-                  </p>
-                ))}
+              {/* The region stays, so a warning that comes later (a lost
+                  Skill, a hand taken) is announced. */}
+              <LiveRegion>
+                {item && !details && (
+                  <Notice className="mt-2">
+                    <p>Entrada não encontrada: {item.name}</p>
+                  </Notice>
+                )}
+                {details &&
+                  slotWarnings(slot, details, {
+                    fits: fitsSlot(character, slot, lookup),
+                    martial: martial[slot],
+                    unreadable: unreadable.includes(item.name),
+                  }).map((warning) => (
+                    <Notice key={warning} className="mt-2">
+                      <p>{warning}</p>
+                    </Notice>
+                  ))}
+              </LiveRegion>
               {item && (
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <button
@@ -179,15 +188,9 @@ export function EquipmentSlots({
                   >
                     Remover
                   </button>
-                  {entry && (
-                    <Link
-                      to={entryPath(entry)}
-                      className="tap"
-                      aria-label={`Abrir página de ${entry.name}`}
-                    >
-                      Abrir página
-                    </Link>
-                  )}
+                  {/* The select cannot hold a link, so the name is one here:
+                      it opens the page and shows the summary on hover. */}
+                  {entry && <EntryLink entry={entry} />}
                 </div>
               )}
             </li>

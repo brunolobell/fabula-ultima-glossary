@@ -29,6 +29,11 @@ interface Props {
    * and the panel would repeat it and cover it.
    */
   recents?: boolean;
+  /**
+   * Shows the box when its row is folded away (the editor of a character on a
+   * phone). Called before "/" moves the focus here, and must show it at once.
+   */
+  onReveal?: () => void;
 }
 
 /**
@@ -39,6 +44,7 @@ export function SearchBox({
   size = 'md',
   label = 'Buscar',
   recents: offerRecents = true,
+  onReveal,
 }: Props) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -75,6 +81,9 @@ export function SearchBox({
   // Follow the URL when it changes from elsewhere (back button, a link).
   useEffect(() => setValue(urlQuery), [urlQuery]);
 
+  const reveal = useRef(onReveal);
+  reveal.current = onReveal;
+
   // "/" jumps to the box from anywhere that is not already a text field.
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -85,6 +94,7 @@ export function SearchBox({
         return;
       }
       event.preventDefault();
+      reveal.current?.();
       inputRef.current?.focus();
     };
     document.addEventListener('keydown', onKey);

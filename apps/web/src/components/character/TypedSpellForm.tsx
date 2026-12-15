@@ -36,7 +36,7 @@ export function TypedSpellForm({
   const chosen =
     draft.species && species.includes(draft.species) ? draft.species : null;
   const speciesOptions = [
-    { value: '', label: '—' },
+    { value: '', label: 'Nenhuma' },
     ...Object.entries(SPECIES_LABEL)
       .filter(([value]) => species.includes(value as Species))
       .map(([value, label]) => ({ value, label })),

@@ -9,8 +9,11 @@ import {
 } from '../../lib/character/heroic';
 import type { Character } from '../../lib/character/model';
 import { knownSpellSlugs } from '../../lib/character/spells';
+import { removedLabel } from '../../lib/character/undoLabels';
 import { requirementText } from '../../lib/requirements';
 import { MissingEntry } from './ClassCard';
+import { EntrySummaryText } from './EntryFullText';
+import { Notice } from './Notice';
 import { LABEL, type Edit } from './shared';
 import { SkillLink } from './SkillLink';
 
@@ -52,17 +55,25 @@ export function HeroicSkillsSection({
 
   return (
     <section aria-labelledby="poderes-heroicos">
-      <h2 id="poderes-heroicos" className="h-tertiary">
-        Poderes Heroicos ({taken.length} de {budget})
+      <h2 id="poderes-heroicos" data-home="heroic" className="h-tertiary">
+        Poderes Heroicos{' '}
+        {budget === 0 && taken.length === 0
+          ? '(nenhum ainda)'
+          : `(${taken.length} de ${budget})`}
       </h2>
       {taken.length > 0 && (
         <ul className="divide-y divide-line border-b border-line">
           {taken.map((ref, i) => {
             const entry = bySlug.get(ref.slug);
-            const remove = () => update((c) => removeHeroic(c, ref));
+            const row = `heroic:${ref.slug}`;
+            const remove = () =>
+              update((c) => removeHeroic(c, ref), {
+                undo: removedLabel(entry?.name ?? ref.name),
+                row,
+              });
             if (!entry || entry.type !== 'heroic-skill') {
               return (
-                <li key={`${ref.slug}-${i}`} className="py-2">
+                <li key={`${ref.slug}-${i}`} data-row={row} className="py-2">
                   <MissingEntry name={ref.name} onRemove={remove} />
                 </li>
               );
@@ -73,26 +84,26 @@ export function HeroicSkillsSection({
               known,
             );
             return (
-              <li
-                key={`${ref.slug}-${i}`}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
-              >
-                <div>
-                  <SkillLink entry={entry} />
-                  {!met && (
-                    <span className="ml-2 text-meta text-primary">
-                      Requisito não cumprido
-                    </span>
-                  )}
+              <li key={`${ref.slug}-${i}`} data-row={row} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <SkillLink entry={entry} summaryShown />
+                    {!met && (
+                      <Notice className="mt-1">
+                        <p>Requisito não cumprido</p>
+                      </Notice>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-label={`Remover ${entry.name}`}
+                    onClick={remove}
+                  >
+                    Remover
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="chip"
-                  aria-label={`Remover ${entry.name}`}
-                  onClick={remove}
-                >
-                  Remover
-                </button>
+                <EntrySummaryText entry={entry} bySlug={bySlug} />
               </li>
             );
           })}
@@ -122,31 +133,31 @@ export function HeroicSkillsSection({
             {shown.map((h) => {
               const details = h.details as HeroicSkillDetails;
               return (
-                <li
-                  key={h.slug}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <SkillLink entry={h} />
-                    <p className="text-meta">
-                      {requirementText(details.requirements, bySlug)}
-                    </p>
+                <li key={h.slug} className="py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <SkillLink entry={h} summaryShown />
+                      <p className="text-meta">
+                        {requirementText(details.requirements, bySlug)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-label={`Adicionar ${h.name}`}
+                      onClick={() =>
+                        update((c) =>
+                          heroicStatus(c, h.slug, details, knownBy(c)) ===
+                          'available'
+                            ? addHeroic(c, { slug: h.slug, name: h.name })
+                            : c,
+                        )
+                      }
+                    >
+                      Adicionar
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-label={`Adicionar ${h.name}`}
-                    onClick={() =>
-                      update((c) =>
-                        heroicStatus(c, h.slug, details, knownBy(c)) ===
-                        'available'
-                          ? addHeroic(c, { slug: h.slug, name: h.name })
-                          : c,
-                      )
-                    }
-                  >
-                    Adicionar
-                  </button>
+                  <EntrySummaryText entry={h} bySlug={bySlug} />
                 </li>
               );
             })}

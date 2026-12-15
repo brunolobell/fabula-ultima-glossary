@@ -1,4 +1,4 @@
-import { Fragment, useRef } from 'react';
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntrySummary } from '../../api/types';
 import type { Character } from '../../lib/character/model';
@@ -9,6 +9,8 @@ import {
   type Lookup,
 } from '../../lib/character/spells';
 import { entryPath } from '../../lib/entryTypes';
+import { EntrySummaryText } from './EntryFullText';
+import { EntryLink } from './EntryLink';
 import { pickKey, type Edit } from './shared';
 import { SpellGroupCard } from './SpellGroupCard';
 import { SpellRow } from './SpellRow';
@@ -89,15 +91,9 @@ export function SpellsTab({
   const orphans = orphanSpells(character, lookup);
   const stale = lacksGrants(character, lookup);
   const empty = !groups.length && !supreme.length && !orphans.length;
-  const root = useRef<HTMLDivElement>(null);
-  const orphanHeading = useRef<HTMLHeadingElement>(null);
-
-  // The last orphan takes its section with it; the tab itself stays.
-  const leaveOrphan = () =>
-    (orphans.length > 1 ? orphanHeading : root).current?.focus();
 
   return (
-    <div ref={root} tabIndex={-1}>
+    <div>
       {stale ? (
         <p className="mt-4">
           Os dados dos feitiços deste site estão desatualizados. Os feitiços
@@ -124,16 +120,26 @@ export function SpellsTab({
             Feitiços supremos
           </h2>
           <ul className="divide-y divide-line">
-            {supreme.map((ref) => (
-              <li key={ref.slug} className="py-2">
-                <Link
-                  to={entryPath({ type: 'heroic-skill', slug: ref.slug })}
-                  className="tap"
-                >
-                  {bySlug.get(ref.slug)?.name ?? ref.name}
-                </Link>
-              </li>
-            ))}
+            {supreme.map((ref) => {
+              const entry = bySlug.get(ref.slug);
+              return (
+                <li key={ref.slug} className="py-2">
+                  {entry ? (
+                    <>
+                      <EntryLink entry={entry} summaryShown />
+                      <EntrySummaryText entry={entry} bySlug={bySlug} />
+                    </>
+                  ) : (
+                    <Link
+                      to={entryPath({ type: 'heroic-skill', slug: ref.slug })}
+                      className="tap"
+                    >
+                      {ref.name}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -142,8 +148,7 @@ export function SpellsTab({
         <section aria-labelledby="feiticos-sem-poder">
           <h2
             id="feiticos-sem-poder"
-            ref={orphanHeading}
-            tabIndex={-1}
+            data-home="spell"
             className="h-tertiary"
           >
             Feitiços sem Poder
@@ -155,7 +160,6 @@ export function SpellsTab({
                 pick={pick}
                 bySlug={bySlug}
                 update={update}
-                onRemoved={leaveOrphan}
               />
             ))}
           </ul>

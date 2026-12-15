@@ -3,6 +3,7 @@ import type {
   Adjustment,
   Character,
 } from '../../lib/character/model';
+import { removedAdjustmentLabel } from '../../lib/character/undoLabels';
 import { NumberInput } from './NumberInput';
 import type { Edit } from './shared';
 
@@ -15,8 +16,11 @@ const STAT_LABEL: Record<AdjustableStat, string> = {
   iniciativa: 'Iniciativa',
 };
 
-/** Manual changes to the numbers, such as "+3 PV – Fortaleza". */
-export function AdjustmentsFields({
+/**
+ * The "Efeitos dos Poderes": manual changes to the numbers, such as
+ * "+3 PV – Fortaleza".
+ */
+export function EffectsFields({
   character,
   update,
 }: {
@@ -32,16 +36,23 @@ export function AdjustmentsFields({
     }));
 
   return (
-    <fieldset className="mt-4">
-      <legend className="h-minor w-full">Ajustes</legend>
-      <p className="text-meta">
-        Os efeitos dos Poderes não entram sozinhos: some aqui o que eles mudam.
+    <fieldset className="mt-3">
+      <legend data-home="adjustment" className="sr-only">
+        Efeitos dos Poderes
+      </legend>
+      <p>
+        Os efeitos dos Poderes não entram nos números sozinhos: some aqui o que
+        eles mudam.
       </p>
       <ol className="mt-2 grid gap-3">
         {character.adjustments.map((adj, i) => {
           const n = i + 1;
           return (
-            <li key={i} className="grid grid-cols-[1fr_5rem] gap-2">
+            <li
+              key={i}
+              data-row={`adjustment:${i}`}
+              className="grid grid-cols-[1fr_5rem] gap-2"
+            >
               <select
                 className="field"
                 aria-label={`Valor ajustado ${n}`}
@@ -65,7 +76,7 @@ export function AdjustmentsFields({
                 type="text"
                 className="field"
                 aria-label={`Motivo do ajuste ${n}`}
-                placeholder="Motivo"
+                placeholder="Motivo, como o nome do Poder"
                 value={adj.note}
                 onChange={(event) => edit(i, { note: event.target.value })}
               />
@@ -74,10 +85,16 @@ export function AdjustmentsFields({
                 className="chip"
                 aria-label={`Remover ajuste ${n}`}
                 onClick={() =>
-                  update((c) => ({
-                    ...c,
-                    adjustments: c.adjustments.filter((_, idx) => idx !== i),
-                  }))
+                  update(
+                    (c) => ({
+                      ...c,
+                      adjustments: c.adjustments.filter((_, idx) => idx !== i),
+                    }),
+                    {
+                      undo: removedAdjustmentLabel(STAT_LABEL[adj.stat]),
+                      row: `adjustment:${i}`,
+                    },
+                  )
                 }
               >
                 Remover

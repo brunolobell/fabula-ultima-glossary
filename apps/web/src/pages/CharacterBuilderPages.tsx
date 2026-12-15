@@ -9,20 +9,25 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ClassDetails } from '../api/types';
 import { BondsTab } from '../components/character/BondsTab';
 import { BuilderTabs } from '../components/character/BuilderTabs';
-import { AffinitiesCard } from '../components/character/cards/AffinitiesCard';
-import { AttributesCard } from '../components/character/cards/AttributesCard';
-import { IdentityCard } from '../components/character/cards/IdentityCard';
+import { GUIDE_SLUG, TabPurpose } from '../components/character/TabPurpose';
 import { ClassesTab } from '../components/character/ClassesTab';
 import { EquipmentTab } from '../components/character/EquipmentTab';
-import { ExportButtons } from '../components/character/ExportButtons';
 import { FeaturesTab } from '../components/character/FeaturesTab';
+import { MesaTab } from '../components/character/MesaTab';
+import { Notice } from '../components/character/Notice';
 import { OverviewTab } from '../components/character/OverviewTab';
 import { PinnedStrip } from '../components/character/PinnedStrip';
+import { PoderesTab } from '../components/character/PoderesTab';
+import { SkipToTabs } from '../components/character/SkipToTabs';
+import { SheetHeader } from '../components/character/SheetHeader';
 import { SpellsTab } from '../components/character/SpellsTab';
+import { UndoNotice } from '../components/character/UndoNotice';
 import {
   panelId,
+  purposeId,
   tabId,
-  useBuilderTab,
+  useBuilderView,
+  type TabId,
 } from '../components/character/tabs';
 import { ErrorState, PageSkeleton } from '../components/States';
 import { useCharacter } from '../hooks/useCharacter';
@@ -35,13 +40,17 @@ import {
   type Character,
 } from '../lib/character/model';
 import {
-  deleteCharacter,
   duplicateCharacter,
+  hasStoredRecord,
   listCharacters,
   parseFile,
+  removeCharacter,
+  restoreCharacter,
   saveCharacter,
   STORAGE_KEY,
+  type RemovedCharacter,
 } from '../lib/character/storage';
+import { deletedLabel } from '../lib/character/undoLabels';
 import { computeStats } from '../lib/character/stats';
 import { BUILDER_PATH, characterPath } from '../lib/characterBuilder';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -72,6 +81,11 @@ export function CharacterListPage() {
   const navigate = useNavigate();
   const [characters, setCharacters] = useState(listCharacters);
   const [error, setError] = useState<string | null>(null);
+  // The last character deleted, kept until the next action so it can come back.
+  const [deleted, setDeleted] = useState<{
+    removed: RemovedCharacter;
+    label: string;
+  } | null>(null);
   const refresh = () => setCharacters(listCharacters());
 
   // Another tab created, edited or deleted a character.
@@ -114,24 +128,37 @@ export function CharacterListPage() {
     const copy = duplicateCharacter(ch.id, newId(), new Date().toISOString());
     if (!copy) return setError(NOT_SAVED);
     setError(null);
+    setDeleted(null);
     refresh();
   };
 
   const remove = (ch: Character) => {
-    if (
-      !window.confirm(
-        `Excluir "${displayName(ch)}"? Isso não pode ser desfeito.`,
-      )
-    )
+    const removed = removeCharacter(ch.id);
+    if (removed) {
+      setError(null);
+      setDeleted({ removed, label: deletedLabel(displayName(ch)) });
+    } else if (hasStoredRecord(ch.id)) {
+      setError('Não foi possível excluir neste navegador.');
+    }
+    refresh();
+  };
+
+  const undoDelete = () => {
+    if (!deleted) return;
+    if (!restoreCharacter(deleted.removed)) {
+      setError('Não foi possível restaurar neste navegador. Tente de novo.');
       return;
-    deleteCharacter(ch.id);
+    }
     setError(null);
+    setDeleted(null);
     refresh();
   };
 
   return (
-    <div>
-      <h1 className="h-main">Criador de Personagem</h1>
+    <div data-undo-scope>
+      <h1 className="h-main" data-home="character">
+        Criador de Personagem
+      </h1>
       <p className="mt-4">
         Monte a ficha de um personagem de qualquer nível. Os personagens ficam
         guardados neste navegador; para levar um para outro lugar, baixe o
@@ -154,10 +181,20 @@ export function CharacterListPage() {
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 text-primary">
-          {error}
-        </p>
+        <Notice role="alert" className="mt-4">
+          <p>{error}</p>
+        </Notice>
       )}
+
+      <UndoNotice
+        undo={
+          deleted
+            ? { label: deleted.label, row: `character:${deleted.removed.id}` }
+            : null
+        }
+        onUndo={undoDelete}
+        onDismiss={() => setDeleted(null)}
+      />
 
       {characters.length === 0 ? (
         <p className="mt-8">Nenhum personagem salvo ainda.</p>
@@ -166,6 +203,7 @@ export function CharacterListPage() {
           {characters.map((ch) => (
             <li
               key={ch.id}
+              data-row={`character:${ch.id}`}
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
             >
               <div className="min-w-0">
@@ -220,21 +258,21 @@ function NotFound() {
   );
 }
 
-function EditorTitle({ character }: { character: Character }) {
-  useDocumentTitle(displayName(character));
-  return <h1 className="h-main">{displayName(character)}</h1>;
-}
-
 /**
- * The editor: a header with the name and the export buttons, the three cards
- * (one per row), then the tabs. On a phone a pinned strip keeps the numbers of
- * Card 1 in sight once it scrolls away.
+ * The editor: the sheet header (name, mode switch, vitals), the tab bar of the
+ * open mode, then the open tab. Montar builds the character; Jogar plays it.
+ * In Jogar a pinned strip keeps PV, PM and PI at hand once the header scrolls
+ * away; in Montar, on a phone, it is a read-only line.
  */
 function CharacterEditor({ id }: { id: string }) {
-  const { character, update, saveFailed, deleted } = useCharacter(id);
+  const { character, update, undo, undoLast, dismissUndo, saveFailed, deleted } =
+    useCharacter(id);
   const index = useEntryIndex();
-  const [tab, selectTab] = useBuilderTab();
-  const firstCard = useRef<HTMLDivElement>(null);
+  const { mode, tab, tabs, selectTab, selectMode } =
+    useBuilderView(character);
+  const vitalsRef = useRef<HTMLDivElement>(null);
+  // A modal of the Ajustes menu shows the undo offer itself.
+  const [adjusting, setAdjusting] = useState(false);
   const { bySlug } = index;
   const classDetails = useCallback(
     (slug: string) => {
@@ -243,67 +281,82 @@ function CharacterEditor({ id }: { id: string }) {
     },
     [bySlug],
   );
-  if (!character) return <NotFound />;
   const ready = !index.isPending && !index.isError;
+
+  // The undo offer is for the tab it was made on.
+  useEffect(() => dismissUndo(), [mode, tab, dismissUndo]);
+
+  if (!character) return <NotFound />;
   const stats = ready
     ? computeStats(character, classDetails, (slug) => bySlug.get(slug))
     : null;
+  const build = (to: TabId) => selectMode('montar', to);
 
   return (
     <div>
-      <p>
-        <Link to={BUILDER_PATH} className="tap">
-          ← Meus personagens
-        </Link>
-      </p>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <EditorTitle character={character} />
-        <ExportButtons character={character} stats={stats} bySlug={bySlug} />
-      </div>
-      {saveFailed && (
-        <p role="alert" className="mt-4 text-primary">
-          Não foi possível salvar neste navegador. As mudanças ficam só nesta
-          aba: use "Exportar arquivo" para não perdê-las.
-        </p>
+      <SkipToTabs tab={tab} />
+      {stats && (
+        <PinnedStrip
+          target={vitalsRef}
+          character={character}
+          stats={stats}
+          mode={mode}
+          update={update}
+        />
       )}
-      {deleted && (
-        <p role="alert" className="mt-4 text-primary">
-          Este personagem foi excluído em outra aba. As mudanças daqui não são
-          mais salvas: use "Exportar arquivo" para não perdê-las.
-        </p>
-      )}
-      {index.isPending ? (
-        <PageSkeleton />
-      ) : index.isError || !stats ? (
-        <ErrorState onRetry={() => index.refetch()} />
-      ) : (
-        <>
-          <div className="mt-6 grid grid-cols-1 gap-4">
-            <div ref={firstCard} className="grid min-w-0">
-              <IdentityCard
-                character={character}
-                update={update}
-                stats={stats}
-                classDetails={classDetails}
-              />
-            </div>
-            <AttributesCard
-              character={character}
-              update={update}
-              stats={stats}
-            />
-            <AffinitiesCard character={character} update={update} />
-          </div>
-          <PinnedStrip target={firstCard} character={character} stats={stats} />
+      <SheetHeader
+        character={character}
+        update={update}
+        stats={stats}
+        bySlug={bySlug}
+        mode={mode}
+        onSelectMode={(next) => selectMode(next)}
+        viewKey={`${mode}:${tab}`}
+        saveFailed={saveFailed}
+        deleted={deleted}
+        vitalsRef={vitalsRef}
+        undo={undo}
+        onUndo={undoLast}
+        onDismissUndo={dismissUndo}
+        onDialogChange={setAdjusting}
+      />
 
-          <div className="mt-8">
-            <BuilderTabs current={tab} onSelect={selectTab} />
-            <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+      <div className="mt-1">
+        <BuilderTabs tabs={tabs} current={tab} onSelect={selectTab} />
+        <TabPurpose
+          tab={tab}
+          mode={mode}
+          character={character}
+          // The first run of Classes already links the guide under its picker.
+          guide={!(tab === 'classes' && character.classes.length === 0)}
+          guidePage={bySlug.get(GUIDE_SLUG)?.page}
+        />
+        <div
+          role="tabpanel"
+          className="sheet-body"
+          id={panelId(tab)}
+          aria-labelledby={tabId(tab)}
+          aria-describedby={purposeId(tab)}
+        >
+          {index.isPending ? (
+            <PageSkeleton />
+          ) : index.isError || !stats ? (
+            <ErrorState onRetry={() => index.refetch()} />
+          ) : (
+            <>
+              <UndoNotice
+                undo={adjusting ? null : undo}
+                onUndo={undoLast}
+                onDismiss={dismissUndo}
+              />
               {tab === 'geral' && (
                 <OverviewTab
                   character={character}
                   update={update}
                   bySlug={bySlug}
+                  entries={index.entries}
+                  classDetails={classDetails}
+                  onPlay={() => selectMode('jogar')}
                 />
               )}
               {tab === 'classes' && (
@@ -312,6 +365,21 @@ function CharacterEditor({ id }: { id: string }) {
                   update={update}
                   entries={index.entries}
                   bySlug={bySlug}
+                />
+              )}
+              {tab === 'mesa' && (
+                <MesaTab
+                  character={character}
+                  update={update}
+                  stats={stats}
+                  onBuild={build}
+                />
+              )}
+              {tab === 'poderes' && (
+                <PoderesTab
+                  character={character}
+                  bySlug={bySlug}
+                  onBuild={build}
                 />
               )}
               {tab === 'feiticos' && (
@@ -341,10 +409,10 @@ function CharacterEditor({ id }: { id: string }) {
               {tab === 'lacos' && (
                 <BondsTab character={character} update={update} />
               )}
-            </div>
-          </div>
-        </>
-      )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

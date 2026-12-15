@@ -532,20 +532,28 @@
   .state-toggle:hover {
     background: var(--tint-key);
   }
-  /* The die steps under an Attribute: shorter with a mouse; on touch 44 px,
-     stacking where the column is too narrow for two. The slot is the tooltip
-     wrapper, so it is what shares the row. */
+  /* The die steps under an Attribute: a glyph and the word ("Aumentar",
+     "Reduzir"), stacked full width so four columns fit a 360 px phone. Shorter
+     with a mouse; 44 px on touch. The slot is the tooltip wrapper. */
   .step-slot {
-    flex: 1 1 2rem;
+    width: 100%;
   }
   .state-toggle.step-toggle {
     width: 100%;
     height: 2rem;
+    gap: 3px;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .step-toggle [aria-hidden='true']:first-child {
+    font-size: 0.6875rem;
+  }
+  .step-toggle .step-word {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1;
   }
   @media (pointer: coarse) {
-    .step-slot {
-      flex-basis: 44px;
-    }
     .state-toggle.step-toggle {
       height: 44px;
     }
@@ -804,7 +812,8 @@
     padding: 8px 16px;
     background-color: var(--bg);
   }
-  .suggest-option[aria-selected='true'] {
+  .suggest-option[aria-selected='true'],
+  .suggest-option[data-active] {
     background-image: linear-gradient(var(--tint-key), var(--tint-key));
   }
   .suggest-name {
@@ -890,6 +899,8 @@
       display: inline-flex;
       align-items: center;
       min-height: 44px;
+      /* A one-word name (an item called "Aion") is still a full target. */
+      min-width: 44px;
     }
   }
 
@@ -953,6 +964,10 @@
     grid-template-columns: 3.25rem 1fr;
     gap: 0 8px;
   }
+  /* The sheet legend has "Iniciativa" among its short names. */
+  .disclosure dl[data-wide] > div {
+    grid-template-columns: 5.5rem 1fr;
+  }
   .disclosure dt {
     font-family: 'Antonio', sans-serif;
     letter-spacing: 0.05em;
@@ -991,13 +1006,847 @@
   .skip-link:focus {
     top: 8px;
   }
+  /* The sheet's own link: fixed, so a focus from far down the page shows it
+     without a jump to the top of the document. */
+  .sheet-skip {
+    position: fixed;
+  }
+
+  /* ---------- Character Builder: sheet header, modes, vitals, tab bar ---------- */
+  /* The header is a grid of named areas so one DOM order serves every width:
+     the chrome (back link, autosave, Ajustes, Exportar) is one row at every
+     width, the title and the mode switch the next (from `md` the switch is
+     flush right, on the edge of the Exportar chip, the vitals bar and the tab
+     rule). Gaps are margins, so an empty area (no panel, no alert) takes no
+     height. */
+  .sheet-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'back export'
+      'panel panel'
+      'alerts alerts'
+      'title title'
+      'mode mode'
+      'vitals vitals';
+  }
+  .sheet-back {
+    grid-area: back;
+    align-self: center;
+    margin: 0;
+    line-height: 1.3;
+  }
+  .sheet-export {
+    grid-area: export;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  /* On a phone only the mark shows (a tick, or the triangle of a failure);
+     the word stays for a screen reader. The row has no room for it. */
+  .sheet-autosave {
+    display: flex;
+    align-items: center;
+    color: var(--ink-muted);
+    font-size: 1rem;
+    text-align: right;
+  }
+  .sheet-autosave-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  /* A failure is the one state that is not quiet: ink, not muted, and a
+     triangle, so it is not told by colour alone. */
+  .sheet-autosave:has(svg) {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .sheet-panel {
+    grid-area: panel;
+  }
+  .sheet-alerts {
+    grid-area: alerts;
+    display: grid;
+  }
+  /* No gap and no margin while it is empty: the live region inside is always
+     there, and the row must take no space without it. */
+  .sheet-alerts > :not(:empty) {
+    margin-top: 8px;
+  }
+  /* Line one: the title, the name as the main heading. The rule under it is
+     the row's, so the level (Jogar, read here, not edited) can sit on the same
+     line: at the right end on a phone, beside the name from `md`. */
+  .sheet-title {
+    grid-area: title;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    min-width: 0;
+    margin-top: 2px;
+    padding-bottom: 8px;
+    background: var(--grad-rule) bottom / 100% 2px no-repeat;
+  }
+  .sheet-title .h-main {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    /* A very long name stops at two lines (the full name is in the heading's
+       text, the title attribute and the Nome field); an unbroken string wraps
+       instead of widening the page. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .sheet-level {
+    margin: 0 0 0 auto;
+    color: var(--ink-muted);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* First line of the vitals bar: the name, pronouns and level fields. */
+  .vitals > .sheet-identity {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .sheet-identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 4.25rem;
+    align-items: end;
+    gap: 8px;
+  }
+  .sheet-mode {
+    grid-area: mode;
+    margin-top: 6px;
+  }
+  .sheet-vitals {
+    grid-area: vitals;
+    margin-top: 6px;
+  }
+  @media (min-width: 768px) {
+    .sheet-head {
+      grid-template-areas:
+        'back export'
+        'panel panel'
+        'alerts alerts'
+        'title mode'
+        'vitals vitals';
+    }
+    .sheet-mode {
+      align-self: end;
+      justify-self: end;
+      margin: 0 0 0 24px;
+    }
+    .sheet-level {
+      margin-left: 0;
+    }
+    .sheet-autosave {
+      min-width: 8rem;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .sheet-autosave-word {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
+    }
+    .sheet-saved-mark {
+      display: none;
+    }
+  }
+  .export-panel {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Montar | Jogar: the one solid-filled control on the page. Two joined
+     segments, one filled; tabs are underlined text and actions are outlined
+     chips, so the three never pass for each other. */
+  .segmented {
+    display: flex;
+    width: 100%;
+  }
+  @media (min-width: 768px) {
+    .segmented {
+      width: 15rem;
+    }
+  }
+  .segmented > [role='radio'] {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line-control);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .segmented > [role='radio']:first-child {
+    border-radius: 4px 0 0 4px;
+  }
+  .segmented > [role='radio']:last-child {
+    margin-left: -1px;
+    border-radius: 0 4px 4px 0;
+  }
+  .segmented > [role='radio']:hover {
+    background: var(--tint-key);
+  }
+  .segmented > [role='radio'][aria-checked='true'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+    z-index: 1;
+  }
+  .segmented > [role='radio']:focus-visible {
+    z-index: 2;
+  }
+
+  /* The tab bar: underlined text on a hairline, one row that scrolls sideways
+     on a phone. The fade at the right edge says there is more. */
+  .tabbar {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabbar-scroll {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-right: 24px;
+  }
+  .tabbar-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .tabbar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--bg));
+  }
+  @media (min-width: 768px) {
+    .tabbar-scroll {
+      padding-right: 0;
+    }
+    .tabbar::after {
+      display: none;
+    }
+  }
+  .tab {
+    flex: none;
+    scroll-snap-align: start;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-weight: 700;
+    font-size: 1rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tab:hover {
+    background: var(--tint-key);
+  }
+  .tab[aria-selected='true'] {
+    color: var(--primary);
+    box-shadow: inset 0 -2px 0 var(--primary);
+  }
+  /* The scroller would clip an outline drawn outside the tab. */
+  .tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* One line under the tab bar saying what the open tab is for (6.13). A
+     plain line, no card; the guide link joins it on Montar. */
+  .tab-purpose {
+    max-width: var(--measure);
+    padding-top: 8px;
+  }
+
+  /* Vitals: a stat bar (6.4) under the name. Montar shows the maxima as chips
+     and pairs; Jogar shows PV, PM and PI as tone rows with steppers. */
+  .vitals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    padding: 4px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .vitals-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+  }
+  .vital-chip,
+  .vital-block,
+  .vital-col,
+  .pinned-vital {
+    color: var(--on-stat);
+  }
+  .vital-chip[data-tone='hp'],
+  .vital-block[data-tone='hp'],
+  .vital-col[data-tone='hp'],
+  .pinned-vital[data-tone='hp'] {
+    background: var(--hp);
+  }
+  .vital-chip[data-tone='mp'],
+  .vital-block[data-tone='mp'],
+  .vital-col[data-tone='mp'],
+  .pinned-vital[data-tone='mp'] {
+    background: var(--mp);
+  }
+  .vital-chip[data-tone='pi'],
+  .vital-block[data-tone='pi'],
+  .vital-col[data-tone='pi'],
+  .pinned-vital[data-tone='pi'] {
+    background: var(--pi);
+  }
+  .vital-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 2px;
+  }
+  .vital-chip dt {
+    font-family: 'Antonio', sans-serif;
+    font-size: 0.9375rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .vital-chip dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .vital-crisis {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .vitals-derived {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0;
+  }
+  /* Jogar: Defesa, Def.M and Iniciativa, each a label over its value so the
+     three share one row down to 360 px. From `lg` the group sits beside the three
+     vitals instead of under them; the four base dice are the row below. */
+  .vitals-meta {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .vitals-meta .vitals-derived {
+    flex-wrap: nowrap;
+    gap: 0 14px;
+  }
+  .vitals-meta .vital-pair {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .vitals-meta .vital-pair dt {
+    line-height: 1.2;
+  }
+  .vitals-meta .vital-pair dd {
+    font-size: 1.125rem;
+    line-height: 1.2;
+  }
+  @media (min-width: 1024px) {
+    .vitals-meta {
+      flex: 0 0 auto;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+    }
+  }
+  .vital-pair {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  /* The base dice are the header's third line, whatever the width: four
+     dropdowns. */
+  .vitals-dice {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 5.5rem));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Montar from 1280 px: the dice join the chips and the derived stats on one
+     row, at the right end, so the numbers a builder watches are one line. */
+  @media (min-width: 1280px) {
+    .vitals[data-mode='montar'] .vitals-dice {
+      flex: 0 0 auto;
+      margin-left: auto;
+    }
+  }
+  .dice-label {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    line-height: 1.5rem;
+    color: var(--ink-muted);
+  }
+  .dice-label [data-changed] {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .vital-pair dt {
+    color: var(--ink-muted);
+  }
+  .vital-pair dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Jogar: one 44 px row per number below `sm`, three blocks from `sm`. */
+  .vital-blocks {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  @media (min-width: 640px) {
+    .vital-blocks {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+  }
+  /* From `lg` the blocks and the derived stats share one row, the blocks
+     taking what the stats leave. */
+  @media (min-width: 1024px) {
+    .vital-blocks {
+      flex: 1 1 28rem;
+    }
+  }
+  .vital-block {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0 0 10px;
+    border-radius: 2px;
+  }
+  .vital-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 24px;
+    line-height: 1.2;
+  }
+  .vital-crisis-on {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  /* A minimum width, so the steppers of the three rows line up. */
+  .vital-max {
+    min-width: 3rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (min-width: 640px) {
+    .vital-block {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 2px;
+      padding: 4px 6px 6px;
+    }
+    .vital-block .nudge {
+      justify-content: space-between;
+    }
+    .vital-max {
+      min-width: 0;
+    }
+  }
+  .vital-block .nudge {
+    gap: 4px;
+  }
+
+  /* Jogar below `sm` (CompactVitals): three columns, each a tone block with a
+     readout over a decrease and an increase. The number field is in the quick
+     panel, so a column is only as wide as a thumb. 6 px less padding at the
+     sides, so 360 px still gives each button 44. */
+  .vitals[data-mode='jogar'] {
+    padding-inline: 4px;
+  }
+  @media (min-width: 640px) {
+    .vitals[data-mode='jogar'] {
+      padding-inline: 12px;
+    }
+  }
+  .vital-compact {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .vital-blocks-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .vital-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 4px 4px;
+    border-radius: 2px;
+  }
+  .vital-readout {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: left;
+    cursor: pointer;
+  }
+  .vital-readout[aria-expanded='true'] {
+    box-shadow: inset 0 -3px 0 var(--bg);
+  }
+  .vital-readout:focus-visible {
+    outline-offset: -2px;
+    outline-color: var(--on-stat);
+  }
+  /* The number is the button that opens the exact-number panel: a dotted
+     underline says it can be pressed (hover makes it solid). */
+  .vital-readout-num {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .vital-readout:hover .vital-readout-num {
+    text-decoration-style: solid;
+  }
+  /* Held whether or not Crise is on, so the number never moves. */
+  .vital-crisis-slot {
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .vital-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .vital-steps .nudge-btn {
+    width: auto;
+    min-width: 0;
+  }
+  .vital-quick {
+    margin-top: 4px;
+    padding: 4px;
+    background: var(--bg);
+    border-radius: 2px;
+  }
+  /* Mesa from `lg`: Recursos and Dados em jogo, the two short sections, side by
+     side (DOM order is reading order). */
+  @media (min-width: 1024px) {
+    .mesa-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
+    }
+  }
+  /* A short field: three digits fit between the buttons of a narrow block. */
+  .vital-block .nudge .field {
+    padding: 0 4px;
+  }
+
+  /* A nudge field (the Stepper component; `.stepper` is the guide steps): a number with a decrease and an increase button, 44 px each. */
+  .nudge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .nudge-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-control);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+  .nudge-btn:hover:not([aria-disabled='true']) {
+    background: var(--tint-key);
+  }
+  /* At its limit (a maximum, or 0): the same solid shape as its twin, so the
+     pair never looks broken, on --surface with a hairline and a muted glyph,
+     and no hover tint. The value beside it already says why (a "/ max" or 0);
+     the state is also in aria-disabled, so colour is never the only carrier. */
+  .nudge-btn[aria-disabled='true'] {
+    color: var(--ink-muted);
+    border-color: var(--line);
+    background: var(--surface);
+    font-weight: 400;
+    cursor: not-allowed;
+  }
+  /* The 44 px target is for touch; a mouse gets the shorter control. */
+  @media (pointer: fine) {
+    .nudge-btn {
+      width: 36px;
+      height: 36px;
+    }
+    .nudge .field {
+      min-height: 36px;
+    }
+  }
+  /* The pinned strip's buttons: one number each, tone-filled. */
+  .pinned-vital {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 2px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .pinned-vital[aria-expanded='true'] {
+    box-shadow: inset 0 0 0 2px var(--bg), inset 0 -4px 0 var(--bg);
+  }
+  .pinned-vital:focus-visible {
+    outline-offset: -4px;
+    outline-color: var(--on-stat);
+  }
+
+  /* Poderes (Jogar): the full text of a row is read at the size of its
+     summary, not at the size of a legend. */
+  .disclosure.poder-text {
+    font-size: inherit;
+  }
+
+  /* A message in the key-highlight band (Notice): no border, no stripe. */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 100%;
+    padding: 8px 20px 8px 12px;
+    background: var(--grad-key);
+  }
+  .notice-icon {
+    margin-top: 0.3em;
+    color: var(--accent-ink);
+  }
+  .notice-body {
+    min-width: 0;
+  }
+  .notice-body > :first-child {
+    margin: 0;
+  }
+  .notice[data-tone='warning'] .notice-body > :first-child {
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+  .notice[data-tone='warning'] .notice-body > :first-child a {
+    color: inherit;
+  }
+
+  /* "O que falta" (Visão geral): a hairline list, one row per part of the
+     build. The mark's shape carries the state (check, solid ring, dashed
+     ring); colour is a second cue. Rows are 44 px on touch. */
+  .progress-list {
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .progress-list > li {
+    border-bottom: 1px solid var(--line);
+  }
+  .progress-row {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 8px 0;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .progress-row:hover .progress-label {
+    color: var(--primary-deep);
+  }
+  .progress-mark {
+    grid-row: 1 / span 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--primary);
+  }
+  .progress-mark[data-state='todo'],
+  .progress-mark[data-state='optional'] {
+    border-radius: 9999px;
+    border: 2px solid var(--accent-ink);
+  }
+  .progress-mark[data-state='optional'] {
+    border-style: dashed;
+    border-color: var(--ink-muted);
+  }
+  .progress-label {
+    font-weight: 700;
+    color: var(--primary);
+    text-decoration: underline;
+  }
+  .progress-detail {
+    grid-column: 2;
+    font-size: 1rem;
+    color: var(--ink-muted);
+  }
+  .progress-list > li[data-state='todo'] .progress-detail {
+    color: var(--ink);
+  }
+  @media (min-width: 640px) {
+    .progress-row {
+      grid-template-columns: 1.25rem 13rem minmax(0, 1fr);
+    }
+    .progress-mark {
+      grid-row: auto;
+    }
+    .progress-detail {
+      grid-column: auto;
+    }
+  }
+  @media (pointer: coarse) {
+    .progress-row {
+      min-height: 44px;
+    }
+  }
+
+  /* Type of the editor (agent 5, typeset). Prose stops at the measure, as in
+     an Entry; tables, rows and controls keep the column. The Notice band fades
+     out, so a shorter text column leaves it looking the same. */
+  .sheet-body p,
+  .sheet-body .disclosure dl,
+  .notice-body {
+    max-width: var(--measure);
+  }
+  .sheet-body p,
+  .notice-body {
+    text-wrap: pretty;
+  }
+  /* Short names in the legend are Antonio labels, so 15 px (DESIGN.md 4). */
+  .disclosure dt {
+    font-size: 0.9375rem;
+  }
 }
 
 /* Character Builder: below `lg` the pinned strip (PinnedStrip) covers the top
    of the viewport, so a field scrolled into view must stop under it. */
 @media (max-width: 1023px) {
   :root[data-pinned-strip] {
-    scroll-padding-top: 48px;
+    scroll-padding-top: var(--pinned-strip-h, 48px);
+  }
+}
+/* From `lg` only Jogar pins a strip (sticky, in the content column). */
+@media (min-width: 1024px) {
+  :root[data-pinned-strip='jogar'] {
+    scroll-padding-top: var(--pinned-strip-h, 48px);
+  }
+}
+
+/* Character Builder: the undo line (UndoNotice) sticks to the top of the tab
+   panel, under the pinned strip when there is one, so a removal far down a long
+   list leaves "Desfazer" in view. Its own box is empty (no height) when there is
+   nothing to undo. */
+.undo-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+}
+@media (max-width: 1023px) {
+  :root[data-pinned-strip] .undo-bar {
+    top: var(--pinned-strip-h, 48px);
+  }
+  /* A field that takes the focus stops under the bar, not behind it. */
+  :root[data-undo] {
+    scroll-padding-top: var(--undo-h, 0px);
+  }
+  :root[data-undo][data-pinned-strip] {
+    scroll-padding-top: calc(var(--pinned-strip-h, 48px) + var(--undo-h, 0px));
+  }
+}
+@media (min-width: 1024px) {
+  :root[data-pinned-strip='jogar'] .undo-bar {
+    top: var(--pinned-strip-h, 48px);
+  }
+  :root[data-undo] {
+    scroll-padding-top: var(--undo-h, 0px);
+  }
+  :root[data-undo][data-pinned-strip='jogar'] {
+    scroll-padding-top: calc(var(--pinned-strip-h, 48px) + var(--undo-h, 0px));
   }
 }
 

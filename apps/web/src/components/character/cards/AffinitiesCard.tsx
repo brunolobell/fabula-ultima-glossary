@@ -21,10 +21,11 @@ const CODE_NAME: Record<AffinityCode, string> = {
 };
 
 /**
- * Card 3: one icon per damage type, badged with the Affinity in effect. A
- * transparent native select covers each icon and sets the stored Affinity to
- * –, RS, IM, AB or VU; Guarda only changes what is shown. A cell it changes is
- * dashed and its badge carries a shield, reading – for a cancelled VU.
+ * Mesa, Afinidades: one icon per damage type with its name under it, badged
+ * with the Affinity in effect. A transparent native select covers each icon
+ * and sets the stored Affinity to –, RS, IM, AB or VU; Guarda only changes what
+ * is shown. A cell it changes is dashed (a cancelled VU reads –), and one line
+ * under the grid says what Guarda is doing, so the cells carry no more marks.
  */
 export function AffinitiesCard({
   character,
@@ -42,11 +43,8 @@ export function AffinitiesCard({
     });
 
   return (
-    <section
-      aria-labelledby="card-afinidades"
-      className="min-w-0 border border-line bg-surface p-4"
-    >
-      <h2 id="card-afinidades" className="h-minor mt-0">
+    <section aria-labelledby="card-afinidades" className="min-w-0">
+      <h2 id="card-afinidades" className="h-tertiary">
         Afinidades
       </h2>
       {/* Fixed 56 px columns: the cells keep their size and the free width goes
@@ -66,47 +64,74 @@ export function AffinitiesCard({
               key={type}
               label={`${capitalize(name)}${note}`}
               phrase={AFFINITY_PHRASE[shown ?? 'none']}
+              className="flex flex-col items-center gap-1"
             >
               {(describedBy) => (
-                <div
-                  className="affinity-cell"
-                  data-set={shown !== undefined}
-                  data-guarded={guarded || undefined}
-                >
-                  <Icon
-                    aria-hidden="true"
-                    size={28}
-                    className={DAMAGE_COLOR[type]}
-                  />
-                  {(shown || guarded) && (
-                    <span data-badge aria-hidden="true">
-                      {guarded && <GUARD.icon aria-hidden="true" size={12} />}
-                      {shown ?? '–'}
-                    </span>
-                  )}
-                  {/* appearance-none: Safari keeps a native menu short. */}
-                  <select
-                    aria-label={`${name}: ${effect}${note}`}
-                    aria-describedby={describedBy}
-                    className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
-                    value={code ?? ''}
-                    onChange={(event) => set(type, event.target.value)}
+                <>
+                  <div
+                    className="affinity-cell"
+                    data-set={shown !== undefined}
+                    data-guarded={guarded || undefined}
                   >
-                    <optgroup label={name}>
-                      <option value="">– · {AFFINITY_PHRASE.none}</option>
-                      {CODES.map((c) => (
-                        <option key={c} value={c}>
-                          {c} · {AFFINITY_PHRASE[c]}
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
-                </div>
+                    <Icon
+                      aria-hidden="true"
+                      size={28}
+                      className={DAMAGE_COLOR[type]}
+                    />
+                    {(shown || guarded) && (
+                      <span data-badge aria-hidden="true">
+                        {shown ?? '–'}
+                      </span>
+                    )}
+                    {/* appearance-none: Safari keeps a native menu short. */}
+                    <select
+                      aria-label={`${name}: ${effect}${note}`}
+                      aria-describedby={describedBy}
+                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                      value={code ?? ''}
+                      onChange={(event) => set(type, event.target.value)}
+                    >
+                      <optgroup label={name}>
+                        <option value="">– · {AFFINITY_PHRASE.none}</option>
+                        {CODES.map((c) => (
+                          <option key={c} value={c}>
+                            {c} · {AFFINITY_PHRASE[c]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+                  {/* The name is visible: a phone has no hover. */}
+                  <span
+                    aria-hidden="true"
+                    className="text-center text-meta leading-tight text-muted"
+                  >
+                    {capitalize(name)}
+                  </span>
+                </>
               )}
             </Hint>
           );
         })}
       </div>
+      {/* The key for the badges: a phone has no hover and the legend below may
+          be closed. */}
+      <p className="mt-3 text-meta text-muted" data-affinity-key>
+        Toque num ícone para marcar.{' '}
+        {CODES.map((c, i) => (
+          <span key={c}>
+            <strong className="text-ink">{c}</strong> {CODE_NAME[c]}
+            {i < CODES.length - 1 ? ' · ' : '.'}
+          </span>
+        ))}
+      </p>
+      {character.guard && (
+        <p className="mt-2 text-meta">
+          Guarda ligada: resistência a todo dano (RS); a Vulnerabilidade vira
+          dano normal. As células tracejadas mudaram por causa dela, e o que
+          você marcou continua guardado.
+        </p>
+      )}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -16,6 +17,7 @@ import {
 } from '../../lib/character/model';
 import { loadCharacter, saveCharacter } from '../../lib/character/storage';
 import { mockApi } from '../../test/fixtures';
+import { chooseSpell, findEditor } from '../../test/editor';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -51,7 +53,7 @@ async function openEditor(
   mockApi({ builder: true });
   seed(patch);
   renderEditor(query);
-  await screen.findByRole('region', { name: 'Personagem' });
+  await findEditor();
 }
 
 const elementalist = (level: number) => ({
@@ -86,11 +88,7 @@ const imitation = () => group(/^Imitação Mágica ·/);
 const addSpellButton = () =>
   elemental().getByRole('button', { name: 'Adicionar a Magia Elemental' });
 
-const choose = (slug: string) =>
-  fireEvent.change(
-    elemental().getByLabelText('Adicionar feitiço a Magia Elemental'),
-    { target: { value: slug } },
-  );
+const choose = (name: string) => chooseSpell('Magia Elemental', name);
 
 /** A keyboard user's removal: the button has focus when it is activated. */
 const press = (button: HTMLElement) => {
@@ -124,7 +122,7 @@ describe('Feitiços tab: where it is', () => {
       },
       '',
     );
-    fireEvent.click(screen.getByRole('link', { name: 'Feitiços: 2' }));
+    fireEvent.click(screen.getByRole('link', { name: /Feitiços: / }));
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Feitiços');
   });
 
@@ -137,6 +135,8 @@ describe('Feitiços tab: where it is', () => {
     renderEditor('?aba=feiticos');
     expect(screen.queryByText(/Feitiços sem Poder/)).toBeNull();
     expect(screen.queryByText(/Magia Elemental/)).toBeNull();
+    // The header is there, but the copy waits for the entries.
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
     expect(
       screen.getByRole('button', { name: 'Copiar Markdown' }),
     ).toBeDisabled();
@@ -153,7 +153,7 @@ describe('Feitiços tab: picking from a list', () => {
       }),
     ).toBeInTheDocument();
     expect(addSpellButton()).toBeDisabled();
-    choose('raio');
+    choose('Raio');
     expect(addSpellButton()).toBeEnabled();
     fireEvent.click(addSpellButton());
 
@@ -174,18 +174,130 @@ describe('Feitiços tab: picking from a list', () => {
       ),
     ).toBeInTheDocument();
     expect(addSpellButton()).toBeDisabled();
-    choose('fulgur');
+    choose('Fulgur');
     expect(addSpellButton()).toBeDisabled();
     expect(loadCharacter('a')?.spells).toEqual([RAIO]);
   });
 
   it('offers the Spells of the list by name, without the ones picked', async () => {
     await openEditor({ classes: [elementalist(2)], spells: [RAIO] });
+    const box = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    fireEvent.focus(box);
     expect(
       elemental()
         .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Escolha um feitiço', 'Fulgur', 'Refúgio Elemental']);
+        .map((o) => o.getAttribute('aria-label')),
+    ).toEqual(['Fulgur', 'Refúgio Elemental']);
+  });
+
+  it('filters the Spells by name as you type, accents and case ignored', async () => {
+    await openEditor({ classes: [elementalist(2)] });
+    const box = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    fireEvent.change(box, { target: { value: 'refugio' } });
+    expect(
+      elemental()
+        .getAllByRole('option')
+        .map((o) => o.getAttribute('aria-label')),
+    ).toEqual(['Refúgio Elemental']);
+    fireEvent.change(box, { target: { value: 'zzz' } });
+    expect(
+      elemental().getByText('Nenhum feitiço encontrado para “zzz”.'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Montar', '?aba=feiticos&modo=montar'],
+    ['Jogar', '?aba=feiticos&modo=jogar'],
+  ])(
+    'shows a picked Spell summary as text, and as a tooltip on hover, in %s',
+    async (_mode, query) => {
+      await openEditor({ classes: [elementalist(1)], spells: [RAIO] }, query);
+      const SUMMARY = 'Um relâmpago contra o adversário.';
+      const link = elemental().getByRole('link', { name: 'Raio' });
+      // Visible with no hover, under the name, and not read a second time.
+      const row = link.closest('li')!;
+      expect(within(row).getByText(SUMMARY, { selector: 'p' })).toBeVisible();
+      expect(link).not.toHaveAttribute('aria-describedby');
+      expect(link).toHaveAccessibleDescription('');
+      const tip = within(row).getByRole('tooltip', { hidden: true });
+      expect(tip).toHaveAttribute('aria-hidden', 'true');
+      expect(tip).toHaveAttribute('hidden');
+      fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
+      expect(tip).not.toHaveAttribute('hidden');
+      expect(tip).toHaveTextContent(`Raio${SUMMARY}`);
+      fireEvent.pointerLeave(link.parentElement!);
+      expect(tip).toHaveAttribute('hidden');
+      act(() => link.focus());
+      expect(tip).not.toHaveAttribute('hidden');
+      expect(link).toHaveAttribute('href', '/feiticos/raio');
+    },
+  );
+
+  it('offers the full text of a picked Spell, loaded only when opened', async () => {
+    await openEditor({ classes: [elementalist(1)], spells: [RAIO] });
+    const row = elemental().getByRole('link', { name: 'Raio' }).closest('li')!;
+    const disclosure = within(row)
+      .getByText('Texto completo')
+      .closest('details')!;
+    expect(disclosure).not.toHaveAttribute('open');
+    expect(within(row).queryByText(/pontos de dano de raio/)).toBeNull();
+    fireEvent.click(within(row).getByText('Texto completo'));
+    expect(
+      await within(row).findByText(/pontos de dano de raio/),
+    ).toBeInTheDocument();
+    // The Remover button stays beside the name, above the summary.
+    const remove = within(row).getByRole('button', { name: 'Remover Raio' });
+    expect(remove.parentElement).toBe(
+      within(row).getByRole('link', { name: 'Raio' }).closest('li > div'),
+    );
+  });
+
+  it('shows each Spell summary in the list, before one is chosen', async () => {
+    await openEditor({ classes: [elementalist(1)] });
+    const box = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    fireEvent.focus(box);
+    const option = elemental().getByRole('option', { name: 'Raio' });
+    expect(option).toHaveTextContent('Um relâmpago contra o adversário.');
+    expect(option).toHaveAccessibleDescription(
+      'Um relâmpago contra o adversário.',
+    );
+  });
+
+  it('keeps the chosen Spell summary under the box', async () => {
+    await openEditor({ classes: [elementalist(1)] });
+    const select = elemental().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magia Elemental',
+    });
+    expect(
+      elemental().queryByText(/Um relâmpago contra o adversário\./),
+    ).toBeNull();
+    choose('Raio');
+    // The list is closed after a pick, so only the preview shows the summary.
+    const preview = elemental().getByText(/Um relâmpago contra o adversário\./);
+    expect(preview).toHaveTextContent('Raio Um relâmpago');
+    expect(select).toHaveAccessibleDescription(
+      'Raio Um relâmpago contra o adversário.',
+    );
+    fireEvent.change(select, { target: { value: '' } });
+    expect(select).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('has no tooltip for a Spell whose Entry is gone', async () => {
+    await openEditor({
+      classes: [elementalist(1)],
+      spells: [picked('sumido', 'Sumido')],
+    });
+    expect(
+      elemental().getByText('Entrada não encontrada: Sumido'),
+    ).toBeInTheDocument();
+    expect(elemental().queryByRole('link', { name: 'Sumido' })).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('removes a picked Spell', async () => {
@@ -198,14 +310,14 @@ describe('Feitiços tab: picking from a list', () => {
     expect(loadCharacter('a')?.spells).toEqual([picked('fulgur', 'Fulgur')]);
   });
 
-  it('moves focus to the group heading, not the next Remover', async () => {
+  it('moves focus to Desfazer, not the next Remover', async () => {
     await openEditor({
       classes: [elementalist(2)],
       spells: [RAIO, picked('fulgur', 'Fulgur')],
     });
     press(elemental().getByRole('button', { name: 'Remover Raio' }));
     expect(
-      screen.getByRole('heading', { name: /^Magia Elemental ·/ }),
+      screen.getByRole('button', { name: 'Desfazer. Removido: Raio' }),
     ).toHaveFocus();
     expect(
       elemental().getByRole('button', { name: 'Remover Fulgur' }),
@@ -220,7 +332,7 @@ describe('Feitiços tab: picking from a list', () => {
     });
     expect(elemental().getByText('Remova 1 feitiço')).toBeInTheDocument();
     expect(elemental().getAllByRole('listitem')).toHaveLength(2);
-    choose('refugio-elemental');
+    choose('Refúgio Elemental');
     expect(addSpellButton()).toBeDisabled();
   });
 
@@ -279,13 +391,13 @@ describe('Feitiços tab: removing orphans', () => {
     );
   });
 
-  it('moves focus to the section heading while orphans remain', async () => {
+  it('moves focus to Desfazer while orphans remain', async () => {
     await openEditor({
       spells: [orphan('raio', 'Raio'), orphan('fulgur', 'Fulgur')],
     });
     press(orphans().getByRole('button', { name: 'Remover Raio' }));
     expect(
-      screen.getByRole('heading', { name: 'Feitiços sem Poder' }),
+      screen.getByRole('button', { name: 'Desfazer. Removido: Raio' }),
     ).toHaveFocus();
     expect(loadCharacter('a')?.spells).toEqual([orphan('fulgur', 'Fulgur')]);
   });
@@ -308,7 +420,7 @@ describe('Feitiços tab: data seeded before the grants', () => {
     mockApi();
     seed(patch);
     renderEditor('?aba=feiticos');
-    await screen.findByRole('region', { name: 'Personagem' });
+    await findEditor();
   }
 
   it('says the data is old instead of the empty state', async () => {
@@ -335,25 +447,32 @@ describe('Feitiços tab: Feitiços Extras', () => {
       heroicSkills: [{ slug: 'feiticos-extras', name: 'Feitiços Extras' }],
     });
     renderEditor('?aba=feiticos');
-    await screen.findByRole('region', { name: 'Personagem' });
+    await findEditor();
 
     const extras = () => group(/^Feitiços Extras ·/);
-    const select = () =>
-      extras().getByLabelText('Adicionar feitiço a Feitiços Extras');
+    const box = () =>
+      extras().getByRole('combobox', {
+        name: 'Adicionar feitiço a Feitiços Extras',
+      });
+    fireEvent.focus(box());
     expect(
-      Array.from(select().querySelectorAll('optgroup'), (g) => g.label),
-    ).toEqual(['Elementalista', 'Entropista', 'Espiritualista']);
-    const option = (name: string) => extras().getByRole('option', { name });
-    expect(option('Acelerar')).toBeEnabled();
+      within(extras().getByRole('listbox'))
+        .getAllByRole('group')
+        .map((g) => g.textContent?.split('\n')[0].slice(0, 12)),
+    ).toHaveLength(3);
+    const option = (name: string) =>
+      extras().getByRole('option', { name: (label) => label.startsWith(name) });
+    expect(option('Acelerar')).not.toHaveAttribute('aria-disabled');
 
-    fireEvent.change(select(), { target: { value: 'raio' } });
+    chooseSpell('Feitiços Extras', 'Raio');
+    fireEvent.focus(box());
     fireEvent.click(
       extras().getByRole('button', { name: 'Adicionar a Feitiços Extras' }),
     );
 
-    expect(option('Fulgur')).toBeEnabled();
-    expect(option('Acelerar')).toBeDisabled();
-    expect(option('Aura')).toBeDisabled();
+    expect(option('Fulgur')).not.toHaveAttribute('aria-disabled');
+    expect(option('Acelerar')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('Aura')).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -393,6 +512,7 @@ describe('Feitiços tab: typed Spells', () => {
     ).toBeInTheDocument();
     expect(imitation().getByText('Sopro Ácido')).toBeInTheDocument();
     expect(imitation().queryByRole('link', { name: 'Sopro Ácido' })).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
     expect(imitation().getByLabelText('Nome')).toHaveValue('');
     expect(add()).toBeDisabled();
     expect(loadCharacter('a')?.spells).toEqual([
@@ -456,7 +576,7 @@ describe('Feitiços tab: typed Spells', () => {
 
   it('offers only the Species Imitação Mágica copies from', async () => {
     await openEditor({ classes: [chimerist(1)] });
-    expect(speciesOptions()).toEqual(['—', 'Fera', 'Monstro', 'Planta']);
+    expect(speciesOptions()).toEqual(['Nenhuma', 'Fera', 'Monstro', 'Planta']);
   });
 
   it('offers four more with Domínio Quimérico, never Humanoide', async () => {
@@ -466,7 +586,7 @@ describe('Feitiços tab: typed Spells', () => {
       heroicSkills: [{ slug: 'dominio-quimerico', name: 'Domínio Quimérico' }],
     });
     expect(speciesOptions()).toEqual([
-      '—',
+      'Nenhuma',
       'Construto',
       'Demônio',
       'Elemental',
@@ -500,6 +620,18 @@ describe('Feitiços tab: supreme Spells and the empty state', () => {
       '/poderes-heroicos/vulcao',
     );
     expect(supreme.queryByRole('button')).toBeNull();
+    const link = supreme.getByRole('link', { name: 'Vulcão' });
+    // The summary is on the row, so the link is not described a second time.
+    expect(link).not.toHaveAttribute('aria-describedby');
+    expect(
+      supreme.getByText('O feitiço supremo de Elementalista.', {
+        selector: 'p',
+      }),
+    ).toBeVisible();
+    fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
+    expect(supreme.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+      'Vulcão',
+    );
   });
 
   it('says which Skills grant Spells when none does', async () => {
@@ -538,7 +670,7 @@ describe('Feitiços tab: what the picks count for', () => {
     );
     expect(heroicOffered()).toBeNull();
     openTab('Feitiços');
-    choose('raio');
+    choose('Raio');
     fireEvent.click(addSpellButton());
     openTab('Classes e Poderes');
     expect(heroic()).toBeEnabled();
@@ -561,6 +693,7 @@ describe('Feitiços tab: what the picks count for', () => {
       heroicSkills: [VULCAO],
       spells: [RAIO],
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Copiar Markdown' }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(String(writeText.mock.calls[0][0])).toContain(
@@ -629,7 +762,7 @@ describe('Feitiços tab: the Magisferas, a Tecnomagia option', () => {
     serveMagisferas(entry);
     seed(patch);
     renderEditor('?aba=feiticos');
-    await screen.findByRole('region', { name: 'Personagem' });
+    await findEditor();
   }
 
   const magisferas = () => group(/^Magisferas ·/);
@@ -657,15 +790,16 @@ describe('Feitiços tab: the Magisferas, a Tecnomagia option', () => {
 
   it('picks a Spell from the three lists and keeps it out of the known ones', async () => {
     await openMagisferas({ level: 20, features: [owned('magisferas')] });
-    const select = magisferas().getByLabelText(
-      'Adicionar feitiço a Magisferas',
-    );
+    const box = magisferas().getByRole('combobox', {
+      name: 'Adicionar feitiço a Magisferas',
+    });
+    fireEvent.focus(box);
     expect(
-      within(select as HTMLElement)
+      within(magisferas().getByRole('listbox'))
         .getAllByRole('group')
-        .map((g) => g.getAttribute('label')),
+        .map((g) => g.firstElementChild?.textContent),
     ).toEqual(['Elementalista', 'Entropista', 'Espiritualista']);
-    fireEvent.change(select, { target: { value: 'raio' } });
+    chooseSpell('Magisferas', 'Raio');
     fireEvent.click(
       magisferas().getByRole('button', { name: 'Adicionar a Magisferas' }),
     );
