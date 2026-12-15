@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
 import type { EntrySummary, SpellDetails } from '../../api/types';
 import type { SpellPick } from '../../lib/character/model';
 import { costOnly, removeSpell } from '../../lib/character/spells';
 import { removedLabel } from '../../lib/character/undoLabels';
 import { SPECIES_LABEL } from '../../lib/creatures';
-import { entryPath } from '../../lib/entryTypes';
 import { MissingEntry } from './ClassCard';
+import { EntryLink } from './EntryLink';
 import { pickKey, type Edit } from './shared';
 
 /**
@@ -61,9 +60,7 @@ export function SpellRow({
     >
       <div className="min-w-0 flex-1">
         {entry ? (
-          <Link to={entryPath(entry)} className="tap">
-            {name}
-          </Link>
+          <EntryLink entry={entry} />
         ) : (
           <span className="font-bold">{name}</span>
         )}

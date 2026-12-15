@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -189,6 +190,44 @@ describe('Feitiços tab: picking from a list', () => {
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['Escolha um feitiço', 'Fulgur', 'Refúgio Elemental']);
+  });
+
+  it.each([
+    ['Montar', '?aba=feiticos&modo=montar'],
+    ['Jogar', '?aba=feiticos&modo=jogar'],
+  ])(
+    'shows a picked Spell summary on hover and focus in %s',
+    async (_mode, query) => {
+      await openEditor({ classes: [elementalist(1)], spells: [RAIO] }, query);
+      const link = elemental().getByRole('link', { name: 'Raio' });
+      expect(link).toHaveAccessibleDescription(
+        'Um relâmpago contra o adversário.',
+      );
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      fireEvent.pointerEnter(link.parentElement!, { pointerType: 'mouse' });
+      expect(screen.getByRole('tooltip')).toHaveTextContent(
+        'RaioUm relâmpago contra o adversário.',
+      );
+      fireEvent.pointerLeave(link.parentElement!);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      act(() => link.focus());
+      expect(screen.getByRole('tooltip')).toHaveTextContent(
+        'Um relâmpago contra o adversário.',
+      );
+      expect(link).toHaveAttribute('href', '/feiticos/raio');
+    },
+  );
+
+  it('has no tooltip for a Spell whose Entry is gone', async () => {
+    await openEditor({
+      classes: [elementalist(1)],
+      spells: [picked('sumido', 'Sumido')],
+    });
+    expect(
+      elemental().getByText('Entrada não encontrada: Sumido'),
+    ).toBeInTheDocument();
+    expect(elemental().queryByRole('link', { name: 'Sumido' })).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('removes a picked Spell', async () => {
@@ -396,6 +435,7 @@ describe('Feitiços tab: typed Spells', () => {
     ).toBeInTheDocument();
     expect(imitation().getByText('Sopro Ácido')).toBeInTheDocument();
     expect(imitation().queryByRole('link', { name: 'Sopro Ácido' })).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
     expect(imitation().getByLabelText('Nome')).toHaveValue('');
     expect(add()).toBeDisabled();
     expect(loadCharacter('a')?.spells).toEqual([
